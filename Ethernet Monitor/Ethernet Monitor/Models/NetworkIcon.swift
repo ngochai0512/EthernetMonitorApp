@@ -57,15 +57,28 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 				return "Cable"
 		}
 	}
+	
+	private static var imageCache: [String: Image] = [:]
+	
 	// helper to safely load SVG icons as a tinted/monochrome
-	@MainActor func image(for connected: Bool) -> Image {
+	func image(for connected: Bool) -> Image {
 		if isSystemSymbol {
 			return Image(systemName: systemName(for: connected))
 		}
-		if let ns = NSImage(named: assetName(for: connected)) { // load an asset from Assets.xcassets; works like UIImage on iOS
-			ns.isTemplate = true // treat the image as template
-			return Image(nsImage: ns)
+		let key = assetName(for: connected)
+		if let cached = Self.imageCache[key] {
+			// PERF: cache hit — zero AppKit work.
+			return cached
 		}
-		return Image(systemName: "network") // fallback if imageset missing
+		if let ns = NSImage(named: key) {
+			// FIX: copy before setting template so we never mutate the shared cache.
+			let copy = ns.copy() as? NSImage ?? ns
+			copy.isTemplate = true
+			let img = Image(nsImage: copy)
+			Self.imageCache[key] = img
+			return img
+		}
+		// FIX: fallback if imageset missing (e.g. 1x/3x slot empty).
+		return Image(systemName: "network")
 	}
 }

@@ -29,12 +29,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-	@AppStorage("rateStyle") private var rateStyleRaw = RateStyle.full.rawValue
-	@AppStorage("iconOnly") private var iconOnly = false
-	
-	
 	@State private var selected: SettingsPane? = .general
-	@State private var launchAtLogin = false
+	
 	
     var body: some View {
 		NavigationSplitView {
@@ -52,8 +48,7 @@ struct SettingsView: View {
 			case .none: ContentUnavailableView("Select a category", systemImage: "sidebar.left")
 			}
 		}
-		.frame(width: 640)
-	//	.fixedSize(horizontal: false, vertical: true)
+		.frame(width: 640, height: 480)
 		.navigationSplitViewStyle(.balanced)
 		.onAppear {
 			NSApp.setActivationPolicy(.regular)

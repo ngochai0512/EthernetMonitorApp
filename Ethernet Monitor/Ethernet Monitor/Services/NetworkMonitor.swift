@@ -74,7 +74,6 @@ final class NetworkMonitor {
 			}
 		}
 		pathMonitor.start(queue: queue)
-		startByteCounter()
 		let saved = UserDefaults.standard.double(forKey: AppStorageKeys.graphInterval)
 		startByteCounter(interval: saved > 0 ? saved : 0.5, resetHistory: true)
 		isRecordingRates = true
