@@ -14,6 +14,7 @@ struct Ethernet_MonitorApp: App {
 	@AppStorage("menuStyle") private var menuStyleRaw = MenuBarStyle.bento.rawValue
 	@AppStorage("networkIcon") private var networkIconRaw = NetworkIcon.server.rawValue
 	@AppStorage("iconOnly") private var iconOnly = false
+	@AppStorage("rateStyle") private var rateStyleRaw = RateStyle.compact.rawValue
 	
     var body: some Scene {
         MenuBarExtra {
@@ -28,17 +29,18 @@ struct Ethernet_MonitorApp: App {
 			.environment(networkMonitor)
 			
 		} label: {
-			let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server
+			let icon = NetworkIcon(rawValue: networkIconRaw) ?? .device
 			let connected = networkMonitor.isConnected == .connected
 			
 			if connected, !iconOnly {
-				Label {
-					Text("↓\(networkMonitor.downloadRate.compactBandwidthText) ↑\(networkMonitor.uploadRate.compactBandwidthText)")
-				} icon: {
+				HStack(spacing: 4) {
 					icon.image(for: connected)
 						.resizable()
 						.aspectRatio(contentMode: .fit)
-						.frame(width: 18, height: 18)
+						.frame(width: 16, height: 16)
+					Text(menuBarRatesText)
+						.font(.system(size: 12))
+						.monospacedDigit()
 				}
 			} else {
 				icon.image(for: connected)
@@ -73,6 +75,16 @@ struct Ethernet_MonitorApp: App {
 			}
 		}
     }
+	
+	private var menuBarRatesText: String {
+		let style = RateStyle(rawValue: rateStyleRaw) ?? .compact
+		switch style {
+		case .full:
+			return "↓\(networkMonitor.downloadRate.bandwidthText) ↑\(networkMonitor.uploadRate.bandwidthText)"
+		case .compact:
+			return "↓\(networkMonitor.downloadRate.compactBandwidthText) ↑\(networkMonitor.uploadRate.compactBandwidthText)"
+		}
+	}
 }
 
 private struct AboutCommandButton: View {
@@ -84,3 +96,5 @@ private struct AboutCommandButton: View {
 		}
 	}
 }
+
+

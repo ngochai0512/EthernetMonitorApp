@@ -12,14 +12,12 @@ struct NetworkInfoView: View {
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
 	
 	var body: some View {
+		MenuHeaderView()
 		connectionDetails
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 			.opacity(networkMonitor.isConnected == .disconnected ? 0.12 : 1)
 			.overlay {
 				if networkMonitor.isConnected == .disconnected {
-					disconnectedOverlay
-						.background(.ultraThinMaterial)
-						.transition(.opacity.combined(with: .scale(scale: 0.96)))
+					DisconnectedView()
 				}
 			}
 			.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
@@ -82,22 +80,12 @@ struct NetworkInfoView: View {
 				RateGraphView()
 					.frame(maxWidth: .infinity, alignment: .leading)
 			}
-	}
-		.padding()
-}
-	
-	private var disconnectedOverlay: some View {
-		ContentUnavailableView {
-			Label("No Internet connection", systemImage: "network.slash")
-		} description: {
-			Text("Plug in an Ethernet cable or join a network \n to see live connection details.")
 		}
+		.padding()
 	}
-	
 }
 
 #Preview("Interface") {
     NetworkInfoView()
 		.environment(NetworkMonitor())
-        .frame(width: 500, height: 500)
 }

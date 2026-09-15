@@ -14,7 +14,7 @@ struct MenuContentView: View {
 	
     var body: some View {
 		VStack {
-			header
+			MenuHeaderView()
 			if networkMonitor.isConnected == .connected {
 				bento
 			} else {
@@ -23,24 +23,6 @@ struct MenuContentView: View {
 		}
 		.padding()
     }
-	
-	private var header: some View {
-		HStack {
-			Label("Ethernet Monitor", systemImage: "network").font(.headline)
-			Spacer()
-			Button {
-				openSettings()
-			} label: {
-				Image(systemName: "gearshape")
-			}
-			Button {
-				NSApp.terminate(nil)
-			} label: {
-				Image(systemName: "power")
-			}
-		}
-		.buttonStyle(.borderless)
-	}
 	
 	private var bento: some View {
 		Grid {
@@ -111,5 +93,5 @@ struct MenuContentView: View {
 #Preview {
     MenuContentView()
 		.environment(NetworkMonitor())
-		.frame(width: 500, height: 500)
+		.frame(width: 600, height: 600)
 }
