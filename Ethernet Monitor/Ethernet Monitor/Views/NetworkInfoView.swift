@@ -58,14 +58,6 @@ struct NetworkInfoView: View {
 						.textSelection(.enabled)
 				}
 				GridRow {
-					Text("Download")
-					Text(networkMonitor.downloadRate.bandwidthText)
-				}
-				GridRow {
-					Text("Upload")
-					Text(networkMonitor.uploadRate.bandwidthText)
-				}
-				GridRow {
 					Text("Duplex Mode")
 					Text(networkMonitor.duplexMode.displayDuplexMode)
 				}
