@@ -15,7 +15,6 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 	case globe = "globe"
 	case server = "server"
 	case cable = "cable"
-//	case refresh = "refresh"
 	
 	var id: String {rawValue}
 	var isSystemSymbol: Bool {self == .cable}
@@ -58,27 +57,17 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 		}
 	}
 	
-	private static var imageCache: [String: Image] = [:]
-	
 	// helper to safely load SVG icons as a tinted/monochrome
 	func image(for connected: Bool) -> Image {
 		if isSystemSymbol {
 			return Image(systemName: systemName(for: connected))
 		}
-		let key = assetName(for: connected)
-		if let cached = Self.imageCache[key] {
-			// PERF: cache hit — zero AppKit work.
-			return cached
+		
+		// Image(assetName) respects asset Render As = Template, zero AppKit copy
+		if NSImage(named: assetName(for: connected)) != nil {
+			return Image(assetName(for: connected))
 		}
-		if let ns = NSImage(named: key) {
-			// FIX: copy before setting template so we never mutate the shared cache.
-			let copy = ns.copy() as? NSImage ?? ns
-			copy.isTemplate = true
-			let img = Image(nsImage: copy)
-			Self.imageCache[key] = img
-			return img
-		}
-		// FIX: fallback if imageset missing (e.g. 1x/3x slot empty).
+		
 		return Image(systemName: "network")
 	}
 }

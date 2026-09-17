@@ -51,10 +51,11 @@ struct SettingsView: View {
 		.frame(width: 640, height: 480)
 		.navigationSplitViewStyle(.balanced)
 		.onAppear {
-			NSApp.setActivationPolicy(.regular)
-		}
-		.onDisappear {
-			NSApp.setActivationPolicy(.accessory)
+			// settings window now appears on top of others
+			DispatchQueue.main.async {
+				NSApp.activate(ignoringOtherApps: true)
+				NSApp.windows.first(where: { $0.title == "Settings" })?.makeKeyAndOrderFront(nil)
+			}
 		}
 		.toolbar(removing: .sidebarToggle)
 	}

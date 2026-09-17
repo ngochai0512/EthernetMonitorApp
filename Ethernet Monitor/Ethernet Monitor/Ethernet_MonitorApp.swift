@@ -4,20 +4,24 @@
 //
 //  Created by Ngọc Hải on 16/8/26.
 //
-
 import SwiftUI
 import AppKit
 
 @main
 struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
+	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue // NEW
 	@AppStorage("menuStyle") private var menuStyleRaw = MenuBarStyle.bento.rawValue
 	@AppStorage("networkIcon") private var networkIconRaw = NetworkIcon.server.rawValue
-	@AppStorage("iconOnly") private var iconOnly = false
 	@AppStorage("rateStyle") private var rateStyleRaw = RateStyle.compact.rawValue
+																				
+	@State private var shownDown: Double = 0
+	@State private var shownUp: Double = 0
+	@State private var lastNonZero: Date = .distantPast
+	@State private var lastCommit: Date = .distantPast
 	
-    var body: some Scene {
-        MenuBarExtra {
+	var body: some Scene {
+		MenuBarExtra {
 			let style = MenuBarStyle(rawValue: menuStyleRaw) ?? .bento
 			Group {
 				if style == .bento {
@@ -26,31 +30,26 @@ struct Ethernet_MonitorApp: App {
 					NetworkInfoView()
 				}
 			}
-			.environment(networkMonitor)
-			
+				.environment(networkMonitor)
 		} label: {
-			let icon = NetworkIcon(rawValue: networkIconRaw) ?? .device
-			let connected = networkMonitor.isConnected == .connected
 			
-			if connected, !iconOnly {
-				HStack(spacing: 4) {
-					icon.image(for: connected)
-						.resizable()
-						.aspectRatio(contentMode: .fit)
-						.frame(width: 16, height: 16)
-					Text(menuBarRatesText)
-						.font(.system(size: 12))
-						.monospacedDigit()
+			let mode = MenuBarMode(rawValue: menuBarModeRaw) ?? .icon
+			let connected = networkMonitor.isConnected == .connected
+			Group {
+				if mode == .icon {
+					let icon = NetworkIcon(rawValue: networkIconRaw) ?? .device
+					icon.image(for: connected).resizable().aspectRatio(contentMode:.fit).frame(width:16,height:16)
+				} else {
+					// NEW: metrics-only — placeholder when idle/disconnected keeps width stable
+					Text(metricsText).font(.system(size:12)).monospacedDigit().lineLimit(1)
+						.fixedSize(horizontal:true,vertical:false).frame(width:90,alignment:.leading)
+						.transaction{ $0.animation = nil }
+						.onChange(of: networkMonitor.downloadRate){ _,_ in smoothMenuRates(down: networkMonitor.downloadRate, up: networkMonitor.uploadRate) }
+						.onChange(of: networkMonitor.uploadRate){ _,_ in smoothMenuRates(down: networkMonitor.downloadRate, up: networkMonitor.uploadRate) }
 				}
-			} else {
-				icon.image(for: connected)
-					.resizable()
-					.aspectRatio(contentMode: .fit)
-					.frame(width: 18, height: 18)
 			}
 		}
 		.menuBarExtraStyle(.window)
-		
 		Window("About Ethernet Monitor", id: "about") {
 			AboutView()
 		}
@@ -62,39 +61,34 @@ struct Ethernet_MonitorApp: App {
 			SettingsView()
 		}
 		.windowResizability(.contentSize)
-		
-		.commands {
-			CommandGroup(replacing: .appInfo) {
-				// use a helper view to get openWindow — commands closure can capture via SwiftUI env
-				AboutCommandButton()
+			.commands {
+				CommandGroup(replacing:.appInfo){
+					AboutCommandButton()
+				}
+				CommandGroup(replacing:.appTermination){
+					Button("Quit Ethernet Monitor"){
+						NSApp.terminate(nil) }.keyboardShortcut("q")
+				}
 			}
-			// optional: add Quit visible in MenuBarExtra app
-			CommandGroup(replacing: .appTermination) {
-				Button("Quit Ethernet Monitor") { NSApp.terminate(nil) }
-					.keyboardShortcut("q")
-			}
-		}
-    }
-	
-	private var menuBarRatesText: String {
-		let style = RateStyle(rawValue: rateStyleRaw) ?? .compact
-		switch style {
-		case .full:
-			return "↓\(networkMonitor.downloadRate.bandwidthText) ↑\(networkMonitor.uploadRate.bandwidthText)"
-		case .compact:
-			return "↓\(networkMonitor.downloadRate.compactBandwidthText) ↑\(networkMonitor.uploadRate.compactBandwidthText)"
-		}
+	}
+	// RESTORED
+	private var metricsText: String {
+		let idle = (shownDown*8<1_000)&&(shownUp*8<1_000)
+		if idle { return "↓— ↑—" }
+		let s = RateStyle(rawValue: rateStyleRaw) ?? .compact
+		return s == .full ? "↓\(shownDown.bandwidthText) ↑\(shownUp.bandwidthText)" : "↓\(shownDown.compactBandwidthText) ↑\(shownUp.compactBandwidthText)"
+	}
+	private func smoothMenuRates(down: Double, up: Double) {
+		let now = Date(); let hasTraffic = (down*8>=1_000)||(up*8>=1_000)
+		if hasTraffic { lastNonZero = now }
+		if !hasTraffic, now.timeIntervalSince(lastNonZero)<2.0 { return }
+		guard now.timeIntervalSince(lastCommit)>=1.0 else { return }
+		lastCommit = now
+		if hasTraffic { shownDown=shownDown*0.6+down*0.4; shownUp=shownUp*0.6+up*0.4 }
+		else { shownDown*=0.8; shownUp*=0.8; if shownDown*8<1_000{shownDown=0}; if shownUp*8<1_000{shownUp=0} }
 	}
 }
-
 private struct AboutCommandButton: View {
 	@Environment(\.openWindow) private var openWindow
-	var body: some View {
-		Button("About Ethernet Monitor") {
-			openWindow(id: "about")
-			NSApp.activate(ignoringOtherApps: true) // ensure About comes to front when LSDisplayed as accessory
-		}
-	}
+	var body: some View { Button("About Ethernet Monitor"){ openWindow(id:"about"); NSApp.activate(ignoringOtherApps:true) } }
 }
-
-

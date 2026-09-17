@@ -10,6 +10,7 @@ import Foundation
 enum AppStorageKeys {
 	static let rateStyle = "rateStyle"
 	static let iconOnly = "iconOnly"
+	static let menuBarMode = "menuBarMode"
 	static let statusSymbolSet = "statusSymbolSet"
 	static let enableNotifications = "enableNotifications"
 	static let networkIconStyle = "networkIconStyle"
