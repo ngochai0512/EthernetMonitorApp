@@ -8,8 +8,6 @@
 import SwiftUI
 import AppKit
 
-
-
 enum SettingsPane: String, CaseIterable, Identifiable {
 	case general, appearance, updates, about
 	var id: String { rawValue }
@@ -31,7 +29,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 struct SettingsView: View {
 	@State private var selected: SettingsPane? = .general
 	
-	
     var body: some View {
 		NavigationSplitView {
 			List(SettingsPane.allCases, id: \.self, selection: $selected) { p in
@@ -39,14 +36,18 @@ struct SettingsView: View {
 			}
 			.navigationSplitViewColumnWidth(min: 160, ideal: 180)
 			.listStyle(.sidebar)
+			.toolbar(removing: .sidebarToggle)
 		} detail: {
-			switch selected {
-			case .general: GeneralPane()
-			case .appearance: AppearancePane()
-			case .updates: UpdatePane()
-			case .about: AboutView()
-			case .none: ContentUnavailableView("Select a category", systemImage: "sidebar.left")
+			Group {
+				switch selected {
+				case .general: GeneralPane()
+				case .appearance: AppearancePane()
+				case .updates: UpdatePane()
+				case .about: AboutView()
+				case .none: ContentUnavailableView("Select a category", systemImage: "sidebar.left")
+				}
 			}
+			.toolbarTitleDisplayMode(.inline)
 		}
 		.frame(width: 640, height: 480)
 		.navigationSplitViewStyle(.balanced)
@@ -57,7 +58,6 @@ struct SettingsView: View {
 				NSApp.windows.first(where: { $0.title == "Settings" })?.makeKeyAndOrderFront(nil)
 			}
 		}
-		.toolbar(removing: .sidebarToggle)
 	}
 }
 
