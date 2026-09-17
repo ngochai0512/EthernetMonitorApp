@@ -1,0 +1,57 @@
+//
+//  InterfaceAddressProviderTests.swift
+//  Ethernet MonitorTests
+//
+
+import Testing
+@testable import Ethernet_Monitor
+
+@Suite("InterfaceAddressProvider")
+struct InterfaceAddressProviderTests {
+	@Test func unknownInterfaceReturnsNil() {
+		let (v4, v6) = SystemInterfaceAddressProvider.ipAddress(for: "definitely-not-an-interface-xyz")
+		#expect(v4 == nil)
+		#expect(v6 == nil)
+	}
+
+	@Test func loopbackHasAnAddress() {
+		// lo0 always exists on macOS with 127.0.0.1 and/or ::1
+		let (v4, v6) = SystemInterfaceAddressProvider.ipAddress(for: "lo0")
+		#expect(v4 != nil || v6 != nil)
+		if let v4 {
+			#expect(v4 == "127.0.0.1")
+		}
+	}
+
+	@Test func ipv6HasNoScopeSuffix() {
+		let ( (_, v6)) = SystemInterfaceAddressProvider.ipAddress(for: "lo0")
+		if let v6 {
+			#expect(!v6.contains("%"))
+		}
+	}
+
+	@Test func mockPassthrough() {
+		let m = MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
+		let got = m.ipAddress(for: "en0")
+		#expect(got.ipv4 == "192.168.1.10")
+		#expect(got.ipv6 == "fe80::1")
+	}
+
+	@Test func mockNilMapsToDashInFacade() async {
+		let monitor = await MainActor.run {
+			NetworkMonitor(
+				pathMonitor: MockPathMonitor(),
+				addressProvider: MockInterfaceAddressProvider(ipv4: nil, ipv6: nil),
+				settings: MockAppSettings(),
+				throughput: ThroughputMonitor(interval: 60)
+			)
+		}
+		await MainActor.run {
+			monitor.interfaceName = "en0"
+			monitor.refreshAddresses()
+			#expect(monitor.ipv4Address == "-")
+			#expect(monitor.ipv6Address == "-")
+			monitor.stopByteCounter()
+		}
+	}
+}

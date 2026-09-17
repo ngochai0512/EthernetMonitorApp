@@ -2,34 +2,32 @@
 //  Ethernet_MonitorUITestsLaunchTests.swift
 //  Ethernet MonitorUITests
 //
-//  Created by Ngọc Hải on 16/8/26.
-//
 
 import XCTest
 
 final class Ethernet_MonitorUITestsLaunchTests: XCTestCase {
+	override class var runsForEachTargetApplicationUIConfiguration: Bool {
+		true
+	}
 
-    override class var runsForEachTargetApplicationUIConfiguration: Bool {
-        true
-    }
+	override func setUpWithError() throws {
+		continueAfterFailure = false
+	}
 
-    override func setUpWithError() throws {
-        continueAfterFailure = false
-    }
+	@MainActor
+	func testLaunch() throws {
+		let app = XCUIApplication()
+		app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+		app.launch()
 
-    @MainActor
-    func testLaunch() throws {
-        let app = XCUIApplication()
-        app.launch()
+		let attachment = XCTAttachment(screenshot: app.screenshot())
+		attachment.name = "Launch Screen"
+		attachment.lifetime = .keepAlways
+		add(attachment)
 
-        // Insert steps here to perform after app launch but before taking a screenshot,
-        // such as logging into a test account or navigating somewhere in the app
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
-
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "Launch Screen"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
+		XCTAssertNotEqual(app.state, .notRunning)
+		if app.state != .notRunning {
+			app.terminate()
+		}
+	}
 }

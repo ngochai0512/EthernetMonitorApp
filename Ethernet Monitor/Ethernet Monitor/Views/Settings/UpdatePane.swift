@@ -8,10 +8,10 @@
 import SwiftUI
 
 struct UpdatePane: View {
-	@AppStorage("autoCheckForUpdates") private var autoCheckForUpdate = false
-	@AppStorage("autoDownloadUpdates") private var autoDownloadUpdate = false
-	@AppStorage("autoInstallUpdates") private var autoInstallUpdate = false
-	@AppStorage("beta") private var beta = false
+	@AppStorage(AppStorageKeys.autoCheckForUpdates) private var autoCheckForUpdate = false
+	@AppStorage(AppStorageKeys.autoDownloadUpdates) private var autoDownloadUpdate = false
+	@AppStorage(AppStorageKeys.autoInstallUpdates) private var autoInstallUpdate = false
+	@AppStorage(AppStorageKeys.beta) private var beta = false
 	
 	@State private var lastChecked: String?
 	private var currentVersion: String {

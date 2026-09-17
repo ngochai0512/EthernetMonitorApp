@@ -8,9 +8,9 @@
 import SwiftUI
 struct AppearancePane: View {
 	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue // NEW
-	@AppStorage("networkIcon") private var networkIconRaw = NetworkIcon.device.rawValue
-	@AppStorage("menuStyle") private var menuStyleRaw = MenuBarStyle.bento.rawValue
-	@AppStorage("rateStyle") private var rateStyleRaw = RateStyle.compact.rawValue // RESTORED (only shown in metrics mode)
+	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.device.rawValue
+	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
+	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue // RESTORED (only shown in metrics mode)
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
 	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = 0.5
 	var body: some View {

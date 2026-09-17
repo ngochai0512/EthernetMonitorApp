@@ -1,0 +1,75 @@
+//
+//  AppSettingsTests.swift
+//  Ethernet MonitorTests
+//
+
+import Foundation
+import Testing
+@testable import Ethernet_Monitor
+
+@Suite("AppSettings")
+struct AppSettingsTests {
+	private func freshDefaults() -> UserDefaults {
+		UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+	}
+
+	@Test func defaultsToSafeValues() {
+		let s = AppSettings(defaults: freshDefaults())
+		#expect(!s.enableNotifications)
+		#expect(!s.notifyConnection)
+		#expect(!s.notifyHalfDuplex)
+		#expect(!s.notifySpeedFallback)
+		#expect(s.graphInterval == 0.5)
+		#expect(!s.shouldNotifyConnection)
+	}
+
+	@Test func readsStoredFlags() {
+		let d = freshDefaults()
+		d.set(true, forKey: AppStorageKeys.enableNotifications)
+		d.set(true, forKey: AppStorageKeys.notifyConnection)
+		d.set(false, forKey: AppStorageKeys.notifyHalfDuplex)
+		d.set(true, forKey: AppStorageKeys.notifySpeedFallback)
+		let s = AppSettings(defaults: d)
+		#expect(s.shouldNotifyConnection)
+		#expect(!s.shouldNotifyHalfDuplex)
+		#expect(s.shouldNotifySpeedFallback)
+	}
+
+	@Test func masterSwitchGatesAllNotifications() {
+		let d = freshDefaults()
+		d.set(false, forKey: AppStorageKeys.enableNotifications)
+		d.set(true, forKey: AppStorageKeys.notifyConnection)
+		d.set(true, forKey: AppStorageKeys.notifyHalfDuplex)
+		d.set(true, forKey: AppStorageKeys.notifySpeedFallback)
+		let s = AppSettings(defaults: d)
+		#expect(!s.shouldNotifyConnection)
+		#expect(!s.shouldNotifyHalfDuplex)
+		#expect(!s.shouldNotifySpeedFallback)
+	}
+
+	@Test func graphIntervalPassthrough() {
+		let d = freshDefaults()
+		d.set(1.0, forKey: AppStorageKeys.graphInterval)
+		#expect(AppSettings(defaults: d).graphInterval == 1.0)
+	}
+
+	@Test func zeroOrMissingGraphIntervalFallsBack() {
+		let d = freshDefaults()
+		d.set(0.0, forKey: AppStorageKeys.graphInterval)
+		#expect(AppSettings(defaults: d).graphInterval == 0.5)
+		#expect(AppSettings(defaults: freshDefaults()).graphInterval == 0.5)
+	}
+
+	@Test func mockDefaults() {
+		let m = MockAppSettings(
+			enableNotifications: true,
+			notifyConnection: true,
+			notifyHalfDuplex: false,
+			notifySpeedFallback: true,
+			graphInterval: 2.0
+		)
+		#expect(m.enableNotifications && m.notifyConnection)
+		#expect(!m.notifyHalfDuplex)
+		#expect(m.graphInterval == 2.0)
+	}
+}

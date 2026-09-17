@@ -11,9 +11,9 @@ import AppKit
 struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
 	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue // NEW
-	@AppStorage("menuStyle") private var menuStyleRaw = MenuBarStyle.bento.rawValue
-	@AppStorage("networkIcon") private var networkIconRaw = NetworkIcon.server.rawValue
-	@AppStorage("rateStyle") private var rateStyleRaw = RateStyle.compact.rawValue
+	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
+	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
+	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue
 																				
 	@State private var shownDown: Double = 0
 	@State private var shownUp: Double = 0

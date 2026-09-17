@@ -8,8 +8,12 @@
 import Foundation
 import UserNotifications
 
+protocol NotificationDispatching: Sendable {
+	func notify(title: String, body: String)
+}
+
 @MainActor
-final class NotificationDispatcher {
+final class NotificationDispatcher: NotificationDispatching {
 	static let shared = NotificationDispatcher()
 	
 	func notify(title: String, body: String) {

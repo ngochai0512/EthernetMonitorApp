@@ -1,0 +1,56 @@
+//
+//  NegotiatingSpeed.swift
+//  Ethernet Monitor
+//
+//  Moved from NetworkInfo.swift — no behavior change.
+//
+
+import Foundation
+
+enum NegotiatingSpeed: CaseIterable {
+	case tenBaseT
+	case hundredBaseTX
+	case thousandBaseT
+	case twoPointFiveGBaseT
+	case fiveGBaseT
+	case tenGBaseT
+	case unknown
+
+	var displayNegotiatingSpeed: String {
+		switch self {
+		case .tenBaseT:
+			return "10 Mbps"
+		case .hundredBaseTX:
+			return "100 Mbps"
+		case .thousandBaseT:
+			return "1 Gbps"
+		case .twoPointFiveGBaseT:
+			return "2.5 Gbps"
+		case .fiveGBaseT:
+			return "5 Gbps"
+		case .tenGBaseT:
+			return "10 Gbps"
+		case .unknown:
+			return "Unknown"
+		}
+	}
+
+	var bitsPerSecond: Double {
+		switch self {
+		case .tenBaseT:
+			return 10_000_000
+		case .hundredBaseTX:
+			return 100_000_000
+		case .thousandBaseT:
+			return 1_000_000_000
+		case .twoPointFiveGBaseT:
+			return 2_500_000_000
+		case .fiveGBaseT:
+			return 5_000_000_000
+		case .tenGBaseT:
+			return 10_000_000_000
+		case .unknown:
+			return 0
+		}
+	}
+}

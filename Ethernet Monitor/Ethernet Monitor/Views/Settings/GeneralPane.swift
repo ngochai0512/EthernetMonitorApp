@@ -12,10 +12,10 @@ import UserNotifications
 struct GeneralPane: View {
 	@State private var launchAtLogin = false
 	@State private var loginError: String?
-	@AppStorage("enableNotifications") private var enableNotifications = false
-	@AppStorage("notifyConnection") private var notifyConnection = true
-	@AppStorage("notifyHalfDuplex") private var notifyHalfDuplex = true
-	@AppStorage("notifySpeedFallback") private var notifySpeedFallback = true
+	@AppStorage(AppStorageKeys.enableNotifications) private var enableNotifications = false
+	@AppStorage(AppStorageKeys.notifyConnection) private var notifyConnection = true
+	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = true
+	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = true
 	@State private var notificationError: String?
 	
 	var body: some View {
