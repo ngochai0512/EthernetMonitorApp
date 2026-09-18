@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  Ethernet Monitor
 //
-//  Settings window: sidebar navigation across four panes.
+//  Settings window: sidebar navigation across five panes.
 //
 //  Created by Ngọc Hải on 25/8/26.
 //
@@ -11,17 +11,19 @@ import SwiftUI
 import AppKit
 
 enum SettingsPane: String, CaseIterable, Identifiable {
-	case general, appearance, updates, about
+	case general, appearance, updates, glossary, about
 	var id: String { rawValue }
 	var title: String { rawValue.capitalized }
 	var icon: String {
 		switch self {
-		case .general: 
+		case .general:
 			return "gearshape"
-		case .appearance: 
+		case .appearance:
 			return "paintbrush"
 		case .updates:
 			return "arrow.triangle.2.circlepath"
+		case .glossary:
+			return "book"
 		case .about:
 			return "info.circle"
 		}
@@ -45,6 +47,7 @@ struct SettingsView: View {
 				case .general: GeneralPane()
 				case .appearance: AppearancePane()
 				case .updates: UpdatePane()
+				case .glossary: TerminologyPane()
 				case .about: AboutView()
 				case .none: ContentUnavailableView("Select a category", systemImage: "sidebar.left")
 				}

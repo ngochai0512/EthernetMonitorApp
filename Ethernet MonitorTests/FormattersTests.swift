@@ -126,9 +126,11 @@ struct FormattersTests {
 	// MARK: - Settings panes
 
 	@Test func settingsPaneMetadata() {
-		#expect(SettingsPane.allCases.count == 4)
+		#expect(SettingsPane.allCases.count == 5)
 		#expect(SettingsPane.general.title == "General")
 		#expect(SettingsPane.general.icon == "gearshape")
+		#expect(SettingsPane.glossary.title == "Glossary")
+		#expect(SettingsPane.glossary.icon == "book")
 		#expect(SettingsPane.about.icon == "info.circle")
 	}
 }

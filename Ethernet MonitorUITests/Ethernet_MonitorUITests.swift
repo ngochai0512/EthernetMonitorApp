@@ -95,7 +95,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testSettingsSidebarListsAllPanes() throws {
 		let settings = try openSettings()
-		for pane in ["General", "Appearance", "Updates", "About"] {
+		for pane in ["General", "Appearance", "Updates", "Glossary", "About"] {
 			XCTAssertTrue(
 				settings.staticTexts[pane].waitForExistence(timeout: 10),
 				"Missing sidebar pane: \(pane)"
@@ -129,6 +129,15 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		XCTAssertTrue(settings.staticTexts["Automatic Updates"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Current version"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.buttons["Check now"].waitForExistence(timeout: 10))
+	}
+
+	@MainActor
+	func testGlossaryPaneContent() throws {
+		let settings = try openSettings()
+		settings.outlineRows.staticTexts["Glossary"].click()
+		XCTAssertTrue(settings.staticTexts["Speed & Rates"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["Mbps"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["Link Health"].waitForExistence(timeout: 10))
 	}
 
 	// MARK: - About window
