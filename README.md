@@ -10,7 +10,7 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
-- **Settings:** General (launch at login, notifications), Appearance (icon, layout, graph), Updates, About
+- **Settings:** General (launch at login, notifications), Appearance (icon, layout, graph), Updates, Glossary, About
 
 ## Requirements
 
@@ -60,7 +60,9 @@ Ethernet Monitor/Ethernet Monitor/
 └── Views/
     ├── MenuContentView.swift / NetworkInfoView.swift
     ├── RateGraphView.swift / BentoCard.swift / MenuHeaderView.swift / DisconnectedView.swift
-    └── SettingsView.swift + Settings/ (General, Appearance, Updates, About)
+    ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
+    ├── WindowActivation.swift
+    └── SettingsView.swift + Settings/ (General, Appearance, Updates, Glossary, About)
 ```
 
 Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production implementations and `Mock*` test doubles — `nil` in `NetworkMonitor.init` means "system default".
@@ -81,5 +83,9 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the app menu → `Settings…`.
 - Stored keys live in `AppStorageKeys`; don't rename raw values (it would reset user prefs).
+- Previews are Debug-only: `PreviewMonitors` lives under `#if DEBUG`, so any
+  `#Preview` block using it must be gated the same way or the Release archive fails.
+- Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`), so Gatekeeper
+  warns on first launch — right-click → `Open` → `Open` once to approve.
 
 © 2026 Ngoc Hari — built by a Hanoian student.
