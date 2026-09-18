@@ -12,6 +12,7 @@ import AppKit
 
 struct MenuHeaderView: View {
 	@Environment(\.openSettings) private var openSettings
+	@Environment(\.openWindow) private var openWindow
     var body: some View {
 		HStack {
 			Text("Ethernet Monitor")
@@ -29,7 +30,19 @@ struct MenuHeaderView: View {
 			}
 				.help("Settings")
 				.accessibilityLabel("Open Settings")
-			
+
+			Button {
+				WindowActivation.hideMenuPopover()
+				openWindow(id: "about")
+				DispatchQueue.main.async {
+					NSApp.activate(ignoringOtherApps: true)
+				}
+			} label: {
+				Image(systemName: "info.circle")
+			}
+				.help("About")
+				.accessibilityLabel("Open About")
+
 			Button {
 				NSApp.terminate(nil)
 			} label: {

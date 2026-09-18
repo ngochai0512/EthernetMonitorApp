@@ -59,24 +59,39 @@ final class Ethernet_MonitorUITests: XCTestCase {
 
 	// MARK: - Settings window
 
+	// Dockless (LSUIElement) app: no main menu bar, so drive Settings/About
+	// through the MenuBarExtra status item and the popover header buttons.
+	@MainActor
+	private func openPopover() {
+		launchAndActivate()
+		let statusItem = app.statusItems.firstMatch
+		XCTAssertTrue(statusItem.waitForExistence(timeout: 20), "Menu-bar status item never appeared")
+		statusItem.click()
+		// The popover header buttons prove the popover opened.
+		XCTAssertTrue(app.buttons["Open Settings"].waitForExistence(timeout: 20), "Menu-bar popover never appeared")
+	}
+
 	@MainActor
 	private func openSettings() throws -> XCUIElement {
-		launchAndActivate()
-		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
-		XCTAssertTrue(appMenu.waitForExistence(timeout: 20))
-		let item = appMenu.menus.menuItems["Settings…"]
-		XCTAssertTrue(item.waitForExistence(timeout: 10))
-		item.click()
-		// NOTE: the Settings title follows the selected pane, and a menu-bar
-		// app has no other windows — so the first window IS Settings.
-		// (firstMatch snapshots at access time, so poll the query count.)
+		openPopover()
+		app.buttons["Open Settings"].click()
+		// NOTE: the Settings title follows the selected pane (see
+		// WindowActivation), so scope by the sidebar instead — only the
+		// Settings window hosts outline rows.
 		_ = expectation(
 			for: NSPredicate(format: "count > 0"),
-			evaluatedWith: app.windows,
+			evaluatedWith: app.outlineRows,
 			handler: nil
 		)
 		waitForExpectations(timeout: 20, handler: nil)
-		XCTAssertGreaterThan(app.windows.count, 0, "Settings window never appeared")
+		XCTAssertGreaterThan(app.outlineRows.count, 0, "Settings sidebar never appeared")
+		for index in 0..<app.windows.count {
+			let window = app.windows.element(boundBy: index)
+			if window.outlineRows.count > 0 {
+				return window
+			}
+		}
+		XCTFail("Settings window never appeared")
 		return app.windows.firstMatch
 	}
 
@@ -143,13 +158,9 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	// MARK: - About window
 
 	@MainActor
-	func testAboutOpensViaAppMenu() throws {
-		launchAndActivate()
-		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
-		XCTAssertTrue(appMenu.waitForExistence(timeout: 20))
-		let aboutItem = appMenu.menus.menuItems["About Ethernet Monitor"]
-		XCTAssertTrue(aboutItem.waitForExistence(timeout: 10))
-		aboutItem.click()
+	func testAboutOpensViaPopover() throws {
+		openPopover()
+		app.buttons["Open About"].click()
 
 		let about = app.windows["About Ethernet Monitor"]
 		XCTAssertTrue(about.waitForExistence(timeout: 20))
