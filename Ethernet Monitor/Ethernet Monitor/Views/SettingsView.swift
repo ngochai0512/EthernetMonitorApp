@@ -1,5 +1,5 @@
 //
-//  SetiingsView.swift
+//  SettingsView.swift
 //  Ethernet Monitor
 //
 //  Created by Ngọc Hải on 25/8/26.
@@ -49,13 +49,14 @@ struct SettingsView: View {
 			}
 			.toolbarTitleDisplayMode(.inline)
 		}
-		.frame(width: 640, height: 480)
+		.frame(minWidth: 640, idealWidth: 640, minHeight: 480, idealHeight: 480)
 		.navigationSplitViewStyle(.balanced)
 		.onAppear {
-			// settings window now appears on top of others
+			// settings window appears on top of others (matched by
+			// identifier — the title follows the selected pane)
 			DispatchQueue.main.async {
 				NSApp.activate(ignoringOtherApps: true)
-				NSApp.windows.first(where: { $0.title == "Settings" })?.makeKeyAndOrderFront(nil)
+				WindowActivation.bringSettingsFront()
 			}
 		}
 	}

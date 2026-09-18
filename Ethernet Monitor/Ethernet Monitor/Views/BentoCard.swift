@@ -12,7 +12,6 @@ struct BentoCard<Content: View>: View {
 	let systemImage: String
 	var tint: Color = .accentColor
 	var allowsWrap: Bool = false
-	var plain: Bool = false
 	
 	@ViewBuilder let content: Content
 	

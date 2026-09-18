@@ -1,5 +1,5 @@
 //
-//  NetworkView.swift
+//  NetworkInfoView.swift
 //  Ethernet Monitor
 //
 //  Created by Ngọc Hải on 16/8/26.
@@ -12,15 +12,18 @@ struct NetworkInfoView: View {
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
 	
 	var body: some View {
-		MenuHeaderView()
-		connectionDetails
-			.opacity(networkMonitor.isConnected == .disconnected ? 0.12 : 1)
-			.overlay {
-				if networkMonitor.isConnected == .disconnected {
-					DisconnectedView()
-				}
+		VStack {
+			MenuHeaderView()
+			// Swap (don't dim + overlay): keeps hidden content out of the
+			// accessibility tree and focus order, like MenuContentView.
+			if networkMonitor.isConnected == .connected {
+				connectionDetails
+			} else {
+				DisconnectedView()
 			}
-			.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
+		}
+		.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
+		.padding()
 	}
 	
 	private var connectionDetails: some View {
@@ -28,15 +31,13 @@ struct NetworkInfoView: View {
 			Grid(alignment: .leading, horizontalSpacing: 42) {
 				GridRow {
 					Text("Status")
-					Text(networkMonitor.isConnected.displayStatus)
-						.foregroundStyle(networkMonitor.isConnected.statusColor)
+					StatusValue(status: networkMonitor.isConnected)
 						.bold()
-					
+
 				}
 				GridRow {
 					Text("Type")
-					Text(networkMonitor.connectionType.displayName)
-						.foregroundStyle(networkMonitor.connectionType.tintColor)
+					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 				GridRow {
 					Text("Interface")
@@ -44,26 +45,26 @@ struct NetworkInfoView: View {
 				}
 				GridRow {
 					Text("IPv4 Address")
-					Text(networkMonitor.ipv4Address)
-						.textSelection(.enabled)
+					AddressValue(value: networkMonitor.ipv4Address)
 				}
 				GridRow {
 					Text("IPv6 Address")
-					Text(networkMonitor.ipv6Address)
-						.textSelection(.enabled)
+					AddressValue(value: networkMonitor.ipv6Address)
 				}
 				GridRow {
 					Text("Gateway")
-					Text(networkMonitor.gateway)
-						.textSelection(.enabled)
+					AddressValue(value: networkMonitor.gateway)
 				}
-				GridRow {
-					Text("Duplex Mode")
-					Text(networkMonitor.duplexMode.displayDuplexMode)
-				}
+			// NOTE: no Download/Upload rows on purpose — the live graph below
+			// already shows both rates; text duplicates would overlap.
+			// (Bento layout shows them as cards instead.)
+			GridRow {
+				Text("Duplex Mode")
+				DuplexValue(mode: networkMonitor.duplexMode)
+			}
 				GridRow {
 					Text("Negotiating Speed")
-					Text(networkMonitor.negotiatedSpeed.displayNegotiatingSpeed)
+					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}
 			
@@ -73,11 +74,15 @@ struct NetworkInfoView: View {
 					.frame(maxWidth: .infinity, alignment: .leading)
 			}
 		}
-		.padding()
 	}
 }
 
-#Preview("Interface") {
+#Preview("Connected") {
     NetworkInfoView()
-		.environment(NetworkMonitor())
+		.environment(PreviewMonitors.connected())
+}
+
+#Preview("Disconnected") {
+	NetworkInfoView()
+		.environment(PreviewMonitors.disconnected())
 }

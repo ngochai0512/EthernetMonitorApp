@@ -12,29 +12,33 @@ struct RateGraphView: View {
 	@Environment(NetworkMonitor.self) private var monitor
 	
 	var body: some View {
+		// Single shared Y-domain so both sparklines stay comparable;
+		// computed once here instead of per-sparkline.
+		let yMax = sharedMax(monitor.rateHistory)
 		VStack(spacing: 10) {
 			sparkline("Download", samples: monitor.rateHistory, keyPath: \.download,
-					  tint: .green, current: monitor.downloadRate, symbol: "arrow.down.circle.fill")
+					  tint: .green, current: monitor.downloadRate, symbol: "arrow.down.circle.fill", yMax: yMax)
 			sparkline("Upload", samples: monitor.rateHistory, keyPath: \.upload,
-					  tint: .orange, current: monitor.uploadRate, symbol: "arrow.up.circle.fill")
+					  tint: .orange, current: monitor.uploadRate, symbol: "arrow.up.circle.fill", yMax: yMax)
 		}
-	//	.onAppear { monitor.startRateRecording() }
-	//	.onDisappear { monitor.stopRateRecording() }
 	}
-	
+
 	@ViewBuilder
 	private func sparkline(_ title: String, samples: [RateSample], keyPath: KeyPath<RateSample, Double>, tint: Color,
 						   current: Double,
-						   symbol: String) -> some View {
+						   symbol: String, yMax: Double) -> some View {
 		VStack(alignment: .leading, spacing: 4) {
 			HStack(spacing: 4) {
 				Label(title, systemImage: symbol)
 					.font(.caption2.weight(.medium))
 					.foregroundStyle(tint)
 				Spacer()
-				Text(current.bandwidthText)
-					.font(.caption.bold().monospacedDigit())
+				RateValue(rate: current)
+					.font(.caption.bold())
 			}
+			.accessibilityElement(children: .combine)
+			.accessibilityLabel("\(title) rate")
+			.accessibilityValue(current.bandwidthText)
 			
 			if samples.count < 2 {
 				Text("Sampling…")
@@ -59,7 +63,7 @@ struct RateGraphView: View {
 				}
 				.chartXAxis(.hidden)
 				.chartYAxis(.hidden)
-				.chartYScale(domain: 0...sharedMax(samples))
+				.chartYScale(domain: 0...yMax)
 				.frame(height: 40)
 			}
 		}
@@ -73,32 +77,15 @@ struct RateGraphView: View {
 
 #Preview("Graph") {
 	RateGraphView()
-		.environment(NetworkMonitor())
+		.environment(PreviewMonitors.connected())
 		.frame(width: 320)
 		.padding()
 }
 
 #Preview("Sampling") {
-	struct CollectingHolder: View {
-		@State private var monitor = NetworkMonitor()
-		var body: some View {
-			RateGraphView()
-				.environment(monitor)
-				.frame(width: 320)
-				.padding()
-				.onAppear {
-					// kill live appends first
-					monitor.stopByteCounter()
-					monitor.stopRateRecording()
-					// defer 1 tick so this runs AFTER RateGraphView.onAppear seeds 1 sample
-					DispatchQueue.main.async {
-						monitor.stopByteCounter()
-						monitor.stopRateRecording()
-						monitor.rateHistory.removeAll()
-					}
-				}
-		}
-	}
-	return CollectingHolder()
+	RateGraphView()
+		.environment(PreviewMonitors.sampling())
+		.frame(width: 320)
+		.padding()
 }
 

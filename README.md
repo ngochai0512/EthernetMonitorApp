@@ -1,0 +1,85 @@
+# Ethernet Monitor
+
+Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
+
+## Features
+
+- **Menu bar:** icon mode or live metrics mode (`↓12M ↑3M`, full or compact format)
+- **Menu layouts:** Bento grid or List view
+- **Live stats:** status, connection type, interface, IPv4/IPv6, gateway, download/upload rates
+- **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
+- **Live graph:** per-interval throughput history (0.25s–2s, configurable)
+- **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
+- **Settings:** General (launch at login, notifications), Appearance (icon, layout, graph), Updates, About
+
+## Requirements
+
+- macOS 26.0+
+- Xcode 26.6+ (Swift 5, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`)
+
+## Build & Run
+
+```sh
+# Build
+xcodebuild build -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS"
+
+# Run tests (unit + UI)
+xcodebuild test -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS"
+
+# Unit tests only
+xcodebuild test -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS" -only-testing:"Ethernet MonitorTests"
+
+# UI tests only
+xcodebuild test -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS" -only-testing:"Ethernet MonitorUITests"
+```
+
+Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (test).
+
+## Project Structure
+
+```
+Ethernet Monitor/Ethernet Monitor/
+├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
+├── Models/
+│   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, NetworkInfo
+│   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle
+│   ├── Formatting/             # Double.bandwidthText / compactBandwidthText
+│   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
+│   ├── NetworkIcon.swift
+│   └── RateSample.swift
+├── Services/
+│   ├── NetworkMonitor.swift    # @Observable facade composing the services below
+│   ├── PathMonitorService.swift
+│   ├── ThroughputMonitor.swift
+│   ├── MediaInfoProvider.swift # networksetup -getmedia parsing
+│   ├── GatewayProvider.swift   # route -n get default parsing
+│   ├── InterfaceAddressProvider.swift
+│   ├── ProcessRunner.swift
+│   ├── AppSettings.swift
+│   └── NotificationDispatcher.swift
+└── Views/
+    ├── MenuContentView.swift / NetworkInfoView.swift
+    ├── RateGraphView.swift / BentoCard.swift / MenuHeaderView.swift / DisconnectedView.swift
+    └── SettingsView.swift + Settings/ (General, Appearance, Updates, About)
+```
+
+Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production implementations and `Mock*` test doubles — `nil` in `NetworkMonitor.init` means "system default".
+
+## How It Works
+
+- `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → Wi-Fi → cellular.
+- Throughput is sampled from `getifaddrs`/`if_data` byte counters on a timer; deltas per interval give bytes/sec.
+- Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
+- Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
+
+## Tests
+
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 91 tests): media/gateway parsing, speed/duplex mapping, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot).
+- **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
+
+## Notes
+
+- Menu-bar-only app: no dock icon, no main window. Settings opens via the app menu → `Settings…`.
+- Stored keys live in `AppStorageKeys`; don't rename raw values (it would reset user prefs).
+
+© 2026 Ngoc Hari — built by a Hanoian student.

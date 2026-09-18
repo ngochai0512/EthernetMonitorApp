@@ -28,6 +28,8 @@ struct AppearancePane: View {
 							VStack(spacing:4){ icon.image(for:true).resizable().aspectRatio(contentMode:.fit).frame(width:22,height:22)
 								Text(icon.displayLabel).font(.caption2).lineLimit(1) }.frame(width:76,height:60).contentShape(RoundedRectangle(cornerRadius:10))
 						}.buttonStyle(.plain).padding(6)
+							.accessibilityLabel(icon.displayLabel)
+							.accessibilityAddTraits(networkIconRaw == icon.rawValue ? .isSelected : [])
 							.background(RoundedRectangle(cornerRadius:10).fill(networkIconRaw==icon.rawValue ? Color.accentColor.opacity(0.15):Color.clear))
 							.overlay(RoundedRectangle(cornerRadius:10).stroke(networkIconRaw==icon.rawValue ? Color.accentColor:Color.secondary.opacity(0.2),lineWidth: networkIconRaw==icon.rawValue ? 2:1))
 					} }.padding(.vertical,2)

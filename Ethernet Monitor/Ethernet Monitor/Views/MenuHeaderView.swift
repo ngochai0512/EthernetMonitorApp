@@ -16,23 +16,17 @@ struct MenuHeaderView: View {
 				.font(.headline)
 			Spacer()
 			Button {
-				// tell other window(s) to give up 'key' status
-				NSApp.keyWindow?.resignKey()
-				
-				// loop through window(s) that comform(s) to these conditions
-				for w in NSApp.windows where w.className.contains("NSPopover") || w.className.contains("NSStatusBar") {
-					w.orderOut(nil) // forcibly hide other popover window(s)
-				}
-				
+				WindowActivation.hideMenuPopover()
 				DispatchQueue.main.async {
 					NSApp.activate(ignoringOtherApps: true)
-					NSApp.windows.first(where: { $0.isVisible })?.makeKeyAndOrderFront(nil)
+					WindowActivation.bringSettingsFront()
 				}
 				openSettings()
 			} label: {
 				Image(systemName: "gearshape")
 			}
 				.help("Settings")
+				.accessibilityLabel("Open Settings")
 			
 			Button {
 				NSApp.terminate(nil)
@@ -40,8 +34,8 @@ struct MenuHeaderView: View {
 				Image(systemName: "power")
 			}
 				.help("Quit")
+				.accessibilityLabel("Quit Ethernet Monitor")
 		}
-		//.buttonStyle(.borderless)
 		.padding(.horizontal, 16)
 		.padding(.vertical, 10)
     }

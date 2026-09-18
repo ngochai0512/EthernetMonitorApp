@@ -9,7 +9,6 @@ import SwiftUI
 
 struct MenuContentView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
-	@Environment(\.openSettings) private var openSettings
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
 	
     var body: some View {
@@ -30,29 +29,27 @@ struct MenuContentView: View {
 				BentoCard(title: "Status",
 						  systemImage: networkMonitor.isConnected.statusSymbol,
 						  tint: networkMonitor.isConnected.statusColor) {
-					Text(networkMonitor.isConnected.displayStatus)
-						.foregroundStyle(networkMonitor.isConnected.statusColor)
+					StatusValue(status: networkMonitor.isConnected)
 				}
 				BentoCard(title: "Type", systemImage: networkMonitor.connectionType.typeIcon,
 						  tint: networkMonitor.connectionType.tintColor) {
-					Text(networkMonitor.connectionType.displayName)
+					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 			}
 			GridRow {
 				BentoCard(title: "Download", systemImage: "arrow.down.circle.fill", tint: .green) {
-					Text(networkMonitor.downloadRate.bandwidthText).font(.title3.bold().monospacedDigit())
+					RateValue(rate: networkMonitor.downloadRate).font(.title3.bold())
 				}
 				BentoCard(title: "Upload", systemImage: "arrow.up.circle.fill", tint: .orange) {
-					Text(networkMonitor.uploadRate.bandwidthText).font(.title3.bold().monospacedDigit())
+					RateValue(rate: networkMonitor.uploadRate).font(.title3.bold())
 				}
 			}
 			
 			if showRateGraph {
 				GridRow {
-					BentoCard(title: "Live Rate",
-							  systemImage: "chart.line.uptrend.xyaxis",
-							  tint: .blue,
-							  plain: true) {
+				BentoCard(title: "Live Rate",
+						  systemImage: "chart.line.uptrend.xyaxis",
+						  tint: .blue) {
 						RateGraphView()
 					}
 							  .gridCellColumns(2)
@@ -79,10 +76,10 @@ struct MenuContentView: View {
 			}
 			GridRow {
 				BentoCard(title: "Duplex Mode", systemImage: "arrow.left.arrow.right", tint: .purple) {
-					Text(networkMonitor.duplexMode.displayDuplexMode)
+					DuplexValue(mode: networkMonitor.duplexMode)
 				}
 				BentoCard(title: "Link Speed", systemImage: "gauge", tint: .purple) {
-					Text(networkMonitor.negotiatedSpeed.displayNegotiatingSpeed)
+					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}
 			
@@ -90,8 +87,14 @@ struct MenuContentView: View {
 	}
 }
 
-#Preview {
+#Preview("Connected") {
     MenuContentView()
-		.environment(NetworkMonitor())
+		.environment(PreviewMonitors.connected())
 		.frame(width: 600, height: 600)
+}
+
+#Preview("Disconnected") {
+	MenuContentView()
+		.environment(PreviewMonitors.disconnected())
+		.frame(width: 340, height: 300)
 }
