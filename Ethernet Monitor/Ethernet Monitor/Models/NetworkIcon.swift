@@ -1,6 +1,8 @@
 //
-//  Icon.swift
+//  NetworkIcon.swift
 //  Ethernet Monitor
+//
+//  Menu-bar icon set: asset names, SF Symbol fallback, and picker labels.
 //
 //  Created by Ngọc Hải on 11/9/26.
 //
@@ -17,6 +19,7 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 	case cable = "cable"
 	
 	var id: String {rawValue}
+	
 	var isSystemSymbol: Bool {self == .cable}
 	func systemName(for connected: Bool) -> String {
 		switch self {
@@ -57,17 +60,17 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 		}
 	}
 	
-	// helper to safely load SVG icons as a tinted/monochrome
+	// Template asset when available, system symbol otherwise.
 	func image(for connected: Bool) -> Image {
 		if isSystemSymbol {
 			return Image(systemName: systemName(for: connected))
 		}
-		
-		// Image(assetName) respects asset Render As = Template, zero AppKit copy
+
+		// Assets render as Template, so no AppKit tinting copy is needed.
 		if NSImage(named: assetName(for: connected)) != nil {
 			return Image(assetName(for: connected))
 		}
-		
+
 		return Image(systemName: "network")
 	}
 }

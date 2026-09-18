@@ -2,6 +2,8 @@
 //  NetworkInfoView.swift
 //  Ethernet Monitor
 //
+//  List-style menu popover: labeled rows plus the live graph.
+//
 //  Created by Ngọc Hải on 16/8/26.
 //
 
@@ -14,7 +16,7 @@ struct NetworkInfoView: View {
 	var body: some View {
 		VStack {
 			MenuHeaderView()
-			// Swap (don't dim + overlay): keeps hidden content out of the
+			// Swap content (don't dim + overlay) so hidden rows leave the
 			// accessibility tree and focus order, like MenuContentView.
 			if networkMonitor.isConnected == .connected {
 				connectionDetails
@@ -55,9 +57,8 @@ struct NetworkInfoView: View {
 					Text("Gateway")
 					AddressValue(value: networkMonitor.gateway)
 				}
-			// NOTE: no Download/Upload rows on purpose — the live graph below
-			// already shows both rates; text duplicates would overlap.
-			// (Bento layout shows them as cards instead.)
+			// NOTE: no Download/Upload rows — the graph below already shows
+			// both rates; bento shows them as cards instead.
 			GridRow {
 				Text("Duplex Mode")
 				DuplexValue(mode: networkMonitor.duplexMode)

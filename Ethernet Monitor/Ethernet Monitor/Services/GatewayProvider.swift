@@ -1,6 +1,8 @@
 //
 //  GatewayProvider.swift
 //  Ethernet Monitor
+//
+//  Default-gateway lookup via `route`, plus output parsing.
 
 import Foundation
 
@@ -12,7 +14,7 @@ protocol GatewayProviding: Sendable {
 struct SystemGatewayProvider: GatewayProviding {
 	private let runner: ProcessRunning
 
-	// Stateless + Sendable: constructible from any isolation domain.
+	// Stateless: safe to build from any isolation domain.
 	nonisolated init(runner: ProcessRunning = SystemProcessRunner()) {
 		self.runner = runner
 	}
@@ -23,7 +25,7 @@ struct SystemGatewayProvider: GatewayProviding {
 		return gw.isEmpty ? "-" : gw
 	}
 
-	// Pure function: no actor state touched.
+	// Pure parsing: no actor state.
 	nonisolated func parse(_ output: String) -> String {
 		output.split(separator: "\n")
 			.map { $0.trimmingCharacters(in: .whitespaces) }

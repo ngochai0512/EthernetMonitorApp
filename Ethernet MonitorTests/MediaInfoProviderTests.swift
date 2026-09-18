@@ -2,6 +2,8 @@
 //  MediaInfoProviderTests.swift
 //  Ethernet MonitorTests
 //
+//  networksetup parsing, enum mapping, and fetch wiring.
+//
 
 import Testing
 @testable import Ethernet_Monitor
@@ -27,7 +29,7 @@ struct MediaInfoProviderTests {
 		let out = "Active: 100baseTX <half-duplex, flow-control, energy-efficient-ethernet>"
 		let parsed = provider.parse(out)
 		#expect(parsed.speed == "100baseTX")
-		// Only first flag is the duplex token
+		// Only the first flag is the duplex token.
 		#expect(parsed.duplex == "half-duplex")
 	}
 
@@ -37,7 +39,7 @@ struct MediaInfoProviderTests {
 	}
 
 	@Test func wifiAutoselectReturnsNil() {
-		// Wi-Fi reports "autoselect" with no <...> flags
+		// Wi-Fi reports "autoselect" with no <...> flags.
 		let parsed = provider.parse("Active: autoselect")
 		#expect(parsed.speed == nil)
 		#expect(parsed.duplex == nil)
@@ -102,7 +104,7 @@ struct MediaInfoProviderTests {
 		#expect(provider.speedEnum(from: "autoselect") == .unknown)
 	}
 
-	// MARK: - fetch (with injected runner)
+	// MARK: - Fetch
 
 	@Test @MainActor func fetchMapsOutputToEnums() async {
 		let runner = MockProcessRunner { _, _ in

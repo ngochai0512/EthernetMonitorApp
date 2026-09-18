@@ -2,7 +2,7 @@
 //  InterfaceAddressProvider.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  getifaddrs-based IPv4/IPv6 lookup per interface.
 //
 
 import Foundation
@@ -42,7 +42,7 @@ struct SystemInterfaceAddressProvider: InterfaceAddressProviding {
 				if ipv6 == nil || (ipv6!.hasPrefix("fe80") && !addr.hasPrefix("fe80")) {
 					ipv6 = addr
 				}
-			default: break // skips AF_LINK entries (the MAC-address rows)
+			default: break // Skip AF_LINK rows (link-layer, not IP).
 			}
 		}
 		return (ipv4, ipv6)

@@ -2,14 +2,13 @@
 //  BandwidthFormatting.swift
 //  Ethernet Monitor
 //
-//  Moved from Models/NetworkInfo.swift — Double formatters only, no behavior change.
+//  Bytes/sec input rendered as bits/sec text for menus and graphs.
 //
 
 import Foundation
 
-// live number update in menu bar
 extension Double {
-	///  "12.4 Mbps"
+	/// Full form: "12.4 Mbps".
 	var bandwidthText: String {
 		let bps = self * 8
 		switch bps {
@@ -23,7 +22,7 @@ extension Double {
 			return String(format: "%.2f Gbps", bps / 1_000_000_000)
 		}
 	}
-	/// Compact form for the menu bar: "↓12M"
+	/// Compact form for the menu bar: "12M".
 	var compactBandwidthText: String {
 		let bps = self * 8
 		switch bps {

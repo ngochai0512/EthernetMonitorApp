@@ -2,6 +2,8 @@
 //  MenuHeaderView.swift
 //  Ethernet Monitor
 //
+//  Popover header: title plus Settings and Quit actions.
+//
 //  Created by Ngọc Hải on 14/9/26.
 //
 

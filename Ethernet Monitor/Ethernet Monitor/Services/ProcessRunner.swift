@@ -2,7 +2,7 @@
 //  ProcessRunner.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  Runs helper binaries (networksetup, route) off-main with a timeout.
 //
 
 import Foundation
@@ -14,7 +14,7 @@ protocol ProcessRunning: Sendable {
 struct SystemProcessRunner: ProcessRunning {
 	let timeout: TimeInterval
 
-	// Stateless + Sendable: constructible from any isolation domain.
+	// Stateless: safe to build from any isolation domain.
 	nonisolated init(timeout: TimeInterval = 5) {
 		self.timeout = timeout
 	}
@@ -41,8 +41,8 @@ struct SystemProcessRunner: ProcessRunning {
 					process.terminate()
 				}
 			}
-			// drain stdout BEFORE waiting, so a full pipe can't deadlock
-			let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
+		// Drain stdout first: a full pipe would deadlock waitUntilExit.
+		let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
 			process.waitUntilExit()
 
 			guard process.terminationStatus == 0 else { return "" }
@@ -53,7 +53,7 @@ struct SystemProcessRunner: ProcessRunning {
 	}
 }
 
-// For tests / previews
+// Injected stub for tests and previews.
 struct MockProcessRunner: ProcessRunning {
 	let stub: @Sendable (String, [String]) -> String
 

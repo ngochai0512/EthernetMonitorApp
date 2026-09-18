@@ -2,7 +2,7 @@
 //  ConnectionType.swift
 //  Ethernet Monitor
 //
-//  Moved from NetworkInfo.swift — no behavior change.
+//  Active interface kind with display text, icon, and tint.
 //
 
 import Foundation

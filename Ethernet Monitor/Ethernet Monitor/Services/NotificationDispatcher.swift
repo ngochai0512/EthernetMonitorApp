@@ -2,6 +2,8 @@
 //  NotificationDispatcher.swift
 //  Ethernet Monitor
 //
+//  One-line UserNotifications posting behind an injectable protocol.
+//
 //  Created by Ngọc Hải on 3/9/26.
 //
 

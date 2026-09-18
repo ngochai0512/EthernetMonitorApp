@@ -2,6 +2,8 @@
 //  RateGraphView.swift
 //  Ethernet Monitor
 //
+//  Download/upload sparklines sharing one Y-domain.
+//
 //  Created by Ngọc Hải on 11/9/26.
 //
 
@@ -12,8 +14,7 @@ struct RateGraphView: View {
 	@Environment(NetworkMonitor.self) private var monitor
 	
 	var body: some View {
-		// Single shared Y-domain so both sparklines stay comparable;
-		// computed once here instead of per-sparkline.
+		// One shared Y-domain keeps both sparklines comparable.
 		let yMax = sharedMax(monitor.rateHistory)
 		VStack(spacing: 10) {
 			sparkline("Download", samples: monitor.rateHistory, keyPath: \.download,

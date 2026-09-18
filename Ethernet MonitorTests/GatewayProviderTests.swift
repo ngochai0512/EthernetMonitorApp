@@ -2,6 +2,8 @@
 //  GatewayProviderTests.swift
 //  Ethernet MonitorTests
 //
+//  route output parsing and fetch wiring.
+//
 
 import Testing
 @testable import Ethernet_Monitor
@@ -30,7 +32,7 @@ struct GatewayProviderTests {
 	}
 
 	@Test func ignoresSimilarPrefixes() {
-		// Must match "gateway:" prefix only
+		// Only the exact "gateway:" prefix matches.
 		let out = "gateways: 1.2.3.4\ngateway: 9.9.9.9"
 		#expect(provider.parse(out) == "9.9.9.9")
 	}

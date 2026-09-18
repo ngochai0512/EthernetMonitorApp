@@ -2,6 +2,8 @@
 //  MenuContentView.swift
 //  Ethernet Monitor
 //
+//  Bento-grid menu popover: status, rates, graph, and link details.
+//
 //  Created by Ngọc Hải on 25/8/26.
 //
 
@@ -36,14 +38,6 @@ struct MenuContentView: View {
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 			}
-			GridRow {
-				BentoCard(title: "Download", systemImage: "arrow.down.circle.fill", tint: .green) {
-					RateValue(rate: networkMonitor.downloadRate).font(.title3.bold())
-				}
-				BentoCard(title: "Upload", systemImage: "arrow.up.circle.fill", tint: .orange) {
-					RateValue(rate: networkMonitor.uploadRate).font(.title3.bold())
-				}
-			}
 			
 			if showRateGraph {
 				GridRow {
@@ -71,8 +65,8 @@ struct MenuContentView: View {
 			}
 			GridRow {
 				BentoCard(title: "IPv6", systemImage: "at", tint: .blue, allowsWrap: true) {
-					Text(networkMonitor.ipv6Address)      // scope suffix already stripped by monitor
-				}.gridCellColumns(2)                       // longest value → full-width row
+					Text(networkMonitor.ipv6Address) // Scope suffix already stripped.
+				}.gridCellColumns(2) // Longest value gets the full row.
 			}
 			GridRow {
 				BentoCard(title: "Duplex Mode", systemImage: "arrow.left.arrow.right", tint: .purple) {

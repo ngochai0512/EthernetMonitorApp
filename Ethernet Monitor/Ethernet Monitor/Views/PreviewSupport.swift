@@ -2,13 +2,14 @@
 //  PreviewSupport.swift
 //  Ethernet Monitor
 //
+//  Frozen preview collaborators and seeded monitors (DEBUG only).
+//
 
 import Foundation
 import Network
 
 #if DEBUG
-/// Preview-only collaborators: fully frozen, never touch the system.
-/// (Previews must not boot a live NWPathMonitor / timer / subprocesses.)
+/// Frozen preview collaborators; never touch the system.
 final class PreviewPathMonitor: PathMonitoring, @unchecked Sendable {
 	func start(queue: DispatchQueue, handler: @escaping (NWPath) -> Void) {}
 	func cancel() {}
@@ -31,7 +32,7 @@ enum PreviewMonitors {
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600)
 		)
-		monitor.stopByteCounter() // freeze: init auto-starts the timer
+		monitor.stopByteCounter() // Init auto-starts the timer; freeze it.
 		monitor.isConnected = .connected
 		monitor.connectionType = .ethernet
 		monitor.interfaceName = "en7"

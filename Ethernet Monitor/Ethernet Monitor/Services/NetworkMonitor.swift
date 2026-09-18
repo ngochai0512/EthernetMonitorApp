@@ -2,8 +2,9 @@
 //  NetworkMonitor.swift
 //  Ethernet Monitor
 //
+//  Observable facade over the network services; publishes link state.
+//
 //  Created by Ngọc Hải on 17/8/26.
-//  Refactored 17/9/26 — facade composing dedicated services.
 //
 
 import Foundation
@@ -26,7 +27,7 @@ final class NetworkMonitor {
 	private let notifier: NotificationDispatching
 	private let throughput: ThroughputMonitor
 
-	// MARK: Published state (stable public API)
+	// MARK: - Published state (public API)
 
 	var isConnected: Status = .disconnected
 	var connectionType: ConnectionType = .other
@@ -42,7 +43,7 @@ final class NetworkMonitor {
 	var uploadRate: Double = 0
 	var rateHistory: [RateSample] = []
 
-	// MARK: Internal bookkeeping
+	// MARK: - Internal bookkeeping
 
 	@ObservationIgnored private var isRecordingRates = false
 	@ObservationIgnored private var graphInterval = 0.5
@@ -63,15 +64,14 @@ final class NetworkMonitor {
 		settings.enableNotifications && settings.notifySpeedFallback
 	}
 
-	// Exposed for previews/tests that still call stopByteCounter directly.
-	// Throughput owns the real timer; these mirror for backward compat checks.
+	// Compat mirrors; the timer lives in ThroughputMonitor.
 	@ObservationIgnored fileprivate var byteCounterTimer: Timer? { nil }
 	@ObservationIgnored fileprivate var lastByteCounts: InterfaceByteCounts? {
 		get { nil }
 		set { }
 	}
 
-	// MARK: Init (injectable, default is system behavior)
+	// MARK: - Init (nil = system default)
 
 	init(
 		pathMonitor: PathMonitoring? = nil,
@@ -82,9 +82,7 @@ final class NetworkMonitor {
 		notifier: NotificationDispatching? = nil,
 		throughput: ThroughputMonitor? = nil
 	) {
-		// NOTE: defaults resolve here (not as parameter defaults) because
-		// default-argument values evaluate in a nonisolated context, while
-		// these collaborators are MainActor-isolated. `nil` = system default.
+		// Defaults resolve here: parameter defaults evaluate nonisolated.
 		self.pathMonitor = pathMonitor ?? SystemPathMonitor()
 		self.addressProvider = addressProvider ?? SystemInterfaceAddressProvider()
 		self.mediaProvider = mediaProvider ?? SystemMediaInfoProvider()
@@ -97,7 +95,7 @@ final class NetworkMonitor {
 		let monitor = throughput ?? ThroughputMonitor(interval: interval)
 		self.throughput = monitor
 
-		// Keep facade rates in sync with throughput monitor
+		// Mirror throughput rates into published state.
 		monitor.onUpdate = { [weak self] in
 			guard let self else { return }
 			Task { @MainActor in
@@ -116,14 +114,14 @@ final class NetworkMonitor {
 
 		monitor.setInterface(interfaceName)
 		monitor.start(interval: interval, resetHistory: true)
-		// Seed initial sync
+		// Publish the initial (zero) rates immediately.
 		self.downloadRate = monitor.downloadRate
 		self.uploadRate = monitor.uploadRate
 		self.rateHistory = monitor.rateHistory
 		isRecordingRates = true
 	}
 
-	/// Convenience init preserving original `NetworkMonitor()` call-site (used by App & previews)
+	/// Zero-arg init for the app and previews.
 	convenience init(interval: TimeInterval? = nil) {
 		let s = AppSettings()
 		let iv = interval ?? s.graphInterval
@@ -138,12 +136,9 @@ final class NetworkMonitor {
 		)
 	}
 
-	// NOTE: no deinit — deinit is nonisolated and cannot touch
-	// MainActor-isolated collaborators. Teardown is owned by the
-	// collaborators themselves: SystemPathMonitor cancels its NWPathMonitor
-	// in its own deinit; ThroughputMonitor invalidates its timer likewise.
+	// No deinit: teardown belongs to the collaborators (deinit is nonisolated).
 
-	// MARK: - Path update (now delegates to PathMonitorHelpers)
+	// MARK: - Path updates
 
 	private func update(from path: NWPath) {
 		let oldInterface = interfaceName
@@ -200,7 +195,7 @@ final class NetworkMonitor {
 		rateHistory = throughput.rateHistory
 	}
 
-	// MARK: - Address / Media / Gateway (delegated)
+	// MARK: - Address / media / gateway
 
 	func refreshAddresses() {
 		guard interfaceName != "-" else {
@@ -254,28 +249,27 @@ final class NetworkMonitor {
 		if gateway.isEmpty { gateway = "-" }
 	}
 
-	// MARK: - Rate recording (compat)
+	// MARK: - Rate recording
 
 	func startRateRecording() {
 		isRecordingRates = true
 		if rateHistory.isEmpty {
 			rateHistory.append(RateSample(date: .now, download: downloadRate, upload: uploadRate))
-			// keep throughput in sync
+			// Keep the throughput store in sync.
 			throughput.rateHistory = rateHistory
 		}
 	}
 
 	func stopRateRecording() {
 		isRecordingRates = false
-		// keep last frame so closing/reopening doesn't flash empty; clear on next start
+		// Keep the last frame so reopening doesn't flash empty.
 	}
 
 	// MARK: - Throughput facade
 
 	func startByteCounter(interval: TimeInterval? = nil, resetHistory: Bool = false) {
 		let next = interval ?? graphInterval
-		// Mirror original guard: no restart if same interval and not resetting
-		// ThroughputMonitor handles actual timer dedup.
+		// Restart dedup lives in ThroughputMonitor; just track the interval.
 		graphInterval = next
 		if resetHistory { rateHistory.removeAll() }
 		throughput.start(interval: next, resetHistory: resetHistory)
@@ -292,12 +286,10 @@ final class NetworkMonitor {
 		syncThroughput()
 	}
 
-	// MARK: - Compat shims for old static helpers (used by tests)
+	// MARK: - Compat shims (used by tests)
 
 	nonisolated static func getDuplexModeAndNegotiatingSpeed(interface: String) -> String {
-		// Kept for backward compat; real path goes via MediaInfoProvider.
-		// Uses SystemProcessRunner synchronously via blocking call for test parity.
-		// Prefer injecting MediaInfoProvider in new code.
+		// Legacy helper; new code injects MediaInfoProvider instead.
 		let runner = SystemProcessRunner()
 		var out = ""
 		let sem = DispatchSemaphore(value: 0)
@@ -338,7 +330,7 @@ final class NetworkMonitor {
 	}
 }
 
-// MARK: - Helpers retained for backward compat
+// MARK: - Enum mapping shims
 
 extension NetworkMonitor {
 	func duplexEnum(from raw: String?) -> DuplexMode {

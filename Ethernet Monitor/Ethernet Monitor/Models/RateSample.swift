@@ -2,7 +2,7 @@
 //  RateSample.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  One throughput sample (bytes/sec) for the live graph history.
 //
 
 import Foundation
@@ -11,5 +11,5 @@ struct RateSample: Identifiable {
 	let id = UUID()
 	let date: Date
 	let download: Double // bytes/sec
-	let upload: Double
+	let upload: Double // bytes/sec
 }

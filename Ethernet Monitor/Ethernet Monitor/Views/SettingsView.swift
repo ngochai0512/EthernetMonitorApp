@@ -2,6 +2,8 @@
 //  SettingsView.swift
 //  Ethernet Monitor
 //
+//  Settings window: sidebar navigation across four panes.
+//
 //  Created by Ngọc Hải on 25/8/26.
 //
 
@@ -52,8 +54,8 @@ struct SettingsView: View {
 		.frame(minWidth: 640, idealWidth: 640, minHeight: 480, idealHeight: 480)
 		.navigationSplitViewStyle(.balanced)
 		.onAppear {
-			// settings window appears on top of others (matched by
-			// identifier — the title follows the selected pane)
+			// Keep Settings on top; matched by identifier since the title
+			// follows the selected pane.
 			DispatchQueue.main.async {
 				NSApp.activate(ignoringOtherApps: true)
 				WindowActivation.bringSettingsFront()

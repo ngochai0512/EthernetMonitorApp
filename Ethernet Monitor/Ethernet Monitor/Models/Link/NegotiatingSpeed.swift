@@ -2,7 +2,7 @@
 //  NegotiatingSpeed.swift
 //  Ethernet Monitor
 //
-//  Moved from NetworkInfo.swift — no behavior change.
+//  Negotiated link speed with display text and bit rate.
 //
 
 import Foundation

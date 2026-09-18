@@ -2,7 +2,7 @@
 //  Status.swift
 //  Ethernet Monitor
 //
-//  Moved from NetworkInfo.swift — no behavior change.
+//  Link status with display text, tint, and SF Symbol.
 //
 
 import Foundation

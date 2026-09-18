@@ -2,6 +2,8 @@
 //  AppSettingsTests.swift
 //  Ethernet MonitorTests
 //
+//  Defaults gating, fallbacks, and the mock.
+//
 
 import Foundation
 import Testing

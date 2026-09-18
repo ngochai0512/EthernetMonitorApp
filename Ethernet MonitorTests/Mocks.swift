@@ -2,6 +2,8 @@
 //  Mocks.swift
 //  Ethernet MonitorTests
 //
+//  Test doubles: path monitor, notifier, and byte providers.
+//
 
 import Foundation
 import Network
@@ -55,8 +57,7 @@ final class FixedByteProvider: InterfaceByteCountProviding, @unchecked Sendable 
 	func counts(for interface: String) -> InterfaceByteCounts { counts }
 }
 
-/// Mutable capture box for `@Sendable` stub closures (avoids
-/// "mutation of captured var in concurrently-executing code" warnings).
+/// Mutable box for @Sendable stub closures.
 final class SendableBox<T>: @unchecked Sendable {
 	var value: T
 	init(_ value: T) { self.value = value }

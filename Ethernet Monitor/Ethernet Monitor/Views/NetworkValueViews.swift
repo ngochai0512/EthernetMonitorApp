@@ -2,8 +2,8 @@
 //  NetworkValueViews.swift
 //  Ethernet Monitor
 //
-//  Shared value presentations used by both menu layouts (bento + list),
-//  so display-string/color pairings change in exactly one place.
+//  Value presentations shared by both menu layouts, so each
+//  display-string/color pairing changes in exactly one place.
 //  Layout-specific styling (fonts, weight) stays at the call site.
 //
 

@@ -2,13 +2,15 @@
 //  AppStorageKeys.swift
 //  Ethernet Monitor
 //
+//  Single source of truth for all UserDefaults keys.
+//
 //  Created by Ngọc Hải on 5/9/26.
 //
 
 import Foundation
 
 enum AppStorageKeys {
-	// Menu bar / appearance (stored strings preserved — do not rename values)
+	// Menu bar / appearance — values are stored; never rename them.
 	static let rateStyle = "rateStyle"
 	static let menuBarMode = "menuBarMode"
 	static let menuStyle = "menuStyle"

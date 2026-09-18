@@ -1,6 +1,8 @@
 //
-//  GeneralView.swift
+//  GeneralPane.swift
 //  Ethernet Monitor
+//
+//  Login-item and notification preferences.
 //
 //  Created by Ngọc Hải on 29/8/26.
 //

@@ -2,7 +2,7 @@
 //  PathMonitorService.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  NWPathMonitor wrapper plus pure path-classification helpers.
 //
 
 import Foundation
@@ -23,9 +23,7 @@ final class SystemPathMonitor: PathMonitoring, @unchecked Sendable {
 	}
 
 	deinit {
-		// NWPathMonitor tears down with us; explicit cancel preserves the
-		// original NetworkMonitor.deinit semantics without touching
-		// MainActor-isolated state from a nonisolated deinit.
+		// Explicit cancel: deinit is nonisolated, so the facade can't do this.
 		monitor.cancel()
 	}
 
@@ -39,7 +37,7 @@ final class SystemPathMonitor: PathMonitoring, @unchecked Sendable {
 	}
 }
 
-// MARK: - Helpers extracted from NetworkMonitor.update(from:)
+// MARK: - Pure path classification
 
 enum PathMonitorHelpers {
 	static func connectionType(for path: NWPath) -> ConnectionType {

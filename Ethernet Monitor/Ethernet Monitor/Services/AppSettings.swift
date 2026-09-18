@@ -1,6 +1,8 @@
 //
 //  AppSettings.swift
 //  Ethernet Monitor
+//
+//  Injectable UserDefaults access plus a fixed mock for tests.
 
 import Foundation
 
@@ -54,7 +56,7 @@ struct AppSettings: AppSettingsProviding {
 	}
 }
 
-// Deterministic mock for tests
+// Fixed values for tests.
 struct MockAppSettings: AppSettingsProviding {
 	var enableNotifications = false
 	var notifyConnection = false

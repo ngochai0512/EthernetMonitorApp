@@ -2,6 +2,8 @@
 //  BentoCard.swift
 //  Ethernet Monitor
 //
+//  Titled stat card used by the bento grid.
+//
 //  Created by Ngọc Hải on 25/8/26.
 //
 

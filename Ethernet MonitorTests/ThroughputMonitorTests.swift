@@ -2,6 +2,8 @@
 //  ThroughputMonitorTests.swift
 //  Ethernet MonitorTests
 //
+//  Sampling math, timer lifecycle, and live-tick behavior.
+//
 
 import Testing
 @testable import Ethernet_Monitor
@@ -11,10 +13,10 @@ struct ThroughputMonitorTests {
 	// MARK: - Configuration
 
 	@Test func maxSamplesScalesWithInterval() {
-		#expect(ThroughputMonitor.Configuration(interval: 0.5).maxSamples == 130)  // 60/0.5+10
+		#expect(ThroughputMonitor.Configuration(interval: 0.5).maxSamples == 130) // 60/0.5+10
 		#expect(ThroughputMonitor.Configuration(interval: 1.0).maxSamples == 70)
 		#expect(ThroughputMonitor.Configuration(interval: 2.0).maxSamples == 40)
-		#expect(ThroughputMonitor.Configuration(interval: 60.0).maxSamples == 20)  // floor
+		#expect(ThroughputMonitor.Configuration(interval: 60.0).maxSamples == 20) // Floor of 20.
 		#expect(ThroughputMonitor.Configuration(interval: 0.25).maxSamples == 250)
 	}
 
@@ -33,7 +35,7 @@ struct ThroughputMonitorTests {
 		t.setInterface("en0")
 		t.downloadRate = 999
 		t.uploadRate = 999
-		t.setInterface("en1")  // change -> reset
+		t.setInterface("en1") // Interface change resets rates.
 		#expect(t.downloadRate == 0)
 		#expect(t.uploadRate == 0)
 		t.stop()
@@ -43,7 +45,7 @@ struct ThroughputMonitorTests {
 		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
 		t.setInterface("en0")
 		t.downloadRate = 42
-		t.setInterface("en0")  // same -> keeps rates
+		t.setInterface("en0") // Same interface keeps rates.
 		#expect(t.downloadRate == 42)
 		t.stop()
 	}
@@ -80,9 +82,9 @@ struct ThroughputMonitorTests {
 		let t = ThroughputMonitor(interval: 0.5, byteProvider: FixedByteProvider())
 		t.setInterface("en0")
 		t.start(interval: 0.5)
-		t.start(interval: 0.5)  // second call must early-return, not double-schedule
+		t.start(interval: 0.5) // Second call must early-return, not double-schedule.
 		t.stop()
-		#expect(true)  // no crash / no double timer
+		#expect(true) // No crash, no double timer.
 	}
 
 	// MARK: - Live ticking (timer-driven)
@@ -91,7 +93,7 @@ struct ThroughputMonitorTests {
 		let t = ThroughputMonitor(interval: 0.05, byteProvider: FixedByteProvider(received: 1000, sent: 500))
 		t.setInterface("en0")
 		t.start(interval: 0.05, resetHistory: true)
-		try await Task.sleep(nanoseconds: 250_000_000)  // ~5 ticks
+		try await Task.sleep(nanoseconds: 250_000_000) // ~5 ticks.
 		t.stop(keepRates: true)
 		#expect(!t.rateHistory.isEmpty)
 		#expect(t.rateHistory.count <= 130)
@@ -103,7 +105,7 @@ struct ThroughputMonitorTests {
 		t.start(interval: 0.05, resetHistory: true)
 		try await Task.sleep(nanoseconds: 300_000_000)
 		t.stop(keepRates: true)
-		// First tick seeds baseline (0), subsequent ticks see deltas
+		// First tick seeds the baseline; later ticks see deltas.
 		let peak = t.rateHistory.map(\.download).max() ?? 0
 		#expect(peak > 0)
 	}

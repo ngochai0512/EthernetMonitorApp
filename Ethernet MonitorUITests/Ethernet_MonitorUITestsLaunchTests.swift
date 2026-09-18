@@ -2,6 +2,8 @@
 //  Ethernet_MonitorUITestsLaunchTests.swift
 //  Ethernet MonitorUITests
 //
+//  Launch capture per UI configuration (light/dark).
+//
 
 import XCTest
 

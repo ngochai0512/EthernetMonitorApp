@@ -2,6 +2,8 @@
 //  DisconnectedView.swift
 //  Ethernet Monitor
 //
+//  Empty state shown when the link is down.
+//
 //  Created by Ngọc Hải on 9/9/26.
 //
 

@@ -2,14 +2,14 @@
 //  MediaInfoProvider.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  networksetup media info: fetch, parse, and enum mapping.
 //
 
 import Foundation
 
 protocol MediaInfoProviding: Sendable {
 	func fetch(interface: String) async -> (speed: NegotiatingSpeed, duplex: DuplexMode)
-	// Exposed for tests / pure parsing
+	// Pure helpers, exposed for tests.
 	func parse(_ output: String) -> (speed: String?, duplex: String?)
 	func duplexEnum(from raw: String?) -> DuplexMode
 	func speedEnum(from raw: String?) -> NegotiatingSpeed
@@ -18,7 +18,7 @@ protocol MediaInfoProviding: Sendable {
 struct SystemMediaInfoProvider: MediaInfoProviding {
 	private let runner: ProcessRunning
 
-	// Stateless + Sendable: constructible from any isolation domain.
+	// Stateless: safe to build from any isolation domain.
 	nonisolated init(runner: ProcessRunning = SystemProcessRunner()) {
 		self.runner = runner
 	}
@@ -30,8 +30,7 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 		return (speedEnum(from: parsed.speed), duplexEnum(from: parsed.duplex))
 	}
 
-	// MARK: - Parsing (extracted from NetworkMonitor)
-	// Pure functions: no actor state touched.
+	// MARK: - Pure parsing (no actor state)
 
 	nonisolated func parse(_ output: String) -> (speed: String?, duplex: String?) {
 		for line in output.split(separator: "\n") {
@@ -40,14 +39,14 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 
 			let value = line.dropFirst("Active:".count).trimmingCharacters(in: .whitespaces)
 
-			// "autoselect" (Wi-Fi), "none", error text
-			guard let open = value.firstIndex(of: "<"),
+		// No <flags>: "autoselect" (Wi-Fi), "none", or error text.
+		guard let open = value.firstIndex(of: "<"),
 				  let close = value.firstIndex(of: ">") else {
 				return (speed: nil, duplex: nil)
 			}
 
 			let speed = value[value.startIndex..<open].trimmingCharacters(in: .whitespaces)
-			let flags = value[value.index(after: open)..<close] // "full-duplex, flow-control"
+			let flags = value[value.index(after: open)..<close] // e.g. "full-duplex, flow-control"
 			let duplex = flags.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
 			
 			return (speed: String(speed), duplex: duplex.map { String($0) })

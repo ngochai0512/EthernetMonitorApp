@@ -2,7 +2,7 @@
 //  ThroughputMonitor.swift
 //  Ethernet Monitor
 //
-//  Created by Refactor on 17/9/26.
+//  Polls interface byte counters into rates and graph history.
 //
 
 import Foundation
@@ -47,8 +47,7 @@ struct SystemInterfaceByteCountProvider: InterfaceByteCountProviding {
 
 // MARK: - ThroughputMonitor
 
-/// Owns the polling timer, byte deltas, and rate history.
-/// Must be used on MainActor (mirrors NetworkMonitor's isolation).
+/// Timer-driven byte deltas and rate history. MainActor-only.
 @MainActor
 final class ThroughputMonitor {
 	struct Configuration {
@@ -64,12 +63,12 @@ final class ThroughputMonitor {
 	private var lastByteCounts: InterfaceByteCounts?
 	private var interfaceName: String = "-"
 
-	/// Observed by NetworkMonitor facade; published there.
+	/// Mirrored by the NetworkMonitor facade for Observation.
 	var downloadRate: Double = 0 // bytes/sec
-	var uploadRate: Double = 0
+	var uploadRate: Double = 0 // bytes/sec
 	var rateHistory: [RateSample] = []
 
-	/// Callback to notify facade of new rates (so facade can trigger Observation).
+	/// Fires after each tick so the facade republishes.
 	var onUpdate: (() -> Void)?
 
 	init(
@@ -77,8 +76,7 @@ final class ThroughputMonitor {
 		byteProvider: InterfaceByteCountProviding? = nil
 	) {
 		self.config = Configuration(interval: interval)
-		// NOTE: default resolves here, not as a parameter default, because
-		// default-argument values evaluate nonisolated. `nil` = system default.
+		// Default resolves here: parameter defaults evaluate nonisolated.
 		self.byteProvider = byteProvider ?? SystemInterfaceByteCountProvider()
 	}
 
@@ -100,7 +98,7 @@ final class ThroughputMonitor {
 		uploadRate = 0
 	}
 
-	// MARK: Timer control
+	// MARK: - Timer control
 
 	func start(interval: TimeInterval? = nil, resetHistory: Bool = false) {
 		let next = interval ?? config.interval
@@ -130,7 +128,7 @@ final class ThroughputMonitor {
 		}
 	}
 
-	// MARK: Sampling
+	// MARK: - Sampling
 
 	private func tick(interval: TimeInterval) {
 		guard interfaceName != "-", !interfaceName.isEmpty else { return }
@@ -145,7 +143,7 @@ final class ThroughputMonitor {
 		onUpdate?()
 	}
 
-	// Exposed for tests
+	// Test seam: seeds the previous sample.
 	func injectSample(received: UInt64, sent: UInt64) {
 		lastByteCounts = InterfaceByteCounts(received: received, sent: sent)
 	}

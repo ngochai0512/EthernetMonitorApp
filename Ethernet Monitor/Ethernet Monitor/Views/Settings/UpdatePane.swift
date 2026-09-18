@@ -2,6 +2,8 @@
 //  UpdatePane.swift
 //  Ethernet Monitor
 //
+//  Update preferences and manual version check (stub for now).
+//
 //  Created by Ngọc Hải on 3/9/26.
 //
 
@@ -93,11 +95,8 @@ struct UpdatePane: View {
 	}
 	
 	private func checkForUpdates() {
+		// Stub: records the check time until a real updater lands.
 		lastChecked = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
-		// Sparkle (when added):
-		//   updaterController.updater.checkForUpdates()
-		// Without Sparkle (stub for now):
-	//	NSWorkspace.shared.open(URL(string: "https://github.com/anomalyco/opencode/releases")!)
 	}
 }
 

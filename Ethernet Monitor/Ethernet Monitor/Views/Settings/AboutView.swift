@@ -2,6 +2,8 @@
 //  AboutView.swift
 //  Ethernet Monitor
 //
+//  About panel with a downsampled app icon.
+//
 //  Created by Ngọc Hải on 28/8/26.
 //
 
@@ -11,7 +13,7 @@ import ImageIO
 struct AboutView: View {
 	var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—" }
 	var buildNumber: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—" }
-	@State private var thumb: NSImage? // FIX: cache 256px thumb, not 1024px per body
+	@State private var thumb: NSImage? // Small cached thumbnail; the full icon is far larger.
 	
 	var body: some View {
 		HStack(alignment: .top, spacing: 20) {
@@ -22,14 +24,16 @@ struct AboutView: View {
 						.frame(width: 96, height: 96)
 						.clipShape(RoundedRectangle(cornerRadius: 20))
 				} else if let img = NSImage(named: "EthernetApp") {
-					// fallback first frame while thumb builds
+					// Fallback while the thumbnail builds.
 					Image(nsImage: img)
 						.resizable()
 						.frame(width: 96, height: 96)
 						.clipShape(RoundedRectangle(cornerRadius: 20))
 				}
 			}
-			.task { thumb = Self.makeThumb(named: "EthernetApp", maxPixel: 256) } // FIX: downsample once
+			.task {
+				thumb = Self.makeThumb(named: "EthernetApp", maxPixel: 256)
+			}
 			
 			VStack(alignment: .leading, spacing: 4) {
 				Text("Ethernet Monitor")
@@ -39,13 +43,15 @@ struct AboutView: View {
 					.font(.system(size: 13))
 					.foregroundStyle(.secondary)
 				
-				Spacer().frame(height: 12)
+				Spacer()
+					.frame(height: 12)
 				
 				Text("Live Ethernet status, rates\nand link health for your Mac.")
 					.font(.system(size: 12))
 					.foregroundStyle(.secondary)
 				
-				Spacer().frame(height: 12)
+				Spacer()
+					.frame(height: 12)
 				
 				HStack(spacing: 12) {
 					Link("GitHub", destination: URL(string: "https://github.com/ngochai0512")!)
@@ -54,7 +60,8 @@ struct AboutView: View {
 						.font(.system(size: 12))
 				}
 				
-				Spacer().frame(height: 8)
+				Spacer()
+					.frame(height: 8)
 				
 				Text("© 2026 Ngoc Hari")
 					.font(.system(size: 11))
@@ -69,7 +76,7 @@ struct AboutView: View {
 		.frame(width: 420, alignment: .leading)
 	}
 	
-	// FIX: CGImageSource thumbnail — 1024 -> 256 = ~4MB bitmap -> ~0.25MB, not cached at full size
+	// Downsampled thumbnail: ~0.25MB instead of ~4MB at full size.
 	static func makeThumb(named: String, maxPixel: Int) -> NSImage? {
 		guard let url = Bundle.main.url(forResource: named, withExtension: nil) else {
 			guard let img = NSImage(named: named), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }

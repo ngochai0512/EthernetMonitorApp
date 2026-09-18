@@ -2,7 +2,7 @@
 //  NetworkInfo.swift
 //  Ethernet Monitor
 //
-//  Moved from Models/NetworkInfo.swift — snapshot struct only, no behavior change.
+//  Point-in-time snapshot of link state for display and tests.
 //
 
 import Foundation

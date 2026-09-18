@@ -2,6 +2,8 @@
 //  InterfaceAddressProviderTests.swift
 //  Ethernet MonitorTests
 //
+//  System lookup sanity plus mock behavior.
+//
 
 import Testing
 @testable import Ethernet_Monitor
@@ -15,7 +17,7 @@ struct InterfaceAddressProviderTests {
 	}
 
 	@Test func loopbackHasAnAddress() {
-		// lo0 always exists on macOS with 127.0.0.1 and/or ::1
+		// lo0 always exists on macOS (127.0.0.1 and/or ::1).
 		let (v4, v6) = SystemInterfaceAddressProvider.ipAddress(for: "lo0")
 		#expect(v4 != nil || v6 != nil)
 		if let v4 {

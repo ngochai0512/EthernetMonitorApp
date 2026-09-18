@@ -2,6 +2,8 @@
 //  FormattersTests.swift
 //  Ethernet MonitorTests
 //
+//  Display strings, units, icons, and rate-sample identity.
+//
 
 import Foundation
 import Testing
@@ -9,7 +11,7 @@ import Testing
 
 @Suite("Formatters & Model Display")
 struct FormattersTests {
-	// MARK: - bandwidthText (bytes/sec -> bits)
+	// MARK: - bandwidthText (bytes/sec input, bits/sec text)
 
 	@Test func bandwidthBpsRange() {
 		#expect((0.0).bandwidthText == "0 bps")

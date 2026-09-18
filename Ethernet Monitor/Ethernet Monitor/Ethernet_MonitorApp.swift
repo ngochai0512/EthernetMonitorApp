@@ -2,6 +2,8 @@
 //  Ethernet_MonitorApp.swift
 //  Ethernet Monitor
 //
+//  Menu-bar entry: popover content, menu label, About/Settings scenes.
+//
 //  Created by Ngọc Hải on 16/8/26.
 //
 import SwiftUI
@@ -10,7 +12,7 @@ import AppKit
 @main
 struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
-	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue // NEW
+	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
 	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
 	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue
@@ -40,7 +42,7 @@ struct Ethernet_MonitorApp: App {
 					let icon = NetworkIcon(rawValue: networkIconRaw) ?? .device
 					icon.image(for: connected).resizable().aspectRatio(contentMode:.fit).frame(width:16,height:16)
 				} else {
-					// NEW: metrics-only — placeholder when idle/disconnected keeps width stable
+					// Placeholder keeps the label width stable when idle.
 					Text(metricsText).font(.system(size:12)).monospacedDigit().lineLimit(1)
 						.fixedSize(horizontal:true,vertical:false).frame(width:90,alignment:.leading)
 						.transaction{ $0.animation = nil }
@@ -71,13 +73,14 @@ struct Ethernet_MonitorApp: App {
 				}
 			}
 	}
-	// RESTORED
+	// Smoothed menu-bar readout; idle shows a stable placeholder.
 	private var metricsText: String {
 		let idle = (shownDown*8<1_000)&&(shownUp*8<1_000)
 		if idle { return "↓— ↑—" }
 		let s = RateStyle(rawValue: rateStyleRaw) ?? .compact
 		return s == .full ? "↓\(shownDown.bandwidthText) ↑\(shownUp.bandwidthText)" : "↓\(shownDown.compactBandwidthText) ↑\(shownUp.compactBandwidthText)"
 	}
+	// Exponential smoothing with a 2s hold so the label doesn't flicker.
 	private func smoothMenuRates(down: Double, up: Double) {
 		let now = Date(); let hasTraffic = (down*8>=1_000)||(up*8>=1_000)
 		if hasTraffic { lastNonZero = now }

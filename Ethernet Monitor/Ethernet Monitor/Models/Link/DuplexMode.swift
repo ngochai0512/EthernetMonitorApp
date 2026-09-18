@@ -2,7 +2,7 @@
 //  DuplexMode.swift
 //  Ethernet Monitor
 //
-//  Moved from NetworkInfo.swift — no behavior change.
+//  Ethernet duplex mode with display text.
 //
 
 import Foundation

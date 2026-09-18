@@ -2,6 +2,8 @@
 //  ContentView.swift
 //  Ethernet Monitor
 //
+//  Scratch playground for SwiftUI ideas (not used by the app).
+//
 //  Created by Ngọc Hải on 16/8/26.
 //
 

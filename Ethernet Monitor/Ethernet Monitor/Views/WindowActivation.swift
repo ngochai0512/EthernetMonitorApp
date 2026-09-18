@@ -2,11 +2,11 @@
 //  WindowActivation.swift
 //  Ethernet Monitor
 //
+//  Menu-popover and Settings window handling, shared by both callers.
+//
 
 import AppKit
 
-/// Shared window handling for the menu-bar popover and Settings.
-/// (Extracted from MenuHeaderView/SettingsView so the matching logic lives once.)
 enum WindowActivation {
 	/// SwiftUI Settings windows carry this identifier. The visible *title*
 	/// follows the selected pane ("General", …), so never match by title.

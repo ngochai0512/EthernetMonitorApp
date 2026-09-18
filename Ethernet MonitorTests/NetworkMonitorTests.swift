@@ -2,6 +2,8 @@
 //  NetworkMonitorTests.swift
 //  Ethernet MonitorTests
 //
+//  Facade delegation, throttles, notifications, and snapshot.
+//
 
 import Testing
 @testable import Ethernet_Monitor
@@ -18,9 +20,7 @@ struct NetworkMonitorTests {
 		settings: AppSettingsProviding? = nil,
 		notifier: MockNotifier? = nil
 	) -> (NetworkMonitor, MockNotifier, MockPathMonitor) {
-		// NOTE: defaults are resolved here (not as parameter defaults)
-		// because default-argument values evaluate in a nonisolated
-		// context, while these inits are MainActor-isolated.
+		// Defaults resolve in-body: parameter defaults evaluate nonisolated.
 		let address = address ?? MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
 		let media = media ?? MockMediaInfoProvider(result: (.thousandBaseT, .full))
 		let gateway = gateway ?? MockGatewayProvider(gateway: "192.168.1.1")
@@ -37,7 +37,7 @@ struct NetworkMonitorTests {
 			notifier: notifier,
 			throughput: throughput
 		)
-		monitor.stopByteCounter()  // freeze timer for determinism
+		monitor.stopByteCounter() // Frozen timer keeps tests deterministic.
 		return (monitor, notifier, path)
 	}
 
@@ -104,10 +104,10 @@ struct NetworkMonitorTests {
 		m.interfaceName = "en7"
 		await m.refreshMediaInfo()
 		#expect(m.negotiatedSpeed == .thousandBaseT)
-		// Mutate state behind throttle's back; second call must be a no-op
+		// Mutate behind the throttle's back; the second call must no-op.
 		m.negotiatedSpeed = .unknown
 		await m.refreshMediaInfo()
-		#expect(m.negotiatedSpeed == .unknown)  // still unknown => throttled, not re-fetched
+		#expect(m.negotiatedSpeed == .unknown) // Still unknown: throttled, not re-fetched.
 		m.stopByteCounter()
 	}
 
@@ -161,12 +161,12 @@ struct NetworkMonitorTests {
 	}
 
 	@Test @MainActor func gatewayNotStarvedByMediaRefresh() async {
-		// Regression: media + gateway used to share one 5s clock.
+		// Regression: media + gateway once shared one 5s clock.
 		let (m, _, _) = makeMonitor(gateway: MockGatewayProvider(gateway: "192.168.9.1"))
 		m.interfaceName = "en7"
 		m.isConnected = .connected
 		await m.refreshMediaInfo()
-		await m.refreshGateway()  // must still run despite media refresh just now
+		await m.refreshGateway() // Must still run right after a media refresh.
 		#expect(m.gateway == "192.168.9.1")
 		m.stopByteCounter()
 	}
@@ -178,7 +178,7 @@ struct NetworkMonitorTests {
 		#expect(m.gateway == "10.9.9.9")
 		m.gateway = "MUTATED"
 		await m.refreshGateway()
-		#expect(m.gateway == "MUTATED")  // throttled, not re-fetched
+		#expect(m.gateway == "MUTATED") // Throttled, not re-fetched.
 		m.stopByteCounter()
 	}
 
@@ -209,7 +209,7 @@ struct NetworkMonitorTests {
 		m.startRateRecording()
 		#expect(m.rateHistory.count == 1)
 		m.startRateRecording()
-		#expect(m.rateHistory.count == 1)  // no duplicate seed
+		#expect(m.rateHistory.count == 1) // No duplicate seed.
 		m.stopRateRecording()
 		m.stopByteCounter()
 	}
@@ -218,7 +218,7 @@ struct NetworkMonitorTests {
 		let (m, _, _) = makeMonitor()
 		m.setGraphInterval(1.0)
 		m.startByteCounter(interval: 1.0, resetHistory: true)
-		#expect(m.rateHistory.isEmpty)  // no ticks yet on 60s-frozen... restarted at 1s, still no tick
+		#expect(m.rateHistory.isEmpty) // No ticks yet: the restarted timer hasn't fired.
 		m.stopByteCounter(keepRates: true)
 		m.stopByteCounter()
 		#expect(m.downloadRate == 0)

@@ -21,8 +21,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 
 	@MainActor
 	override func tearDownWithError() throws {
-		// Wait for termination: otherwise the next test can launch while the
-		// previous instance is still quitting, which flakes menu-bar queries.
+		// Wait for termination so the next test never races a quitting instance.
 		if app.state != .notRunning {
 			app.terminate()
 			_ = app.wait(for: .notRunning, timeout: 10)
@@ -68,11 +67,9 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		let item = appMenu.menus.menuItems["Settings…"]
 		XCTAssertTrue(item.waitForExistence(timeout: 10))
 		item.click()
-		// NOTE: the Settings window title follows the selected pane's
-		// navigationTitle ("General", …), not "Settings", and a menu-bar
+		// NOTE: the Settings title follows the selected pane, and a menu-bar
 		// app has no other windows — so the first window IS Settings.
-		// (Don't use `firstMatch.waitForExistence`: firstMatch snapshots
-		// the query at access time, so poll the query count instead.)
+		// (firstMatch snapshots at access time, so poll the query count.)
 		_ = expectation(
 			for: NSPredicate(format: "count > 0"),
 			evaluatedWith: app.windows,
@@ -83,9 +80,8 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		return app.windows.firstMatch
 	}
 
-	/// Launch and settle: menu-bar apps may land in foreground or background;
-	/// wait until the process is alive before driving the menu bar, so AX
-	/// queries under load don't race app startup.
+	/// Launch and settle: wait until the process is alive before driving
+	/// the menu bar, so AX queries don't race app startup under load.
 	@MainActor
 	private func launchAndActivate() {
 		app.launch()
@@ -110,8 +106,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testGeneralPaneContent() throws {
 		let settings = try openSettings()
-		// Scope to the sidebar: the detail pane's navigationTitle
-		// duplicates the name ("General" matches twice).
+		// Scope to the sidebar: the detail title duplicates the name.
 		settings.outlineRows.staticTexts["General"].click()
 		XCTAssertTrue(settings.staticTexts["Start at login"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Enable notifications"].waitForExistence(timeout: 10))

@@ -2,6 +2,8 @@
 //  ProcessRunnerTests.swift
 //  Ethernet MonitorTests
 //
+//  Stub capture plus real echo, failure, and missing-binary cases.
+//
 
 import Foundation
 import Testing
