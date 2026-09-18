@@ -76,6 +76,7 @@ struct RateGraphView: View {
 	}
 }
 
+#if DEBUG
 #Preview("Graph") {
 	RateGraphView()
 		.environment(PreviewMonitors.connected())
@@ -89,4 +90,5 @@ struct RateGraphView: View {
 		.frame(width: 320)
 		.padding()
 }
+#endif
 

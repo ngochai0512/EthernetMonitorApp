@@ -81,6 +81,7 @@ struct MenuContentView: View {
 	}
 }
 
+#if DEBUG
 #Preview("Connected") {
     MenuContentView()
 		.environment(PreviewMonitors.connected())
@@ -92,3 +93,4 @@ struct MenuContentView: View {
 		.environment(PreviewMonitors.disconnected())
 		.frame(width: 340, height: 300)
 }
+#endif

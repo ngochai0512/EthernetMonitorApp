@@ -78,6 +78,7 @@ struct NetworkInfoView: View {
 	}
 }
 
+#if DEBUG
 #Preview("Connected") {
     NetworkInfoView()
 		.environment(PreviewMonitors.connected())
@@ -87,3 +88,4 @@ struct NetworkInfoView: View {
 	NetworkInfoView()
 		.environment(PreviewMonitors.disconnected())
 }
+#endif

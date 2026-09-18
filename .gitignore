@@ -19,6 +19,14 @@ xcuserdata/
 *.dSYM
 
 # =========================
+# Build Artifacts
+# =========================
+
+*.app
+*.dmg
+*.zip
+
+# =========================
 # Swift Package Manager
 # =========================
 .build/

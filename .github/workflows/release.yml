@@ -1,0 +1,73 @@
+name: Release - Build app
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch: # allow Manual Run button for testing
+
+permissions:
+  contents: write # needed to create GitHub Release
+
+jobs:
+  build-release:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          ls /Applications | grep -i xcode
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer || sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Build Release .app with xcodebuild
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "Version: $VERSION"
+          xcodebuild -project "Ethernet Monitor.xcodeproj" \
+            -scheme "Ethernet Monitor" \
+            -configuration Release \
+            -destination "generic/platform=macOS" \
+            -derivedDataPath build/DerivedData \
+            -archivePath build/EthernetMonitor.xcarchive \
+            archive \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION="$VERSION" \
+            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)"
+
+      - name: Verify .app
+        run: |
+          APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
+          ls -lh "$APP/Contents/MacOS/"
+          codesign -dv --verbose=2 "$APP" || true
+
+      - name: Make .zip from .app
+        run: |
+          APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "build/EthernetMonitor-${{ github.ref_name }}.zip"
+          ls -lh build/*.zip
+
+      - name: Make .dmg from .app
+        run: |
+          APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
+          STAGE="build/dmg-staging"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create \
+            -volname "Ethernet Monitor" \
+            -srcfolder "$STAGE" \
+            -ov -format UDZO \
+            "build/EthernetMonitor-${{ github.ref_name }}.dmg"
+          ls -lh build/*.dmg
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/*.zip
+            build/*.dmg
