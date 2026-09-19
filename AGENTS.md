@@ -55,7 +55,8 @@ wrong, fix this file.
   sizes over fixed frames).
 - **UI text:** user-facing copy is product copy — don't "improve" wording
   unprompted; flag inaccuracies instead.
-- Coding style: do not use one-line code since it is hard to see and debug
+- **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives.
+- **Coding style:** do not use one-line code since it is hard to see and debug
 
 Good: 
 ```
@@ -73,7 +74,6 @@ Bad:
 ```
 HStack{Text("Icon Preview "); Spacer(); let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server; icon.image(for:true); icon.image(for:false) }
 ```
-
 ## 5. Testing Rules
 
 - Unit tests use the project's standard framework; follow existing suite

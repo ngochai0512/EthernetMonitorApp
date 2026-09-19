@@ -67,8 +67,13 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		let statusItem = app.statusItems.firstMatch
 		XCTAssertTrue(statusItem.waitForExistence(timeout: 20), "Menu-bar status item never appeared")
 		statusItem.click()
+		// First status-bar click in a fresh runner sometimes misses while the
+		// menu bar settles — retry once before failing.
+		if !app.buttons["Open Settings"].waitForExistence(timeout: 15) {
+			statusItem.click()
+		}
 		// The popover header buttons prove the popover opened.
-		XCTAssertTrue(app.buttons["Open Settings"].waitForExistence(timeout: 20), "Menu-bar popover never appeared")
+		XCTAssertTrue(app.buttons["Open Settings"].waitForExistence(timeout: 15), "Menu-bar popover never appeared")
 	}
 
 	@MainActor
@@ -161,6 +166,34 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	func testAboutOpensViaPopover() throws {
 		openPopover()
 		app.buttons["Open About"].click()
+
+		let about = app.windows["About Ethernet Monitor"]
+		XCTAssertTrue(about.waitForExistence(timeout: 20))
+		XCTAssertTrue(about.staticTexts["Ethernet Monitor"].waitForExistence(timeout: 10))
+	}
+
+	// MARK: - App menu while popover open
+
+	@MainActor
+	func testAppMenuShowsAboutAndQuitWhilePopoverOpen() throws {
+		openPopover()
+		// Opening the popover escalates to regular and activates, so the
+		// menu bar carries our name with the standard app-menu items.
+		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
+		XCTAssertTrue(appMenu.waitForExistence(timeout: 20), "App menu never appeared while popover open")
+		XCTAssertTrue(appMenu.menus.menuItems["About Ethernet Monitor"].waitForExistence(timeout: 10))
+		XCTAssertTrue(appMenu.menus.menuItems["Quit Ethernet Monitor"].waitForExistence(timeout: 10))
+	}
+
+	@MainActor
+	func testAboutOpensViaAppMenuDropdown() throws {
+		openPopover()
+		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
+		XCTAssertTrue(appMenu.waitForExistence(timeout: 20), "App menu never appeared while popover open")
+		// Opening the dropdown dismisses the popover; the policy must stay
+		// regular until the menu closes or it freezes mid-click.
+		appMenu.click()
+		appMenu.menus.menuItems["About Ethernet Monitor"].click()
 
 		let about = app.windows["About Ethernet Monitor"]
 		XCTAssertTrue(about.waitForExistence(timeout: 20))

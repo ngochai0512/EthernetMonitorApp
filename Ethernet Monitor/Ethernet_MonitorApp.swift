@@ -12,6 +12,7 @@ import AppKit
 @main
 struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
+	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
 	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
 	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
@@ -33,6 +34,18 @@ struct Ethernet_MonitorApp: App {
 				}
 			}
 				.environment(networkMonitor)
+				.onAppear { dockIconPolicy.popoverDidOpen() }
+				.onDisappear { dockIconPolicy.popoverDidClose() }
+				.onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { note in
+					if DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) {
+						dockIconPolicy.appMenuDidOpen()
+					}
+				}
+				.onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { note in
+					if DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) {
+						dockIconPolicy.appMenuDidClose()
+					}
+				}
 		} label: {
 			
 			let mode = MenuBarMode(rawValue: menuBarModeRaw) ?? .icon

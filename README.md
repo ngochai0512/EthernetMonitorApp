@@ -81,7 +81,8 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Notes
 
-- Menu-bar-only app: no dock icon, no main window. Settings opens via the app menu → `Settings…`.
+- Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
+- Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
 - Stored keys live in `AppStorageKeys`; don't rename raw values (it would reset user prefs).
 - Previews are Debug-only: `PreviewMonitors` lives under `#if DEBUG`, so any
   `#Preview` block using it must be gated the same way or the Release archive fails.
