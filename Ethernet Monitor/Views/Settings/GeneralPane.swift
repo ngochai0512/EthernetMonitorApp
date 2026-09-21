@@ -50,7 +50,9 @@ struct GeneralPane: View {
 					}
 				}
 				if let notificationError {
-					Text(notificationError).font(.caption).foregroundStyle(.red)
+					Text(notificationError)
+						.font(.caption)
+						.foregroundStyle(.red)
 				}
 				
 				if enableNotifications {

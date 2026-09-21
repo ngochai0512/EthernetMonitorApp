@@ -56,7 +56,7 @@ wrong, fix this file.
 - **UI text:** user-facing copy is product copy — don't "improve" wording
   unprompted; flag inaccuracies instead.
 - **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives.
-- **Coding style:** do not use one-line code since it is hard to see and debug
+- **Coding style:** do not use one-line code since it is hard to see and debug.
 
 Good: 
 ```
@@ -69,11 +69,37 @@ HStack {
 		.foregroundStyle(.secondary)
 }
 ```
+```
+if !keepRates { 
+  rateHistory.removeAll() 
+}
+```
 
 Bad: 
 ```
 HStack{Text("Icon Preview "); Spacer(); let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server; icon.image(for:true); icon.image(for:false) }
 ```
+```
+if !keepRates { rateHistory.removeAll() }
+```
+
+- Style for properties:
+
+Good:
+```
+Image(nsImage: img)
+	.resizable()
+	.frame(width: 96, height: 96)
+	.clipShape(RoundedRectangle(cornerRadius: 20))
+```
+
+Bad: 
+```
+Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 20))
+```
+
+- Attention: when having only one closure inside a method/property such as <br> ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line. You also need to differentiate between accessing values using dots (keep it inline, <br> e.g. ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```) 
+
 ## 5. Testing Rules
 
 - Unit tests use the project's standard framework; follow existing suite

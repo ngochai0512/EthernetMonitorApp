@@ -45,7 +45,9 @@ struct SystemProcessRunner: ProcessRunning {
 		let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
 			process.waitUntilExit()
 
-			guard process.terminationStatus == 0 else { return "" }
+			guard process.terminationStatus == 0 else {
+				return ""
+			}
 			return String(data: data, encoding: .utf8) ?? ""
 		} catch {
 			return ""

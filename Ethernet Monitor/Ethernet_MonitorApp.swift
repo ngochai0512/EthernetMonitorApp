@@ -53,7 +53,6 @@ struct Ethernet_MonitorApp: App {
 					dockIconPolicy.auxWindowDidClose()
 				}
 		} label: {
-			
 			let mode = MenuBarMode(rawValue: menuBarModeRaw) ?? .icon
 			let connected = networkMonitor.isConnected == .connected
 			Group {
@@ -62,8 +61,12 @@ struct Ethernet_MonitorApp: App {
 					icon.image(for: connected).resizable().aspectRatio(contentMode:.fit).frame(width:16,height:16)
 				} else {
 					// Placeholder keeps the label width stable when idle.
-					Text(metricsText).font(.system(size:12)).monospacedDigit().lineLimit(1)
-						.fixedSize(horizontal:true,vertical:false).frame(width:90,alignment:.leading)
+					Text(metricsText)
+						.font(.system(size:12))
+						.monospacedDigit()
+						.lineLimit(1)
+						.fixedSize(horizontal:true,vertical:false)
+						.frame(width:90,alignment:.leading)
 						.transaction{ $0.animation = nil }
 						.onChange(of: networkMonitor.downloadRate){ _,_ in smoothMenuRates(down: networkMonitor.downloadRate, up: networkMonitor.uploadRate) }
 						.onChange(of: networkMonitor.uploadRate){ _,_ in smoothMenuRates(down: networkMonitor.downloadRate, up: networkMonitor.uploadRate) }
@@ -100,23 +103,50 @@ struct Ethernet_MonitorApp: App {
 	}
 	// Smoothed menu-bar readout; idle shows a stable placeholder.
 	private var metricsText: String {
-		let idle = (shownDown*8<1_000)&&(shownUp*8<1_000)
-		if idle { return "↓— ↑—" }
+		let idle = (shownDown*8<1_000) && (shownUp*8<1_000)
+		if idle {
+			return "↓— ↑—"
+		}
 		let s = RateStyle(rawValue: rateStyleRaw) ?? .compact
+		
 		return s == .full ? "↓\(shownDown.bandwidthText) ↑\(shownUp.bandwidthText)" : "↓\(shownDown.compactBandwidthText) ↑\(shownUp.compactBandwidthText)"
 	}
 	// Exponential smoothing with a 2s hold so the label doesn't flicker.
 	private func smoothMenuRates(down: Double, up: Double) {
-		let now = Date(); let hasTraffic = (down*8>=1_000)||(up*8>=1_000)
-		if hasTraffic { lastNonZero = now }
-		if !hasTraffic, now.timeIntervalSince(lastNonZero)<2.0 { return }
-		guard now.timeIntervalSince(lastCommit)>=1.0 else { return }
+		let now = Date()
+		let hasTraffic = (down*8>=1_000) || (up*8>=1_000)
+		if hasTraffic {
+			lastNonZero = now
+		}
+		if !hasTraffic, now.timeIntervalSince(lastNonZero) < 2.0 {
+			return
+		}
+		guard now.timeIntervalSince(lastCommit) >= 1.0 else {
+			return
+		}
 		lastCommit = now
-		if hasTraffic { shownDown=shownDown*0.6+down*0.4; shownUp=shownUp*0.6+up*0.4 }
-		else { shownDown*=0.8; shownUp*=0.8; if shownDown*8<1_000{shownDown=0}; if shownUp*8<1_000{shownUp=0} }
+		if hasTraffic {
+			shownDown = shownDown * 0.6 + down * 0.4
+			shownUp = shownUp * 0.6 + up * 0.4
+		}
+		else {
+			shownDown *= 0.8
+			shownUp*=0.8
+			if shownDown * 8 < 1_000 {
+				shownDown = 0
+			}
+			if shownUp * 8 < 1_000 {
+				shownUp = 0
+			}
+		}
 	}
 }
 private struct AboutCommandButton: View {
 	@Environment(\.openWindow) private var openWindow
-	var body: some View { Button("About Ethernet Monitor"){ openWindow(id:"about"); NSApp.activate(ignoringOtherApps:true) } }
+	var body: some View {
+		Button("About Ethernet Monitor") {
+			openWindow(id:"about")
+			NSApp.activate(ignoringOtherApps:true)
+		}
+	}
 }

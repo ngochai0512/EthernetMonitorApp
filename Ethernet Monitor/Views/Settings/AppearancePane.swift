@@ -33,9 +33,18 @@ struct AppearancePane: View {
 	var body: some View {
 		Form {
 			Section("Menu Bar") {
-				Picker("Mode", selection: $menuBarModeRaw){ ForEach(MenuBarMode.allCases){m in Text(m.title).tag(m.rawValue)} }.pickerStyle(.segmented)
+				Picker("Mode", selection: $menuBarModeRaw){
+					ForEach(MenuBarMode.allCases){ m in
+						Text(m.title).tag(m.rawValue)
+					}
+				}
+				.pickerStyle(.segmented)
 				if MenuBarMode(rawValue: menuBarModeRaw) == .metrics {
-					Picker("Format", selection: $rateStyleRaw){ ForEach(RateStyle.allCases){r in Text(r.title).tag(r.rawValue)} }
+					Picker("Format", selection: $rateStyleRaw){
+						ForEach(RateStyle.allCases){ r in
+							Text(r.title).tag(r.rawValue)
+						}
+					}
 				}
 			}
 			Section("Status Symbols") {
@@ -44,7 +53,7 @@ struct AppearancePane: View {
 						ForEach(NetworkIcon.allCases) { icon in
 							Button {
 								networkIconRaw=icon.rawValue
-							} label:{
+							} label: {
 								VStack(spacing:4) {
 									icon.image(for:true)
 										.resizable()
@@ -61,8 +70,10 @@ struct AppearancePane: View {
 							.padding(6)
 							.accessibilityLabel(icon.displayLabel)
 							.accessibilityAddTraits(networkIconRaw == icon.rawValue ? .isSelected : [])
-							.background(RoundedRectangle(cornerRadius:10).fill(networkIconRaw==icon.rawValue ? Color.accentColor.opacity(0.15):Color.clear))
-							.overlay(RoundedRectangle(cornerRadius:10).stroke(networkIconRaw==icon.rawValue ? Color.accentColor:Color.secondary.opacity(0.2),lineWidth: networkIconRaw==icon.rawValue ? 2:1))
+							.background(RoundedRectangle(cornerRadius:10)
+								.fill(networkIconRaw==icon.rawValue ? Color.accentColor.opacity(0.15):Color.clear))
+							.overlay(RoundedRectangle(cornerRadius:10)
+								.stroke(networkIconRaw==icon.rawValue ? Color.accentColor:Color.secondary.opacity(0.2),lineWidth: networkIconRaw==icon.rawValue ? 2:1))
 						}
 					}
 					.padding(.vertical,2)
@@ -73,13 +84,15 @@ struct AppearancePane: View {
 				.frame(minHeight:76)
 				.font(.title3)
 				.foregroundStyle(.secondary)
+				
 				HStack{
-					Text("Icon Preview ")
+					Text("Icon Preview")
 					Spacer()
 					let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server
 					icon.image(for:true)
 					icon.image(for:false)
 				}
+				
 				// Preview of the metrics label.
 				if isMetricsMode {
 					HStack{
@@ -106,7 +119,8 @@ struct AppearancePane: View {
 			Section("Graph") {
 				Toggle("Show live graph", isOn: $showRateGraph)
 					.toggleStyle(.switch)
-				Picker("Update speed", selection: $graphInterval) { Text("Ultra-fast (0.25s)").tag(0.25)
+				Picker("Update speed", selection: $graphInterval) {
+					Text("Ultra-fast (0.25s)").tag(0.25)
 					Text("Fast (0.5s)").tag(0.5)
 					Text("Normal (1s)").tag(1.0)
 					Text("Power saver (2s)").tag(2.0)

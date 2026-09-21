@@ -46,14 +46,15 @@ struct MenuContentView: View {
 						  tint: .blue) {
 						RateGraphView()
 					}
-							  .gridCellColumns(2)
+					.gridCellColumns(2)
 				}
 			}
 			
 			GridRow {
 				BentoCard(title: "Interface", systemImage: networkMonitor.connectionType.typeIcon, tint: networkMonitor.connectionType.tintColor) {
 					Text("\(networkMonitor.interfaceName)")
-				}.gridCellColumns(2)
+				}
+				.gridCellColumns(2)
 			}
 			GridRow {
 				BentoCard(title: "IPv4", systemImage: "number", tint: .blue, allowsWrap: true) {
@@ -66,7 +67,8 @@ struct MenuContentView: View {
 			GridRow {
 				BentoCard(title: "IPv6", systemImage: "at", tint: .blue, allowsWrap: true) {
 					Text(networkMonitor.ipv6Address) // Scope suffix already stripped.
-				}.gridCellColumns(2) // Longest value gets the full row.
+				}
+				.gridCellColumns(2) // Longest value gets the full row.
 			}
 			GridRow {
 				BentoCard(title: "Duplex Mode", systemImage: "arrow.left.arrow.right", tint: .purple) {

@@ -33,9 +33,15 @@ struct SystemInterfaceByteCountProvider: InterfaceByteCountProviding {
 		while let current = ptr {
 			defer { ptr = current.pointee.ifa_next }
 			let iface = current.pointee
-			guard let sa = iface.ifa_addr, Int32(sa.pointee.sa_family) == AF_LINK else { continue }
-			guard String(cString: iface.ifa_name) == interfaceName else { continue }
-			guard let data = iface.ifa_data else { continue }
+			guard let sa = iface.ifa_addr, Int32(sa.pointee.sa_family) == AF_LINK else {
+				continue
+			}
+			guard String(cString: iface.ifa_name) == interfaceName else {
+				continue
+			}
+			guard let data = iface.ifa_data else {
+				continue
+			}
 
 			let stats = data.assumingMemoryBound(to: if_data.self).pointee
 			received = UInt64(stats.ifi_ibytes)
@@ -102,10 +108,15 @@ final class ThroughputMonitor {
 
 	func start(interval: TimeInterval? = nil, resetHistory: Bool = false) {
 		let next = interval ?? config.interval
-		if timer != nil, next == config.interval, !resetHistory { return }
+		if timer != nil, next == config.interval, !resetHistory {
+			return
+		}
 		stop(keepRates: true)
 		config = Configuration(interval: next)
-		if resetHistory { rateHistory.removeAll(); lastByteCounts = nil }
+		if resetHistory {
+			rateHistory.removeAll()
+			lastByteCounts = nil
+		}
 
 		timer = Timer.scheduledTimer(withTimeInterval: next, repeats: true) { [weak self] _ in
 			MainActor.assumeIsolated {
@@ -131,7 +142,9 @@ final class ThroughputMonitor {
 	// MARK: - Sampling
 
 	private func tick(interval: TimeInterval) {
-		guard interfaceName != "-", !interfaceName.isEmpty else { return }
+		guard interfaceName != "-", !interfaceName.isEmpty else {
+			return
+		}
 		let cur = byteProvider.counts(for: interfaceName)
 		if let last = lastByteCounts {
 			downloadRate = Double(cur.received >= last.received ? cur.received - last.received : cur.received) / interval
@@ -139,7 +152,9 @@ final class ThroughputMonitor {
 		}
 		lastByteCounts = cur
 		rateHistory.append(RateSample(date: .now, download: downloadRate, upload: uploadRate))
-		if rateHistory.count > config.maxSamples { rateHistory.removeFirst() }
+		if rateHistory.count > config.maxSamples {
+			rateHistory.removeFirst()
+		}
 		onUpdate?()
 	}
 

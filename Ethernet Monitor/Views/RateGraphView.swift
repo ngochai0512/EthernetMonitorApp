@@ -71,7 +71,10 @@ struct RateGraphView: View {
 	}
 	
 	private func sharedMax(_ samples: [RateSample]) -> Double {
-		let peak = samples.map { max($0.download, $0.upload) }.max() ?? 0
+		let peak = samples.map {
+			max($0.download, $0.upload)
+		}.max() ?? 0
+		
 		return max(peak, 1_000)
 	}
 }

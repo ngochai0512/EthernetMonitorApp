@@ -246,7 +246,9 @@ final class NetworkMonitor {
 			return
 		}
 		gateway = await gatewayProvider.fetch()
-		if gateway.isEmpty { gateway = "-" }
+		if gateway.isEmpty {
+			gateway = "-"
+		}
 	}
 
 	// MARK: - Rate recording
@@ -271,7 +273,9 @@ final class NetworkMonitor {
 		let next = interval ?? graphInterval
 		// Restart dedup lives in ThroughputMonitor; just track the interval.
 		graphInterval = next
-		if resetHistory { rateHistory.removeAll() }
+		if resetHistory {
+			rateHistory.removeAll()
+		}
 		throughput.start(interval: next, resetHistory: resetHistory)
 		syncThroughput()
 	}
@@ -282,7 +286,9 @@ final class NetworkMonitor {
 
 	func stopByteCounter(keepRates: Bool = false) {
 		throughput.stop(keepRates: keepRates)
-		if !keepRates { rateHistory.removeAll() }
+		if !keepRates {
+			rateHistory.removeAll()
+		}
 		syncThroughput()
 	}
 
@@ -325,7 +331,9 @@ final class NetworkMonitor {
 		var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
 		guard getnameinfo(sa, socklen_t(sa.pointee.sa_len),
 						  &host, socklen_t(host.count),
-						  nil, 0, NI_NUMERICHOST) == 0 else { return "" }
+						  nil, 0, NI_NUMERICHOST) == 0 else {
+			return ""
+		}
 		return String(cString: host)
 	}
 }

@@ -35,24 +35,28 @@ struct NetworkInfoView: View {
 					Text("Status")
 					StatusValue(status: networkMonitor.isConnected)
 						.bold()
-
 				}
+				
 				GridRow {
 					Text("Type")
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
+				
 				GridRow {
 					Text("Interface")
 					Text(networkMonitor.interfaceName)
 				}
+				
 				GridRow {
 					Text("IPv4 Address")
 					AddressValue(value: networkMonitor.ipv4Address)
 				}
+				
 				GridRow {
 					Text("IPv6 Address")
 					AddressValue(value: networkMonitor.ipv6Address)
 				}
+				
 				GridRow {
 					Text("Gateway")
 					AddressValue(value: networkMonitor.gateway)
@@ -63,11 +67,12 @@ struct NetworkInfoView: View {
 				Text("Duplex Mode")
 				DuplexValue(mode: networkMonitor.duplexMode)
 			}
-				GridRow {
-					Text("Negotiating Speed")
-					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
-				}
+				
+			GridRow {
+				Text("Negotiating Speed")
+				LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 			}
+		}
 			
 			if showRateGraph {
 				Divider()

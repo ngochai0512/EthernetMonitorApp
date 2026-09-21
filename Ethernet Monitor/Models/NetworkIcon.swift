@@ -18,9 +18,12 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 	case server = "server"
 	case cable = "cable"
 	
-	var id: String {rawValue}
+	var id: String { rawValue }
 	
-	var isSystemSymbol: Bool {self == .cable}
+	var isSystemSymbol: Bool {
+		self == .cable
+	}
+	
 	func systemName(for connected: Bool) -> String {
 		switch self {
 		case .cable:

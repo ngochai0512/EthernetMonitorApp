@@ -79,16 +79,25 @@ struct AboutView: View {
 	// Downsampled thumbnail: ~0.25MB instead of ~4MB at full size.
 	static func makeThumb(named: String, maxPixel: Int) -> NSImage? {
 		guard let url = Bundle.main.url(forResource: named, withExtension: nil) else {
-			guard let img = NSImage(named: named), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+			guard let img = NSImage(named: named), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+				return nil
+			}
+			
 			return NSImage(cgImage: cg, size: NSSize(width: maxPixel, height: maxPixel))
 		}
-		guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+		guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+			return nil
+		}
+		
 		let opts: [CFString: Any] = [
 			kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
 			kCGImageSourceThumbnailMaxPixelSize: maxPixel,
 			kCGImageSourceCreateThumbnailWithTransform: true
 		]
-		guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+		guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
+			return nil
+		}
+		
 		return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
 	}
 }
