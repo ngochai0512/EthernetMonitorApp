@@ -98,7 +98,7 @@ Bad:
 Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 20))
 ```
 
-- Attention: when having only one closure inside a method/property such as <br> ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line. You also need to differentiate between accessing values using dots (keep it inline, <br> e.g. ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```) 
+- Attention: when having only one closure inside a method/property such as <br> ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line.<br> You also need to differentiate between accessing values using dots (keep it inline, <br> e.g. ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```) 
 
 ## 5. Testing Rules
 
