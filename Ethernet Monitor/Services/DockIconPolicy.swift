@@ -48,10 +48,10 @@ struct MainQueueScheduler: RevertScheduler {
 }
 
 /// Shows the Dock icon and app menu while the menu-bar popover is open, hides
-/// them once the popover and the app menu are both closed. The revert waits a
-/// short grace: clicking the app name closes the popover on the same click
-/// that opens the menu, and reverting in between freezes the menu mid-track.
-/// A menu opening inside the grace cancels the revert instead.
+/// them once the popover, the app menu, and aux windows are all closed.
+/// The revert waits a short grace: clicking the app name closes the popover
+/// on the same click that opens the menu, and reverting in between freezes
+/// the menu mid-track. A menu opening inside the grace cancels the revert.
 /// Duplicate opens and stray closes are no-ops, so rapid toggling never
 /// leaves the policy stuck.
 @MainActor
@@ -63,6 +63,7 @@ final class DockIconPolicy {
 	private let scheduler: RevertScheduler
 	private var isPopoverOpen = false
 	private var isMenuOpen = false
+	private var auxWindowCount = 0
 	private var appliedPolicy: NSApplication.ActivationPolicy = .accessory
 	private var pendingRevert: AnyObject?
 
@@ -121,6 +122,24 @@ final class DockIconPolicy {
 		syncPolicy()
 	}
 
+	/// Settings or About opened; holds the Dock icon while aux UI is up.
+	func auxWindowDidOpen() {
+		auxWindowCount += 1
+		cancelPendingRevert()
+		syncPolicy()
+	}
+
+	/// One aux window closed; reverts only when the last one closes.
+	func auxWindowDidClose() {
+		guard auxWindowCount > 0 else {
+			return
+		}
+		auxWindowCount -= 1
+		if auxWindowCount == 0 {
+			scheduleRevert()
+		}
+	}
+
 	private func scheduleRevert() {
 		cancelPendingRevert()
 		pendingRevert = scheduler.schedule(after: Self.revertGrace) { [weak self] in
@@ -141,11 +160,18 @@ final class DockIconPolicy {
 	}
 
 	private func syncPolicy() {
-		let desired: NSApplication.ActivationPolicy = (isPopoverOpen || isMenuOpen) ? .regular : .accessory
+		let desired: NSApplication.ActivationPolicy = (isPopoverOpen || isMenuOpen || auxWindowCount > 0) ? .regular : .accessory
 		guard desired != appliedPolicy else {
 			return
 		}
 		appliedPolicy = desired
 		fronter.setPolicy(desired)
 	}
+}
+
+/// Aux-window open/close signals; the App scene owns the policy while
+/// Settings and About views only post these notifications.
+extension Notification.Name {
+	static let auxWindowDidOpen = Notification.Name("AuxWindowDidOpen")
+	static let auxWindowDidClose = Notification.Name("AuxWindowDidClose")
 }

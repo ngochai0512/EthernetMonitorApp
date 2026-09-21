@@ -46,6 +46,12 @@ struct Ethernet_MonitorApp: App {
 						dockIconPolicy.appMenuDidClose()
 					}
 				}
+				.onReceive(NotificationCenter.default.publisher(for: .auxWindowDidOpen)) { _ in
+					dockIconPolicy.auxWindowDidOpen()
+				}
+				.onReceive(NotificationCenter.default.publisher(for: .auxWindowDidClose)) { _ in
+					dockIconPolicy.auxWindowDidClose()
+				}
 		} label: {
 			
 			let mode = MenuBarMode(rawValue: menuBarModeRaw) ?? .icon
@@ -67,6 +73,12 @@ struct Ethernet_MonitorApp: App {
 		.menuBarExtraStyle(.window)
 		Window("About Ethernet Monitor", id: "about") {
 			AboutView()
+				.onAppear {
+					NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
+				}
+				.onDisappear {
+					NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
+				}
 		}
 		.windowResizability(.contentSize)
 		.windowStyle(.hiddenTitleBar)

@@ -19,11 +19,6 @@ struct MenuHeaderView: View {
 				.font(.headline)
 			Spacer()
 			Button {
-				WindowActivation.hideMenuPopover()
-				DispatchQueue.main.async {
-					NSApp.activate(ignoringOtherApps: true)
-					WindowActivation.bringSettingsFront()
-				}
 				openSettings()
 			} label: {
 				Image(systemName: "gearshape")
@@ -32,11 +27,7 @@ struct MenuHeaderView: View {
 				.accessibilityLabel("Open Settings")
 
 			Button {
-				WindowActivation.hideMenuPopover()
 				openWindow(id: "about")
-				DispatchQueue.main.async {
-					NSApp.activate(ignoringOtherApps: true)
-				}
 			} label: {
 				Image(systemName: "info.circle")
 			}

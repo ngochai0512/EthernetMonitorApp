@@ -195,6 +195,55 @@ struct DockIconPolicyTests {
 		#expect(fronter.policies == [.regular])
 	}
 
+	@Test @MainActor func auxOpenAloneEscalatesWithoutActivate() {
+		let (policy, fronter, _) = makePolicy()
+		policy.auxWindowDidOpen()
+		#expect(fronter.policies == [.regular])
+		#expect(fronter.activateCount == 0)
+		policy.auxWindowDidClose()
+	}
+
+	@Test @MainActor func popoverCloseWhileAuxOpenStaysRegular() {
+		let (policy, fronter, scheduler) = makePolicy()
+		policy.popoverDidOpen()
+		policy.auxWindowDidOpen()
+		policy.popoverDidClose()
+		scheduler.firePending()
+		#expect(fronter.policies == [.regular])
+		policy.auxWindowDidClose()
+		scheduler.firePending()
+		#expect(fronter.policies == [.regular, .accessory])
+	}
+
+	@Test @MainActor func auxOpenCancelsPendingRevert() {
+		let (policy, fronter, scheduler) = makePolicy()
+		policy.popoverDidOpen()
+		policy.popoverDidClose()
+		policy.auxWindowDidOpen()
+		#expect(scheduler.cancelledCount == 1)
+		scheduler.firePending()
+		#expect(fronter.policies == [.regular])
+	}
+
+	@Test @MainActor func secondAuxHoldsUntilLastCloses() {
+		let (policy, fronter, scheduler) = makePolicy()
+		policy.auxWindowDidOpen()
+		policy.auxWindowDidOpen()
+		policy.auxWindowDidClose()
+		scheduler.firePending()
+		#expect(fronter.policies == [.regular])
+		policy.auxWindowDidClose()
+		scheduler.firePending()
+		#expect(fronter.policies == [.regular, .accessory])
+	}
+
+	@Test @MainActor func strayAuxCloseSchedulesNothing() {
+		let (policy, fronter, scheduler) = makePolicy()
+		policy.auxWindowDidClose()
+		#expect(fronter.policies.isEmpty)
+		#expect(scheduler.scheduledCount == 0)
+	}
+
 	@Test @MainActor func isAppMenuMatchesMainMenuHierarchy() {
 		let root = NSMenu()
 		let submenu = NSMenu()

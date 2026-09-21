@@ -57,12 +57,18 @@ struct SettingsView: View {
 		.frame(minWidth: 640, idealWidth: 640, minHeight: 480, idealHeight: 480)
 		.navigationSplitViewStyle(.balanced)
 		.onAppear {
+			// Hold the Dock icon while Settings is open; the policy owns
+			// the revert once this window closes.
+			NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
 			// Keep Settings on top; matched by identifier since the title
 			// follows the selected pane.
 			DispatchQueue.main.async {
 				NSApp.activate(ignoringOtherApps: true)
 				WindowActivation.bringSettingsFront()
 			}
+		}
+		.onDisappear {
+			NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
 		}
 	}
 }
