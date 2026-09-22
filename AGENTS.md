@@ -129,7 +129,7 @@ Before reporting a change as finished, confirm all of the following:
 - [ ] Commit message follows the Conventional style in section 11.
 
 If any box can't be checked, say so explicitly in the report rather than
-omitting it.
+omitting or hiding it.
 
 ## 10. Communication
 
