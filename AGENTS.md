@@ -26,19 +26,15 @@ wrong, fix this file.
   change it (build green again).
 - Never commit secrets, credentials, or local-only config. Respect `.gitignore`.
 - Never force-push, skip hooks, or amend someone else's commit.
+- Always ask for permissions (use dialog box in OpenCode) before deleting unnecessary files after being refactored. If user chooses no, do not delete. If yes, move it to the PARENT FOLDER (e.g. put old NetworkInfo.swift to the parent folder of EthernetMonitorApp, which is Desktop).
+- You are only allowed to access designated files/folders. Do not modify files outside the project folder.
 
 ## 3. Architecture Hygiene
 
-- Depend on abstractions, not concretions: I/O and system calls sit behind
-  small protocols/interfaces so logic is testable with injected fakes.
-  Production default is used when no override is passed — never hard-code
-  concrete collaborators into call sites.
-- Side effects (network, disk, subprocesses, notifications) are injectable
-  and off the main thread unless the platform requires otherwise.
-- Lifetimes are explicit: whoever owns a resource tears it down. Never touch
-  isolated/actor state from destructors or global teardown paths.
-- No dead code, no commented-out code, no "temporary" hacks without a
-  one-line note saying when they go away. Delete rather than comment out.
+- Depend on abstractions, not concretions: I/O and system calls sit behind small protocols/interfaces so logic is testable with injected fakes. Production default is used when no override is passed — never hard-code concrete collaborators into call sites.
+- Side effects (network, disk, subprocesses, notifications) are injectable and off the main thread unless the platform requires otherwise.
+- Lifetimes are explicit: whoever owns a resource tears it down. Never touch isolated/actor state from destructors or global teardown paths.
+- No dead code, no commented-out code, no "temporary" hacks without a one-line note saying when they go away. Delete rather than comment out.
 
 ## 4. Conventions
 
@@ -98,7 +94,7 @@ Bad:
 Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 20))
 ```
 
-- Attention: when having only one closure inside a method/property such as <br> ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line.<br> You also need to differentiate between accessing values using dots (keep it inline, <br> e.g. ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```) 
+- Attention: when having only one closure inside a method/property such as <br> ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line.<br> You also need to differentiate between accessing values using dots such as subscript syntaxes (arrays, dictionaries, structs, classess, enum,  etc.) or optional chaining <br>(keep it inline,  e.g. ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```).
 
 ## 5. Testing Rules
 
