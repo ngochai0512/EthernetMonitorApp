@@ -182,6 +182,47 @@ struct NetworkMonitorTests {
 		m.stopByteCounter()
 	}
 
+	// MARK: - Link health
+
+	@Test @MainActor func halfDuplexMarksDegraded() {
+		let (m, _, _) = makeMonitor()
+		m.duplexMode = .full
+		#expect(!m.isLinkDegraded)
+		m.duplexMode = .half
+		#expect(m.isLinkDegraded)
+		m.stopByteCounter()
+	}
+
+	// MARK: - Sampling policy
+
+	@Test func shouldSampleMatrix() {
+		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: false, isConnected: true))
+		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: true, isConnected: false))
+		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: false, isConnected: false))
+		#expect(NetworkMonitor.shouldSampleRates(wantsRates: true, isConnected: true))
+	}
+
+	@Test @MainActor func samplingFollowsVisibility() {
+		let (m, _, _) = makeMonitor()
+		m.isConnected = .connected
+		m.setMenuBarNeedsRates(true)
+		#expect(m.isSampling)
+		m.setMenuBarNeedsRates(false)
+		#expect(!m.isSampling)
+		m.setPopoverVisible(true)
+		#expect(m.isSampling)
+		m.setPopoverVisible(false)
+		#expect(!m.isSampling)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func samplingOffWhileDisconnected() {
+		let (m, _, _) = makeMonitor()
+		m.setMenuBarNeedsRates(true)
+		#expect(!m.isSampling)
+		m.stopByteCounter()
+	}
+
 	// MARK: - Snapshot / recording / counters
 
 	@Test @MainActor func snapshotMirrorsState() {
@@ -200,17 +241,6 @@ struct NetworkMonitorTests {
 		#expect(snap.gateway == "1.2.3.1")
 		#expect(snap.duplexMode == .full)
 		#expect(snap.negotiatedSpeed == .thousandBaseT)
-		m.stopByteCounter()
-	}
-
-	@Test @MainActor func startRateRecordingSeedsOnce() {
-		let (m, _, _) = makeMonitor()
-		#expect(m.rateHistory.isEmpty)
-		m.startRateRecording()
-		#expect(m.rateHistory.count == 1)
-		m.startRateRecording()
-		#expect(m.rateHistory.count == 1) // No duplicate seed.
-		m.stopRateRecording()
 		m.stopByteCounter()
 	}
 

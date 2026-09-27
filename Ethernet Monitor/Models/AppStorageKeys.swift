@@ -17,6 +17,8 @@ enum AppStorageKeys {
 	static let networkIcon = "networkIcon"
 	static let showRateGraph = "showRateGraph"
 	static let graphInterval = "graphInterval"
+	static let linkSpeedStyle = "linkSpeedStyle"
+	static let bandwidthUnit = "bandwidthUnit"
 
 	// Notifications
 	static let enableNotifications = "enableNotifications"

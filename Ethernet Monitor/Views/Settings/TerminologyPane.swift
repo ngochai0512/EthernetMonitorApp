@@ -1,5 +1,5 @@
 //
-//  TerminologyView.swift
+//  TerminologyPane.swift
 //  Ethernet Monitor
 //
 //  Glossary of every networking and app term used in the menus.

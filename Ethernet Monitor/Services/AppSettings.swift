@@ -12,6 +12,9 @@ protocol AppSettingsProviding: Sendable {
 	var notifyConnection: Bool { get }
 	var notifyHalfDuplex: Bool { get }
 	var notifySpeedFallback: Bool { get }
+	var shouldNotifyConnection: Bool { get }
+	var shouldNotifyHalfDuplex: Bool { get }
+	var shouldNotifySpeedFallback: Bool { get }
 	var graphInterval: TimeInterval { get }
 }
 
@@ -63,4 +66,8 @@ struct MockAppSettings: AppSettingsProviding {
 	var notifyHalfDuplex = false
 	var notifySpeedFallback = false
 	var graphInterval: TimeInterval = 0.5
+
+	var shouldNotifyConnection: Bool { enableNotifications && notifyConnection }
+	var shouldNotifyHalfDuplex: Bool { enableNotifications && notifyHalfDuplex }
+	var shouldNotifySpeedFallback: Bool { enableNotifications && notifySpeedFallback }
 }

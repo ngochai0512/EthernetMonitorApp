@@ -53,4 +53,32 @@ enum NegotiatingSpeed: CaseIterable {
 			return 0
 		}
 	}
+	
+	var compactMenuBarText: String {
+		switch self {
+		case .tenBaseT:
+			return "10M"
+		case .hundredBaseTX:
+			return "100M"
+		case .thousandBaseT:
+			return "1G"
+		case .twoPointFiveGBaseT:
+			return "2.5G"
+		case .fiveGBaseT:
+			return "5G"
+		case .tenGBaseT:
+			return "10G"
+		case .unknown:
+			return "—"
+		}
+	}
+
+	func menuBarText(style: LinkSpeedStyle) -> String {
+		switch style {
+		case .full:
+			return displayNegotiatingSpeed
+		case .compact:
+			return compactMenuBarText
+		}
+	}
 }

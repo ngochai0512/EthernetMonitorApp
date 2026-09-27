@@ -36,20 +36,24 @@ struct SystemProcessRunner: ProcessRunning {
 
 		do {
 			try process.run()
-			DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+			let killer = DispatchWorkItem {
 				if process.isRunning {
 					process.terminate()
 				}
 			}
-		// Drain stdout first: a full pipe would deadlock waitUntilExit.
-		let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
+			DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
+
+			// Drain stdout first: a full pipe would deadlock waitUntilExit.
+			let data = try pipe.fileHandleForReading.readToEnd() ?? Data()
 			process.waitUntilExit()
+			killer.cancel()
 
 			guard process.terminationStatus == 0 else {
 				return ""
 			}
 			return String(data: data, encoding: .utf8) ?? ""
 		} catch {
+			// Launch failed (missing binary, permissions); treat as no output.
 			return ""
 		}
 	}

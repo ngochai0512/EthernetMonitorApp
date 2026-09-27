@@ -78,6 +78,15 @@ struct ThroughputMonitorTests {
 		#expect(t.uploadRate == 7)
 	}
 
+	@Test @MainActor func isRunningTracksLifecycle() {
+		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
+		#expect(!t.isRunning)
+		t.start(interval: 60)
+		#expect(t.isRunning)
+		t.stop(keepRates: true)
+		#expect(!t.isRunning)
+	}
+
 	@Test @MainActor func startIsIdempotentForSameInterval() {
 		let t = ThroughputMonitor(interval: 0.5, byteProvider: FixedByteProvider())
 		t.setInterface("en0")

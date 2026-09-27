@@ -20,10 +20,18 @@ enum MenuBarStyle: String, CaseIterable, Identifiable {
 enum MenuBarMode: String, CaseIterable, Identifiable {
 	case icon = "icon"
 	case metrics = "metrics"
-	
+	case linkSpeed = "linkSpeed"
+
 	var id: String { rawValue }
 	var title: String {
-		self == .icon ? "Icon" : "Metrics"
+		switch self {
+		case .icon:
+			return "Icon"
+		case .metrics:
+			return "Rates"
+		case .linkSpeed:
+			return "Link speed"
+		}
 	}
 }
 
@@ -34,5 +42,15 @@ enum RateStyle: String, CaseIterable, Identifiable {
 	var id: String { rawValue }
 	var title: String {
 		self == .full ? "Full (12.4 Mbps)" : "Compact (12M)"
+	}
+}
+
+enum LinkSpeedStyle: String, CaseIterable, Identifiable {
+	case full = "full"       // 1 Gbps
+	case compact = "compact" // 1G
+
+	var id: String { rawValue }
+	var title: String {
+		self == .full ? "Full (1 Gbps)" : "Compact (1G)"
 	}
 }

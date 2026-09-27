@@ -123,6 +123,26 @@ struct FormattersTests {
 		#expect(a.id != b.id)
 	}
 
+	// MARK: - RateHistory downsampling
+
+	@Test func downsampledBoundsPointsKeepingEnds() {
+		let samples = (0..<250).map { i in
+			RateSample(date: Date(timeIntervalSince1970: Double(i)), download: Double(i), upload: 0)
+		}
+		let reduced = RateHistory.downsampled(samples, maxPoints: 120)
+		#expect(reduced.count == 120)
+		#expect(reduced.first?.download == 0)
+		#expect(reduced.last?.download == 249)
+	}
+
+	@Test func downsampledPassthroughUnderLimit() {
+		let samples = (0..<10).map { i in
+			RateSample(date: Date(timeIntervalSince1970: Double(i)), download: Double(i), upload: 0)
+		}
+		#expect(RateHistory.downsampled(samples, maxPoints: 120).count == 10)
+		#expect(RateHistory.downsampled(samples, maxPoints: 1).count == 10)
+	}
+
 	// MARK: - Settings panes
 
 	@Test func settingsPaneMetadata() {

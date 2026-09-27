@@ -39,7 +39,8 @@ struct SystemInterfaceAddressProvider: InterfaceAddressProviding {
 				}
 			case AF_INET6:
 				let addr = numericAddress(sa).replacingOccurrences(of: "%\(iface)", with: "")
-				if ipv6 == nil || (ipv6!.hasPrefix("fe80") && !addr.hasPrefix("fe80")) {
+				let hasOnlyLinkLocal = ipv6?.hasPrefix("fe80") ?? true
+				if ipv6 == nil || (hasOnlyLinkLocal && !addr.hasPrefix("fe80")) {
 					ipv6 = addr
 				}
 			default: break // Skip AF_LINK rows (link-layer, not IP).

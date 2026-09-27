@@ -10,41 +10,78 @@
 import SwiftUI
 struct AppearancePane: View {
 	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue
-	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.device.rawValue
+	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
-	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue // Only shown in metrics mode.
+	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue
+	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = LinkSpeedStyle.compact.rawValue
+	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = BandwidthUnit.bits.rawValue
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
 	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = 0.5
-	
-	private var isMetricsMode: Bool {
-		MenuBarMode(rawValue: menuBarModeRaw) == .metrics
+
+	private var currentMode: MenuBarMode {
+		MenuBarMode(rawValue: menuBarModeRaw) ?? .icon
 	}
-	
-	// Fixed sample rates for the preview, chosen to match the RateStyle
-	// titles: 1_550_000 B/s = 12.4 Mbps = 12M, 375_000 B/s = 3.0 Mbps = 3M.
-	private var metricsPreviewText: String {
-		let down = 1_550_000.0, up = 375_000.0
-		let style = RateStyle(rawValue: rateStyleRaw) ?? .compact
-		return style == .full
-		? "↓\(down.bandwidthText) ↑\(up.bandwidthText)"
-		: "↓\(down.compactBandwidthText) ↑\(up.compactBandwidthText)"
+
+	private var isIconMode: Bool {
+		currentMode == .icon
 	}
-	
+
+	// Frozen preview input: 1_550_000 B/s = 12.4 Mbps, 375_000 B/s = 3.0 Mbps.
+	private var previewTokens: [MenuBarToken] {
+		MenuBarLabelBuilder.tokens(
+			mode: currentMode,
+			download: 1_550_000,
+			upload: 375_000,
+			speed: .thousandBaseT,
+			unit: BandwidthUnit(rawValue: bandwidthUnitRaw) ?? .bits,
+			rateStyle: RateStyle(rawValue: rateStyleRaw) ?? .compact,
+			linkSpeedStyle: LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? .compact,
+			isConnected: true,
+			isDegraded: false
+		)
+	}
+
 	var body: some View {
 		Form {
 			Section("Menu Bar") {
-				Picker("Mode", selection: $menuBarModeRaw){
-					ForEach(MenuBarMode.allCases){ m in
-						Text(m.title).tag(m.rawValue)
+				Picker("Mode", selection: $menuBarModeRaw) {
+					ForEach(MenuBarMode.allCases) { mode in
+						Text(mode.title).tag(mode.rawValue)
 					}
 				}
 				.pickerStyle(.segmented)
-				if MenuBarMode(rawValue: menuBarModeRaw) == .metrics {
-					Picker("Format", selection: $rateStyleRaw){
-						ForEach(RateStyle.allCases){ r in
-							Text(r.title).tag(r.rawValue)
+
+				if currentMode == .metrics {
+					Picker("Rate format", selection: $rateStyleRaw) {
+						ForEach(RateStyle.allCases) { style in
+							Text(style.title).tag(style.rawValue)
 						}
 					}
+					Picker("Units", selection: $bandwidthUnitRaw) {
+						ForEach(BandwidthUnit.allCases) { unit in
+							Text(unit.title).tag(unit.rawValue)
+						}
+					}
+				}
+
+				if currentMode == .linkSpeed {
+					Picker("Link speed format", selection: $linkSpeedStyleRaw) {
+						ForEach(LinkSpeedStyle.allCases) { style in
+							Text(style.title).tag(style.rawValue)
+						}
+					}
+				}
+
+				HStack {
+					Text("Preview")
+					Spacer()
+					MenuBarTokensView(
+						tokens: previewTokens,
+						networkIcon: NetworkIcon(rawValue: networkIconRaw) ?? .server
+					)
+					.padding(.horizontal, 8)
+					.padding(.vertical, 4)
+					.background(RoundedRectangle(cornerRadius: 8).fill(.quinary))
 				}
 			}
 			Section("Status Symbols") {
@@ -79,12 +116,12 @@ struct AppearancePane: View {
 					.padding(.vertical,2)
 				}
 				.scrollTargetBehavior(.viewAligned)
-				.disabled(isMetricsMode)
-				.opacity(isMetricsMode ? 0.4 : 1)
+				.disabled(!isIconMode)
+				.opacity(isIconMode ? 1 : 0.4)
 				.frame(minHeight:76)
 				.font(.title3)
 				.foregroundStyle(.secondary)
-				
+
 				HStack{
 					Text("Icon Preview")
 					Spacer()
@@ -92,22 +129,8 @@ struct AppearancePane: View {
 					icon.image(for:true)
 					icon.image(for:false)
 				}
-				
-				// Preview of the metrics label.
-				if isMetricsMode {
-					HStack{
-						Text("Metrics Preview ")
-						Spacer()
-						Text(metricsPreviewText)
-							.font(.system(size:12))
-							.monospacedDigit()
-							.foregroundStyle(.secondary)
-					}
-					.disabled(isMetricsMode)
-					.opacity(isMetricsMode ? 0.4 : 1)
-				}
 			}
-			
+
 			Section("Menu Layout") {
 				Picker("Style", selection: $menuStyleRaw) {
 					ForEach(MenuBarStyle.allCases){ m in
@@ -115,7 +138,7 @@ struct AppearancePane: View {
 					}
 				}
 			}
-			
+
 			Section("Graph") {
 				Toggle("Show live graph", isOn: $showRateGraph)
 					.toggleStyle(.switch)

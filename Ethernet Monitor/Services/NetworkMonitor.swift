@@ -38,6 +38,11 @@ final class NetworkMonitor {
 	var negotiatedSpeed: NegotiatingSpeed = .unknown
 	var duplexMode: DuplexMode = .unknown
 
+	// Derived: half-duplex is the only degraded-link signal we track.
+	var isLinkDegraded: Bool {
+		duplexMode == .half
+	}
+
 	// Throughput — mirrored from ThroughputMonitor for Observation
 	var downloadRate: Double = 0   // bytes/sec
 	var uploadRate: Double = 0
@@ -45,8 +50,10 @@ final class NetworkMonitor {
 
 	// MARK: - Internal bookkeeping
 
-	@ObservationIgnored private var isRecordingRates = false
 	@ObservationIgnored private var graphInterval = 0.5
+	// Default true so metrics show until a view reports otherwise.
+	@ObservationIgnored private var menuBarNeedsRates = true
+	@ObservationIgnored private var popoverVisible = false
 
 	@ObservationIgnored private var previousStatus: Status = .disconnected
 	@ObservationIgnored private var previousDuplex: DuplexMode = .unknown
@@ -55,20 +62,13 @@ final class NetworkMonitor {
 	@ObservationIgnored private var lastGatewayRefresh: Date = .distantPast
 
 	@ObservationIgnored private var shouldNotifyConnection: Bool {
-		settings.enableNotifications && settings.notifyConnection
+		settings.shouldNotifyConnection
 	}
 	@ObservationIgnored private var shouldNotifyHalfDuplex: Bool {
-		settings.enableNotifications && settings.notifyHalfDuplex
+		settings.shouldNotifyHalfDuplex
 	}
 	@ObservationIgnored private var shouldNotifySpeedFallback: Bool {
-		settings.enableNotifications && settings.notifySpeedFallback
-	}
-
-	// Compat mirrors; the timer lives in ThroughputMonitor.
-	@ObservationIgnored fileprivate var byteCounterTimer: Timer? { nil }
-	@ObservationIgnored fileprivate var lastByteCounts: InterfaceByteCounts? {
-		get { nil }
-		set { }
+		settings.shouldNotifySpeedFallback
 	}
 
 	// MARK: - Init (nil = system default)
@@ -96,12 +96,12 @@ final class NetworkMonitor {
 		self.throughput = monitor
 
 		// Mirror throughput rates into published state.
+		// [weak self] avoids a monitor → onUpdate → monitor retain cycle.
+		// onUpdate fires on the main run loop, so no actor hop is needed.
 		monitor.onUpdate = { [weak self] in
 			guard let self else { return }
-			Task { @MainActor in
-				self.downloadRate = monitor.downloadRate
-				self.uploadRate = monitor.uploadRate
-				self.rateHistory = monitor.rateHistory
+			MainActor.assumeIsolated {
+				self.syncThroughput()
 			}
 		}
 
@@ -113,12 +113,12 @@ final class NetworkMonitor {
 		}
 
 		monitor.setInterface(interfaceName)
-		monitor.start(interval: interval, resetHistory: true)
 		// Publish the initial (zero) rates immediately.
 		self.downloadRate = monitor.downloadRate
 		self.uploadRate = monitor.uploadRate
 		self.rateHistory = monitor.rateHistory
-		isRecordingRates = true
+		// Sampling starts only once it is both wanted and connected.
+		applySamplingPolicy()
 	}
 
 	/// Zero-arg init for the app and previews.
@@ -173,12 +173,17 @@ final class NetworkMonitor {
 			throughput.setInterface(newInterfaceName)
 			throughput.resetRates()
 			syncThroughput()
+			// Forget the old link's baseline so the next reading can't
+			// trigger a false "speed downgraded" across interfaces.
+			previousSpeed = .unknown
+			previousDuplex = .unknown
 		}
 
 		isConnected = newStatus
 		connectionType = newConnectionType
 		interfaceName = newInterfaceName
-		throughput.setInterface(newInterfaceName)
+		// Sampling follows connectivity: off while offline, on when visible.
+		applySamplingPolicy()
 
 		if oldInterface != newInterfaceName || oldStatus != newStatus {
 			refreshAddresses()
@@ -251,20 +256,45 @@ final class NetworkMonitor {
 		}
 	}
 
-	// MARK: - Rate recording
+	// MARK: - Sampling policy
 
-	func startRateRecording() {
-		isRecordingRates = true
-		if rateHistory.isEmpty {
-			rateHistory.append(RateSample(date: .now, download: downloadRate, upload: uploadRate))
-			// Keep the throughput store in sync.
-			throughput.rateHistory = rateHistory
-		}
+	/// Rates are sampled only when visible and connected; the rest of the time
+	/// the timer (and its syscalls) stays off.
+	nonisolated static func shouldSampleRates(wantsRates: Bool, isConnected: Bool) -> Bool {
+		wantsRates && isConnected
 	}
 
-	func stopRateRecording() {
-		isRecordingRates = false
-		// Keep the last frame so reopening doesn't flash empty.
+	/// True while the throughput timer is scheduled.
+	var isSampling: Bool {
+		throughput.isRunning
+	}
+
+	/// The menu-bar label shows live rates (metrics mode).
+	func setMenuBarNeedsRates(_ needsRates: Bool) {
+		menuBarNeedsRates = needsRates
+		applySamplingPolicy()
+	}
+
+	/// The popover (and its graph) is open.
+	func setPopoverVisible(_ visible: Bool) {
+		popoverVisible = visible
+		applySamplingPolicy()
+	}
+
+	private var wantsRates: Bool {
+		menuBarNeedsRates || popoverVisible
+	}
+
+	private func applySamplingPolicy() {
+		let shouldSample = Self.shouldSampleRates(
+			wantsRates: wantsRates,
+			isConnected: isConnected == .connected
+		)
+		if shouldSample {
+			throughput.start(interval: graphInterval, resetHistory: false)
+		} else {
+			throughput.stop(keepRates: true)
+		}
 	}
 
 	// MARK: - Throughput facade
@@ -281,7 +311,8 @@ final class NetworkMonitor {
 	}
 
 	func setGraphInterval(_ interval: TimeInterval) {
-		startByteCounter(interval: interval)
+		graphInterval = interval
+		applySamplingPolicy()
 	}
 
 	func stopByteCounter(keepRates: Bool = false) {
@@ -290,63 +321,6 @@ final class NetworkMonitor {
 			rateHistory.removeAll()
 		}
 		syncThroughput()
-	}
-
-	// MARK: - Compat shims (used by tests)
-
-	nonisolated static func getDuplexModeAndNegotiatingSpeed(interface: String) -> String {
-		// Legacy helper; new code injects MediaInfoProvider instead.
-		let runner = SystemProcessRunner()
-		var out = ""
-		let sem = DispatchSemaphore(value: 0)
-		Task {
-			out = await runner.run("/usr/sbin/networksetup", args: ["-getmedia", interface])
-			sem.signal()
-		}
-		sem.wait()
-		return out
-	}
-
-	nonisolated static func parseEthernetMedia(_ output: String) -> (speed: String?, duplex: String?) {
-		SystemMediaInfoProvider().parse(output)
-	}
-
-	nonisolated private static func runProcess(_ executablePath: String, args: [String]) -> String {
-		let runner = SystemProcessRunner()
-		var out = ""
-		let sem = DispatchSemaphore(value: 0)
-		Task {
-			out = await runner.run(executablePath, args: args)
-			sem.signal()
-		}
-		sem.wait()
-		return out
-	}
-
-	nonisolated private static func ipAddress(for iface: String) -> (ipv4: String?, ipv6: String?) {
-		SystemInterfaceAddressProvider.ipAddress(for: iface)
-	}
-
-	nonisolated private static func numericAddress(_ sa: UnsafeMutablePointer<sockaddr>) -> String {
-		var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-		guard getnameinfo(sa, socklen_t(sa.pointee.sa_len),
-						  &host, socklen_t(host.count),
-						  nil, 0, NI_NUMERICHOST) == 0 else {
-			return ""
-		}
-		return String(cString: host)
-	}
-}
-
-// MARK: - Enum mapping shims
-
-extension NetworkMonitor {
-	func duplexEnum(from raw: String?) -> DuplexMode {
-		SystemMediaInfoProvider().duplexEnum(from: raw)
-	}
-
-	func speedEnum(from raw: String?) -> NegotiatingSpeed {
-		SystemMediaInfoProvider().speedEnum(from: raw)
 	}
 }
 

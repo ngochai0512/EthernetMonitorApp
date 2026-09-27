@@ -136,28 +136,4 @@ struct MediaInfoProviderTests {
 		#expect(result.duplex == .unknown)
 	}
 
-	// MARK: - Facade compat shims
-
-	@Test func facadeParseShimMatchesProvider() {
-		let out = "Active: 100baseTX <half-duplex>"
-		let a = NetworkMonitor.parseEthernetMedia(out)
-		let b = provider.parse(out)
-		#expect(a.speed == b.speed)
-		#expect(a.duplex == b.duplex)
-	}
-
-	@Test @MainActor func facadeEnumShims() {
-		let monitor = makeMonitorForShim()
-		#expect(monitor.duplexEnum(from: "full-duplex") == .full)
-		#expect(monitor.speedEnum(from: "1000baseT") == .thousandBaseT)
-	}
-
-	@MainActor
-	private func makeMonitorForShim() -> NetworkMonitor {
-		NetworkMonitor(
-			pathMonitor: MockPathMonitor(),
-			settings: MockAppSettings(),
-			throughput: ThroughputMonitor(interval: 60)
-		)
-	}
 }

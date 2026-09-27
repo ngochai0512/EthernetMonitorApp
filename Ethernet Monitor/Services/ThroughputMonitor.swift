@@ -36,16 +36,18 @@ struct SystemInterfaceByteCountProvider: InterfaceByteCountProviding {
 			guard let sa = iface.ifa_addr, Int32(sa.pointee.sa_family) == AF_LINK else {
 				continue
 			}
-			guard String(cString: iface.ifa_name) == interfaceName else {
+			// strcmp avoids a String allocation per interface per tick.
+			guard let name = iface.ifa_name, strcmp(name, interfaceName) == 0 else {
 				continue
 			}
 			guard let data = iface.ifa_data else {
-				continue
+				break
 			}
 
 			let stats = data.assumingMemoryBound(to: if_data.self).pointee
 			received = UInt64(stats.ifi_ibytes)
 			sent = UInt64(stats.ifi_obytes)
+			break
 		}
 		return InterfaceByteCounts(received: received, sent: sent)
 	}
@@ -123,6 +125,13 @@ final class ThroughputMonitor {
 				self?.tick(interval: next)
 			}
 		}
+		// Let the kernel coalesce this timer with others to cut wakeups.
+		timer?.tolerance = max(0.02, next * 0.1)
+	}
+
+	/// True while the sampling timer is scheduled.
+	var isRunning: Bool {
+		timer != nil
 	}
 
 	func setInterval(_ interval: TimeInterval) {

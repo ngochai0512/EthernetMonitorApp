@@ -14,12 +14,14 @@ struct RateGraphView: View {
 	@Environment(NetworkMonitor.self) private var monitor
 	
 	var body: some View {
+		// Bound the point count so the chart stays cheap at fast intervals.
+		let samples = RateHistory.downsampled(monitor.rateHistory, maxPoints: 120)
 		// One shared Y-domain keeps both sparklines comparable.
-		let yMax = sharedMax(monitor.rateHistory)
+		let yMax = sharedMax(samples)
 		VStack(spacing: 10) {
-			sparkline("Download", samples: monitor.rateHistory, keyPath: \.download,
+			sparkline("Download", samples: samples, keyPath: \.download,
 					  tint: .green, current: monitor.downloadRate, symbol: "arrow.down.circle.fill", yMax: yMax)
-			sparkline("Upload", samples: monitor.rateHistory, keyPath: \.upload,
+			sparkline("Upload", samples: samples, keyPath: \.upload,
 					  tint: .orange, current: monitor.uploadRate, symbol: "arrow.up.circle.fill", yMax: yMax)
 		}
 	}

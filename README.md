@@ -4,7 +4,7 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 
 ## Features
 
-- **Menu bar:** icon mode or live metrics mode (`↓12M ↑3M`, full or compact format)
+- **Menu bar:** three modes — icon-only, live rates (`↓12M ↑3M`, bits or bytes), or link speed; full/compact formats; half-duplex badge in icon mode
 - **Menu layouts:** Bento grid or List view
 - **Live stats:** status, connection type, interface, IPv4/IPv6, gateway, download/upload rates
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
@@ -42,8 +42,8 @@ Ethernet Monitor/Ethernet Monitor/
 ├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
 ├── Models/
 │   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, NetworkInfo
-│   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle
-│   ├── Formatting/             # Double.bandwidthText / compactBandwidthText
+│   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
+│   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
 │   ├── NetworkIcon.swift
 │   └── RateSample.swift
@@ -60,6 +60,7 @@ Ethernet Monitor/Ethernet Monitor/
 └── Views/
     ├── MenuContentView.swift / NetworkInfoView.swift
     ├── RateGraphView.swift / BentoCard.swift / MenuHeaderView.swift / DisconnectedView.swift
+    ├── MenuBarLabelView.swift   # Menu-bar modes + half-duplex badge
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
     ├── WindowActivation.swift
     └── SettingsView.swift + Settings/ (General, Appearance, Updates, Glossary, About)
@@ -71,12 +72,13 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 - `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → Wi-Fi → cellular.
 - Throughput is sampled from `getifaddrs`/`if_data` byte counters on a timer; deltas per interval give bytes/sec.
+- Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 91 tests): media/gateway parsing, speed/duplex mapping, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot).
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 107 `@Test` declarations): media/gateway parsing, speed/duplex mapping, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
 
 ## Notes
