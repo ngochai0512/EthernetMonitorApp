@@ -8,8 +8,7 @@
 import Foundation
 import SwiftUI
 
-enum ConnectionType: CaseIterable {
-	case wifi
+enum ConnectionType {
 	case ethernet
 	case cellular
 	case other
@@ -17,8 +16,6 @@ enum ConnectionType: CaseIterable {
 
 	var displayName: String {
 		switch self {
-		case .wifi:
-			return "Wi-Fi"
 		case .ethernet:
 			return "Ethernet"
 		case .cellular:
@@ -32,8 +29,6 @@ enum ConnectionType: CaseIterable {
 
 	var typeIcon: String {
 		switch self {
-		case .wifi:
-			return "wifi"
 		case .ethernet:
 			return "network"
 		case .cellular:
@@ -47,8 +42,6 @@ enum ConnectionType: CaseIterable {
 
 	var tintColor: Color {
 		switch self {
-		case .wifi:
-			return .blue
 		case .ethernet:
 			return .teal
 		case .cellular:

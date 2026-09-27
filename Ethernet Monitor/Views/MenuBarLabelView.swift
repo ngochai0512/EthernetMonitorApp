@@ -30,10 +30,11 @@ enum MenuBarLabelBuilder {
 		case .icon:
 			return [.icon(connected: isConnected, degraded: isDegraded)]
 		case .metrics:
-			return [
-				.text("↓\(rateText(download, unit: unit, style: rateStyle))"),
-				.text("↑\(rateText(upload, unit: unit, style: rateStyle))")
-			]
+			// One text token so the menu-bar item sizes to the whole readout
+			// and never clips the upload half.
+			let down = rateText(download, unit: unit, style: rateStyle)
+			let up = rateText(upload, unit: unit, style: rateStyle)
+			return [.text("↓\(down) ↑\(up)")]
 		case .linkSpeed:
 			return [.text(speed.menuBarText(style: linkSpeedStyle))]
 		}
@@ -78,6 +79,8 @@ struct MenuBarTokensView: View {
 				}
 			}
 		}
+		// Let the menu-bar item use the full ideal width instead of clipping.
+		.fixedSize(horizontal: true, vertical: false)
 		.transaction { $0.animation = nil }
 	}
 }

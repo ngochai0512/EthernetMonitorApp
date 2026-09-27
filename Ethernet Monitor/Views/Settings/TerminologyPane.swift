@@ -57,7 +57,7 @@ struct TerminologyPane: View {
 				)
 				TermRow(
 					term: "Type",
-					definition: "The kind of active interface: Ethernet, Wi-Fi, cellular, or Other for virtual links like VPNs and bridges."
+					definition: "The kind of active interface: Ethernet, cellular, or Other for virtual links like VPNs and bridges."
 				)
 				TermRow(
 					term: "Interface",

@@ -61,8 +61,6 @@ struct NetworkInfoView: View {
 					Text("Gateway")
 					AddressValue(value: networkMonitor.gateway)
 				}
-			// NOTE: no Download/Upload rows — the graph below already shows
-			// both rates; bento shows them as cards instead.
 			GridRow {
 				Text("Duplex Mode")
 				DuplexValue(mode: networkMonitor.duplexMode)
@@ -71,6 +69,19 @@ struct NetworkInfoView: View {
 			GridRow {
 				Text("Negotiating Speed")
 				LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
+			}
+
+			// The graph below shows both rates; when it is off, show text.
+			if !showRateGraph {
+				GridRow {
+					Text("Download")
+					RateValue(rate: networkMonitor.downloadRate)
+				}
+
+				GridRow {
+					Text("Upload")
+					RateValue(rate: networkMonitor.uploadRate)
+				}
 			}
 		}
 			

@@ -39,7 +39,7 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 
 			let value = line.dropFirst("Active:".count).trimmingCharacters(in: .whitespaces)
 
-		// No <flags>: "autoselect" (Wi-Fi), "none", or error text.
+			// No <flags>: "autoselect", "none", or error text.
 		guard let open = value.firstIndex(of: "<"),
 				  let close = value.firstIndex(of: ">") else {
 				return (speed: nil, duplex: nil)

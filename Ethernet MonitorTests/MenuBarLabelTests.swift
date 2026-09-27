@@ -53,21 +53,28 @@ struct MenuBarLabelTests {
 	@Test func metricsModeBitsCompact() {
 		#expect(
 			tokens(mode: .metrics, download: 125_000, upload: 0)
-				== [.text("↓1M"), .text("↑—")]
+				== [.text("↓1M ↑—")]
+		)
+	}
+
+	@Test func metricsModeShowsBothRates() {
+		#expect(
+			tokens(mode: .metrics, download: 125_000, upload: 25_000)
+				== [.text("↓1M ↑200K")]
 		)
 	}
 
 	@Test func metricsModeBytesFull() {
 		#expect(
 			tokens(mode: .metrics, download: 125_000, unit: .bytes, rateStyle: .full)
-				== [.text("↓125.0 KB/s"), .text("↑—")]
+				== [.text("↓125.0 KB/s ↑—")]
 		)
 	}
 
 	@Test func metricsModeIdleBothSides() {
 		#expect(
 			tokens(mode: .metrics, download: 0, upload: 0)
-				== [.text("↓—"), .text("↑—")]
+				== [.text("↓— ↑—")]
 		)
 	}
 

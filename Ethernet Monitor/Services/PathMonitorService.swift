@@ -45,10 +45,6 @@ enum PathMonitorHelpers {
 			return .ethernet
 		}
 		
-		if path.usesInterfaceType(.wifi) {
-			return .wifi
-		}
-		
 		if path.usesInterfaceType(.cellular) {
 			return .cellular
 		}
@@ -61,12 +57,10 @@ enum PathMonitorHelpers {
 			switch type {
 			case .wiredEthernet:
 				return 0
-			case .wifi:
-				return 1
 			case .cellular:
-				return 2
+				return 1
 			default:
-				return 3
+				return 2
 			}
 		}
 		return path.availableInterfaces

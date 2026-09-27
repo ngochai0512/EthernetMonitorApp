@@ -38,8 +38,8 @@ struct MediaInfoProviderTests {
 		#expect(provider.parse("Active: 10Gbase-T <full-duplex>").speed == "10Gbase-T")
 	}
 
-	@Test func wifiAutoselectReturnsNil() {
-		// Wi-Fi reports "autoselect" with no <...> flags.
+	@Test func autoselectReturnsNil() {
+		// Autoselect reports no <...> flags, so speed and duplex stay unknown.
 		let parsed = provider.parse("Active: autoselect")
 		#expect(parsed.speed == nil)
 		#expect(parsed.duplex == nil)
@@ -53,7 +53,7 @@ struct MediaInfoProviderTests {
 
 	@Test func skipsNonActiveLines() {
 		let out = """
-		Current Hardware Port: Wi-Fi
+		Current Hardware Port: USB 10/100/1000 LAN
 		Device: en0
 		Active: 1000baseT <full-duplex>
 		"""

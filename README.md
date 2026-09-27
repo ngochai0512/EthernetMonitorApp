@@ -70,7 +70,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## How It Works
 
-- `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → Wi-Fi → cellular.
+- `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → cellular.
 - Throughput is sampled from `getifaddrs`/`if_data` byte counters on a timer; deltas per interval give bytes/sec.
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.

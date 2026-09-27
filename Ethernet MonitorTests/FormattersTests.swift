@@ -73,12 +73,10 @@ struct FormattersTests {
 	}
 
 	@Test func connectionTypeDisplay() {
-		#expect(ConnectionType.wifi.displayName == "Wi-Fi")
 		#expect(ConnectionType.ethernet.displayName == "Ethernet")
 		#expect(ConnectionType.cellular.displayName == "Cellular")
 		#expect(ConnectionType.other.displayName == "Other")
 		#expect(ConnectionType.disconnected.displayName == "Disconnected")
-		#expect(ConnectionType.wifi.typeIcon == "wifi")
 		#expect(ConnectionType.ethernet.typeIcon == "network")
 	}
 

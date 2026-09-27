@@ -19,7 +19,7 @@ struct StatusValue: View {
 	}
 }
 
-/// "Ethernet"/"Wi-Fi"/… in its type tint.
+/// "Ethernet"/"Cellular"/… in its type tint.
 struct ConnectionTypeValue: View {
 	let type: ConnectionType
 

@@ -41,12 +41,22 @@ struct MenuContentView: View {
 			
 			if showRateGraph {
 				GridRow {
-				BentoCard(title: "Live Rate",
-						  systemImage: "chart.line.uptrend.xyaxis",
-						  tint: .blue) {
+					BentoCard(title: "Live Rate",
+							  systemImage: "chart.line.uptrend.xyaxis",
+							  tint: .blue) {
 						RateGraphView()
 					}
 					.gridCellColumns(2)
+				}
+			} else {
+				// Graph off: show the live rates as text instead.
+				GridRow {
+					BentoCard(title: "Download", systemImage: "arrow.down.circle.fill", tint: .green) {
+						RateValue(rate: networkMonitor.downloadRate)
+					}
+					BentoCard(title: "Upload", systemImage: "arrow.up.circle.fill", tint: .orange) {
+						RateValue(rate: networkMonitor.uploadRate)
+					}
 				}
 			}
 			
