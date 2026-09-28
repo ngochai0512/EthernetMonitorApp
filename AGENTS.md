@@ -45,7 +45,7 @@ Before saying "done": build, run the narrowest suite then the full suite, confir
 - Pure moves before behavior edits: relocate code first (build green), then change it (build green again).
 - Never commit secrets, credentials, or local-only config. Respect `.gitignore`.
 - Never force-push, skip hooks, or amend someone else's commit.
-- You are only allowed to access files/folders explicitly named in the task, listed in the project's designated-scope config or I give you a path. If a task seems to require touching anything outside that scope, stop and ask rather than assuming it's in bounds.
+- Only touch files/folders explicitly named in the task or a path I give you. If a task seems to require anything outside that scope, stop and ask rather than assuming it's in bounds.
 - Off-limits without an explicit ask: `Ethernet Monitor.xcodeproj/project.pbxproj`, `Assets.xcassets/**`, `build/`, `.github/workflows/**`. Xcode project edits are hand-merged and easy to corrupt — ask first and describe the change.
 
 ### File Deletion Policy
@@ -79,7 +79,7 @@ Before saying "done": build, run the narrowest suite then the full suite, confir
 ## 5. Toolchain
 
 - Swift version: 5.0 or later
-- Minimum deployment target: OS 26.0, for all other platforms. If APIs are newer than this floor, you have to asked me first.
+- Minimum deployment target: macOS 26.0 or later. If APIs are newer than this floor, you have to ask me first.
 - Xcode version: match CI's pinned version; if local Xcode differs, note it in the report rather than silently building against a mismatched SDK.
 
 ## 6. Conventions
