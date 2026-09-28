@@ -2,11 +2,41 @@
 
 This file instructs AI coding agents working in this repo. Humans: `README.md` is the product doc; this is the collaboration contract. Keep both current — when a rule below is violated and it hurts, fix the code; when a rule is wrong, fix this file.
 
+## Orientation
+
+Read this before exploring; it saves a full README pass.
+
+- Menu-bar-only SwiftUI macOS app. No dock icon, no main window.
+- Entry point: `Ethernet Monitor/Ethernet_MonitorApp.swift` (`MenuBarExtra`, Settings/About scenes).
+- Layering: `Models/` (pure value types) → `Services/` (I/O + system calls behind protocols) → `Views/` (SwiftUI). `NetworkMonitor` is the `@Observable` facade composing services.
+- **Single source of truth** for persisted keys: `Models/AppStorageKeys.swift`. Never rename a raw value (see section 6).
+- Services expose small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production impls and `Mock*` test doubles. `nil` in `NetworkMonitor.init` means "use system default".
+- Third-party dependencies: none. Standard library and system frameworks only.
+
+### Quick Pre-flight
+
+Before saying "done": build, run the narrowest suite then the full suite, confirm zero new warnings, and update `README.md` if user-visible behavior changed. Full checklist in section 9.
+
 ## 1. Verify, Don't Assume
 
 - Read the code before changing it. Never edit from memory of an earlier turn.
 - After any change: rebuild, re-run the affected tests, and confirm zero new warnings. The project's warning bar is zero — today's warning is tomorrow's build error under stricter language modes.
-- Prefer the project's own test commands (see README). While iterating, run the narrowest suite that covers the change; run the full suite before declaring done.
+- Use the project's own commands (no wrapper scripts):
+
+  ```sh
+  # Build
+  xcodebuild build -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS"
+
+  # Unit tests only (fast while iterating)
+  xcodebuild test -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS" -only-testing:"Ethernet MonitorTests"
+
+  # Single suite: append the suite name, e.g. -only-testing:"Ethernet MonitorTests/NetworkMonitorTests"
+
+  # Full suite (unit + UI) before declaring done
+  xcodebuild test -project "Ethernet Monitor.xcodeproj" -scheme "Ethernet Monitor" -destination "platform=macOS"
+  ```
+
+  While iterating, run the narrowest suite that covers the change; run the full suite before declaring done.
 - If a check fails, investigate the failure itself — don't "fix" it by weakening the test, unless the test is provably wrong (then say so explicitly).
 
 ## 2. Small, Reversible Steps
@@ -16,6 +46,7 @@ This file instructs AI coding agents working in this repo. Humans: `README.md` i
 - Never commit secrets, credentials, or local-only config. Respect `.gitignore`.
 - Never force-push, skip hooks, or amend someone else's commit.
 - You are only allowed to access files/folders explicitly named in the task, listed in the project's designated-scope config or I give you a path. If a task seems to require touching anything outside that scope, stop and ask rather than assuming it's in bounds.
+- Off-limits without an explicit ask: `Ethernet Monitor.xcodeproj/project.pbxproj`, `Assets.xcassets/**`, `build/`, `.github/workflows/**`. Xcode project edits are hand-merged and easy to corrupt — ask first and describe the change.
 
 ### File Deletion Policy
 
@@ -30,6 +61,13 @@ This file instructs AI coding agents working in this repo. Humans: `README.md` i
 - Side effects (network, disk, subprocesses, notifications) are injectable and off the main thread unless the platform requires otherwise.
 - Lifetimes are explicit: whoever owns a resource tears it down. Never touch isolated/actor state from destructors or global teardown paths.
 - No dead code, no commented-out code, no "temporary" hacks without a one-line note saying when they go away. Delete rather than comment out.
+
+### Adding a Service or View
+
+- New service → `Services/`; new view → `Views/`; new value type → `Models/<area>/`. Match the surrounding naming; one primary type per file named after it.
+- A service that does I/O or shells out ships as three pieces: a protocol, a `System*` production impl, and a `Mock*` double in `Ethernet MonitorTests/Mocks.swift`. Wire the production default in `NetworkMonitor.init` with a `nil → system default` parameter.
+- New persisted keys go in `AppStorageKeys.swift` (section 6), with a test in `AppSettingsTests`.
+- Add a unit test suite `Ethernet MonitorTests/<Name>Tests.swift` (Swift Testing) for the new unit; UI-level behavior belongs in the XCTest UI target.
 
 ## 4. Dependencies
 
@@ -52,6 +90,7 @@ This file instructs AI coding agents working in this repo. Humans: `README.md` i
 - **Accessibility:** icon-only controls get labels; selection state is exposed; dynamic type and localization must not clip (prefer minimum sizes over fixed frames).
 - **UI text:** user-facing copy is product copy — don't "improve" wording unprompted; flag inaccuracies instead.
 - **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives.
+- **Indentation:** tabs, one tab per nesting level (the codebase standard). No trailing whitespace.
 - **Coding style for Swift/SwiftUI:** do not use one-line code since it is hard to see and debug.
 
 Good:
@@ -94,12 +133,10 @@ Bad:
 Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 20))
 ```
 
-- Attention: when having only one closure inside a method/property such as
-  ``` .filter { path.usesInterfaceType($0.type) } ```, you can write one-line.
-  You also need to differentiate between accessing values using dots such as
-  subscript syntaxes (arrays, dictionaries, structs, classes, enums, etc.) or
-  optional chaining (keep it inline, e.g.
-  ```Bundle.main.infoDictionary?["CFBundleShortVersionString"]```).
+- **Exceptions — one-line is allowed only for these:**
+  - A single trailing closure with a short body, e.g. `.filter { path.usesInterfaceType($0.type) }`.
+  - Subscript or optional-chaining access, e.g. `Bundle.main.infoDictionary?["CFBundleShortVersionString"]`.
+  - Everything else — chains of modifiers, multiple statements, any closure with a real body — follows the multi-line rule above.
 
 ## 7. Error Handling
 
@@ -145,9 +182,18 @@ omitting or hiding it.
 
   Explain why, and offer the safe alternative instead of just refusing.
 
-## 11. Commits
+## 11. Commits & PRs
 
 - Conventional style: `type(scope): imperative summary` — e.g. `refactor(server): extract Hub for presence and send ordering`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Body (when non-trivial): what moved, why, verification line. Pure refactors state "no behavior change" explicitly.
 - One logical change per commit — don't bundle a refactor and a feature into one commit, and don't spread a single logical change across several unrelated commits either.
 - Commit messages describe the change; release notes describe user impact. Internal refactors don't belong in release notes.
+- PRs: one logical change, targeting `main`, with a description stating what/why/how-verified and any unchecked DoD boxes. CI must be green before merge — don't disable or bypass a failing check to land it.
+
+## 12. CI, Release & Versioning
+
+- **CI build** (`.github/workflows/objective-c-xcode.yml`): push/PR to `main`, builds + analyzes on `macos-latest`. It does **not** run tests or pin Xcode — treat it as a compile gate only; the full test suite is your job locally.
+- **Release** (`.github/workflows/release.yml`): triggered by a `v*` tag or manual run. Pins Xcode 26.6, archives Release, ad-hoc signs (`CODE_SIGN_IDENTITY="-"`), and publishes a `.zip` + `.dmg` to a GitHub Release.
+- Version comes from the tag: `MARKETING_VERSION` = tag minus `v`, `CURRENT_PROJECT_VERSION` = `git rev-list --count HEAD`. So bump `MARKETING_VERSION`, commit, then tag — never edit `project.pbxproj` version fields by hand.
+- Never move, re-tag, or delete a published release tag; cut a new one instead.
+- Keep the README's `Xcode` / deployment-target line in sync with what the workflows actually pin.
