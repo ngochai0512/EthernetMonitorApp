@@ -87,7 +87,7 @@ private struct AboutCommandButton: View {
 	var body: some View {
 		Button("About Ethernet Monitor") {
 			openWindow(id:"about")
-			NSApp.activate(ignoringOtherApps:true)
+			NSApp.activate()
 		}
 	}
 }

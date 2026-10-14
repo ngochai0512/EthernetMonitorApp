@@ -63,7 +63,7 @@ struct SettingsView: View {
 			// Keep Settings on top; matched by identifier since the title
 			// follows the selected pane.
 			DispatchQueue.main.async {
-				NSApp.activate(ignoringOtherApps: true)
+				NSApp.activate()
 				WindowActivation.bringSettingsFront()
 			}
 		}

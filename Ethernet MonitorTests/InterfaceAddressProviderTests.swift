@@ -32,28 +32,24 @@ struct InterfaceAddressProviderTests {
 		}
 	}
 
-	@Test func mockPassthrough() {
+	@Test func mockPassthrough() async {
 		let m = MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
-		let got = m.ipAddress(for: "en0")
+		let got = await m.ipAddress(for: "en0")
 		#expect(got.ipv4 == "192.168.1.10")
 		#expect(got.ipv6 == "fe80::1")
 	}
 
-	@Test func mockNilMapsToDashInFacade() async {
-		let monitor = await MainActor.run {
-			NetworkMonitor(
-				pathMonitor: MockPathMonitor(),
-				addressProvider: MockInterfaceAddressProvider(ipv4: nil, ipv6: nil),
-				settings: MockAppSettings(),
-				throughput: ThroughputMonitor(interval: 60)
-			)
-		}
-		await MainActor.run {
-			monitor.interfaceName = "en0"
-			monitor.refreshAddresses()
-			#expect(monitor.ipv4Address == "-")
-			#expect(monitor.ipv6Address == "-")
-			monitor.stopByteCounter()
-		}
+	@Test @MainActor func mockNilMapsToDashInFacade() async {
+		let monitor = NetworkMonitor(
+			pathMonitor: MockPathMonitor(),
+			addressProvider: MockInterfaceAddressProvider(ipv4: nil, ipv6: nil),
+			settings: MockAppSettings(),
+			throughput: ThroughputMonitor(interval: 60)
+		)
+		monitor.interfaceName = "en0"
+		await monitor.refreshAddresses()
+		#expect(monitor.ipv4Address == "-")
+		#expect(monitor.ipv6Address == "-")
+		monitor.stopByteCounter()
 	}
 }

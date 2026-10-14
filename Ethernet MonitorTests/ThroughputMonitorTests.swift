@@ -140,6 +140,16 @@ struct ThroughputMonitorTests {
 	}
 }
 
+@Suite("SystemInterfaceByteCountProvider")
+@MainActor
+struct SystemInterfaceByteCountProviderTests {
+	@Test func unknownInterfaceYieldsZeroCounts() async {
+		let counts = await SystemInterfaceByteCountProvider().counts(for: "nosuchif0")
+		#expect(counts.received == 0)
+		#expect(counts.sent == 0)
+	}
+}
+
 private actor ActorFlag {
 	private(set) var value = false
 	func set() { value = true }

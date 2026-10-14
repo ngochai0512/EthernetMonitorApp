@@ -15,41 +15,56 @@ struct InterfaceByteCounts: Sendable {
 }
 
 protocol InterfaceByteCountProviding: Sendable {
-	func counts(for interface: String) -> InterfaceByteCounts
+	func counts(for interface: String) async -> InterfaceByteCounts
 }
 
 struct SystemInterfaceByteCountProvider: InterfaceByteCountProviding {
-	func counts(for interfaceName: String) -> InterfaceByteCounts {
-		var received: UInt64 = 0
-		var sent: UInt64 = 0
+	// sysctl blocks, so the read runs off the main actor.
+	nonisolated func counts(for interfaceName: String) async -> InterfaceByteCounts {
+		await Task.detached(priority: .utility) {
+			Self.readCounts(for: interfaceName)
+		}.value
+	}
 
-		var ifaddrPtr: UnsafeMutablePointer<ifaddrs>?
-		guard getifaddrs(&ifaddrPtr) == 0, let firstAddr = ifaddrPtr else {
-			return InterfaceByteCounts(received: 0, sent: 0)
+	// Reads if_data64 via NET_RT_IFLIST2: the 32-bit if_data behind getifaddrs
+	// wraps about every 3s at 10 GbE and corrupts the rate for that tick.
+	nonisolated static func readCounts(for interfaceName: String) -> InterfaceByteCounts {
+		let empty = InterfaceByteCounts(received: 0, sent: 0)
+		let index = if_nametoindex(interfaceName)
+		guard index != 0 else {
+			return empty
 		}
-		defer { freeifaddrs(ifaddrPtr) }
 
-		var ptr: UnsafeMutablePointer<ifaddrs>? = firstAddr
-		while let current = ptr {
-			defer { ptr = current.pointee.ifa_next }
-			let iface = current.pointee
-			guard let sa = iface.ifa_addr, Int32(sa.pointee.sa_family) == AF_LINK else {
-				continue
-			}
-			// strcmp avoids a String allocation per interface per tick.
-			guard let name = iface.ifa_name, strcmp(name, interfaceName) == 0 else {
-				continue
-			}
-			guard let data = iface.ifa_data else {
-				break
-			}
-
-			let stats = data.assumingMemoryBound(to: if_data.self).pointee
-			received = UInt64(stats.ifi_ibytes)
-			sent = UInt64(stats.ifi_obytes)
-			break
+		var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
+		var length = 0
+		guard sysctl(&mib, UInt32(mib.count), nil, &length, nil, 0) == 0 else {
+			return empty
 		}
-		return InterfaceByteCounts(received: received, sent: sent)
+		var buffer = [UInt8](repeating: 0, count: length)
+		guard sysctl(&mib, UInt32(mib.count), &buffer, &length, nil, 0) == 0 else {
+			return empty
+		}
+
+		return buffer.withUnsafeBytes { raw in
+			var offset = 0
+			while offset + MemoryLayout<if_msghdr>.size <= length {
+				let header = raw.loadUnaligned(fromByteOffset: offset, as: if_msghdr.self)
+				guard header.ifm_msglen > 0 else {
+					break
+				}
+				if Int32(header.ifm_type) == RTM_IFINFO2 {
+					let message = raw.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
+					if UInt32(message.ifm_index) == index {
+						return InterfaceByteCounts(
+							received: message.ifm_data.ifi_ibytes,
+							sent: message.ifm_data.ifi_obytes
+						)
+					}
+				}
+				offset += Int(header.ifm_msglen)
+			}
+			return empty
+		}
 	}
 }
 
@@ -69,6 +84,7 @@ final class ThroughputMonitor {
 	private var timer: Timer?
 	private var config: Configuration
 	private var lastByteCounts: InterfaceByteCounts?
+	private var sampleInFlight = false
 	private var interfaceName: String = "-"
 
 	/// Mirrored by the NetworkMonitor facade for Observation.
@@ -151,10 +167,25 @@ final class ThroughputMonitor {
 	// MARK: - Sampling
 
 	private func tick(interval: TimeInterval) {
-		guard interfaceName != "-", !interfaceName.isEmpty else {
+		guard interfaceName != "-", !interfaceName.isEmpty, !sampleInFlight else {
 			return
 		}
-		let cur = byteProvider.counts(for: interfaceName)
+		sampleInFlight = true
+		let name = interfaceName
+		Task { [weak self] in
+			guard let self else {
+				return
+			}
+			let cur = await self.byteProvider.counts(for: name)
+			self.sampleInFlight = false
+			self.record(cur, interface: name, interval: interval)
+		}
+	}
+
+	private func record(_ cur: InterfaceByteCounts, interface: String, interval: TimeInterval) {
+		guard timer != nil, interface == interfaceName else {
+			return
+		}
 		if let last = lastByteCounts {
 			downloadRate = Double(cur.received >= last.received ? cur.received - last.received : cur.received) / interval
 			uploadRate = Double(cur.sent >= last.sent ? cur.sent - last.sent : cur.sent) / interval

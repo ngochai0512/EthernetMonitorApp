@@ -9,6 +9,7 @@ import Testing
 @testable import Ethernet_Monitor
 
 @Suite("MediaInfoProvider")
+@MainActor
 struct MediaInfoProviderTests {
 	let provider = SystemMediaInfoProvider()
 

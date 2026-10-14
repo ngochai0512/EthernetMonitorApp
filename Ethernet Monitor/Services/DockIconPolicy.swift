@@ -23,7 +23,7 @@ struct SystemAppFronter: AppFronting {
 	}
 
 	func activate() {
-		NSApp.activate(ignoringOtherApps: true)
+		NSApp.activate()
 	}
 }
 

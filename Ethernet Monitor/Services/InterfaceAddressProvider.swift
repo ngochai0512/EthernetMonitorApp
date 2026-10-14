@@ -8,12 +8,15 @@
 import Foundation
 
 protocol InterfaceAddressProviding: Sendable {
-	func ipAddress(for interface: String) -> (ipv4: String?, ipv6: String?)
+	func ipAddress(for interface: String) async -> (ipv4: String?, ipv6: String?)
 }
 
 struct SystemInterfaceAddressProvider: InterfaceAddressProviding {
-	func ipAddress(for iface: String) -> (ipv4: String?, ipv6: String?) {
-		Self.ipAddress(for: iface)
+	// getifaddrs blocks, so the walk runs off the main actor.
+	nonisolated func ipAddress(for iface: String) async -> (ipv4: String?, ipv6: String?) {
+		await Task.detached(priority: .utility) {
+			Self.ipAddress(for: iface)
+		}.value
 	}
 
 	nonisolated static func ipAddress(for iface: String) -> (ipv4: String?, ipv6: String?) {
@@ -61,5 +64,5 @@ struct SystemInterfaceAddressProvider: InterfaceAddressProviding {
 struct MockInterfaceAddressProvider: InterfaceAddressProviding {
 	let ipv4: String?
 	let ipv6: String?
-	func ipAddress(for interface: String) -> (ipv4: String?, ipv6: String?) { (ipv4, ipv6) }
+	func ipAddress(for interface: String) async -> (ipv4: String?, ipv6: String?) { (ipv4, ipv6) }
 }

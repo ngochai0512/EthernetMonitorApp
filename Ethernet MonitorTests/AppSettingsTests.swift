@@ -18,11 +18,25 @@ struct AppSettingsTests {
 	@Test func defaultsToSafeValues() {
 		let s = AppSettings(defaults: freshDefaults())
 		#expect(!s.enableNotifications)
-		#expect(!s.notifyConnection)
-		#expect(!s.notifyHalfDuplex)
-		#expect(!s.notifySpeedFallback)
 		#expect(s.graphInterval == 0.5)
 		#expect(!s.shouldNotifyConnection)
+	}
+
+	// Unset per-event keys must match the General pane's displayed defaults.
+	@Test func unsetEventFlagsDefaultOn() {
+		let s = AppSettings(defaults: freshDefaults())
+		#expect(s.notifyConnection)
+		#expect(s.notifyHalfDuplex)
+		#expect(s.notifySpeedFallback)
+	}
+
+	@Test func unsetEventFlagsGateOnceMasterEnabled() {
+		let d = freshDefaults()
+		d.set(true, forKey: AppStorageKeys.enableNotifications)
+		let s = AppSettings(defaults: d)
+		#expect(s.shouldNotifyConnection)
+		#expect(s.shouldNotifyHalfDuplex)
+		#expect(s.shouldNotifySpeedFallback)
 	}
 
 	@Test func readsStoredFlags() {

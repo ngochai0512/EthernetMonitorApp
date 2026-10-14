@@ -54,7 +54,7 @@ final class FixedByteProvider: InterfaceByteCountProviding, @unchecked Sendable 
 	init(received: UInt64 = 0, sent: UInt64 = 0) {
 		self.counts = InterfaceByteCounts(received: received, sent: sent)
 	}
-	func counts(for interface: String) -> InterfaceByteCounts { counts }
+	func counts(for interface: String) async -> InterfaceByteCounts { counts }
 }
 
 /// Mutable box for @Sendable stub closures.
@@ -72,7 +72,7 @@ final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Se
 		self.sent = sent
 		self.step = step
 	}
-	func counts(for interface: String) -> InterfaceByteCounts {
+	func counts(for interface: String) async -> InterfaceByteCounts {
 		received += step
 		sent += step / 2
 		return InterfaceByteCounts(received: received, sent: sent)

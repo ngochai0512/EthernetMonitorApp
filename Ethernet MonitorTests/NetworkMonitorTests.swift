@@ -57,19 +57,19 @@ struct NetworkMonitorTests {
 
 	// MARK: - Addresses
 
-	@Test @MainActor func refreshAddressesDashClears() {
+	@Test @MainActor func refreshAddressesDashClears() async {
 		let (m, _, _) = makeMonitor()
 		m.interfaceName = "-"
-		m.refreshAddresses()
+		await m.refreshAddresses()
 		#expect(m.ipv4Address == "-")
 		#expect(m.ipv6Address == "-")
 		m.stopByteCounter()
 	}
 
-	@Test @MainActor func refreshAddressesMapsProvider() {
+	@Test @MainActor func refreshAddressesMapsProvider() async {
 		let (m, _, _) = makeMonitor()
 		m.interfaceName = "en0"
-		m.refreshAddresses()
+		await m.refreshAddresses()
 		#expect(m.ipv4Address == "192.168.1.10")
 		#expect(m.ipv6Address == "fe80::1")
 		m.stopByteCounter()
@@ -179,6 +179,55 @@ struct NetworkMonitorTests {
 		m.gateway = "MUTATED"
 		await m.refreshGateway()
 		#expect(m.gateway == "MUTATED") // Throttled, not re-fetched.
+		m.stopByteCounter()
+	}
+
+	// MARK: - Link changes inside the throttle window
+
+	@Test @MainActor func relinkBypassesMediaAndGatewayThrottles() async {
+		let (m, _, _) = makeMonitor(
+			media: MockMediaInfoProvider(result: (.twoPointFiveGBaseT, .full)),
+			gateway: MockGatewayProvider(gateway: "10.0.0.1")
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		m.negotiatedSpeed = .unknown
+		m.gateway = "MUTATED"
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en8")
+		#expect(m.negotiatedSpeed == .twoPointFiveGBaseT)
+		#expect(m.gateway == "10.0.0.1")
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func disconnectClearsGatewayInsideThrottleWindow() async {
+		let (m, _, _) = makeMonitor(gateway: MockGatewayProvider(gateway: "10.0.0.1"))
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
+		#expect(m.gateway == "-")
+		m.stopByteCounter()
+	}
+
+	// MARK: - Connection notifications
+
+	@Test @MainActor func initialPathReadingDoesNotNotify() async {
+		let notifier = MockNotifier()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(enableNotifications: true, notifyConnection: true),
+			notifier: notifier
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(notifier.count == 0)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func disconnectAfterConnectNotifies() async {
+		let notifier = MockNotifier()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(enableNotifications: true, notifyConnection: true),
+			notifier: notifier
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
+		#expect(notifier.titles() == ["Disconnected"])
 		m.stopByteCounter()
 	}
 

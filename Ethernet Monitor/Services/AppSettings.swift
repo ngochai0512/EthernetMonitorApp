@@ -30,15 +30,21 @@ struct AppSettings: AppSettingsProviding {
 	}
 
 	var notifyConnection: Bool {
-		defaults.bool(forKey: AppStorageKeys.notifyConnection)
+		eventFlag(AppStorageKeys.notifyConnection)
 	}
 
 	var notifyHalfDuplex: Bool {
-		defaults.bool(forKey: AppStorageKeys.notifyHalfDuplex)
+		eventFlag(AppStorageKeys.notifyHalfDuplex)
 	}
 
 	var notifySpeedFallback: Bool {
-		defaults.bool(forKey: AppStorageKeys.notifySpeedFallback)
+		eventFlag(AppStorageKeys.notifySpeedFallback)
+	}
+
+	// Per-event flags default on to match GeneralPane's @AppStorage defaults;
+	// @AppStorage doesn't write its default, so an unset key must read as on.
+	private func eventFlag(_ key: String) -> Bool {
+		defaults.object(forKey: key) as? Bool ?? true
 	}
 
 	var graphInterval: TimeInterval {

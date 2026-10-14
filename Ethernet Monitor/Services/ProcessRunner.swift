@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import os
 
 protocol ProcessRunning: Sendable {
 	func run(_ executablePath: String, args: [String]) async -> String
@@ -13,6 +14,7 @@ protocol ProcessRunning: Sendable {
 
 struct SystemProcessRunner: ProcessRunning {
 	let timeout: TimeInterval
+	private nonisolated let logger = Logger(subsystem: "EthernetMonitor", category: "ProcessRunner")
 
 	// Stateless: safe to build from any isolation domain.
 	nonisolated init(timeout: TimeInterval = 5) {
@@ -49,11 +51,13 @@ struct SystemProcessRunner: ProcessRunning {
 			killer.cancel()
 
 			guard process.terminationStatus == 0 else {
+				logger.error("\(executablePath, privacy: .public) \(args.joined(separator: " "), privacy: .public) exited with status \(process.terminationStatus, privacy: .public)")
 				return ""
 			}
 			return String(data: data, encoding: .utf8) ?? ""
 		} catch {
-			// Launch failed (missing binary, permissions); treat as no output.
+			// Launch failed (missing binary, permissions); callers treat it as no output.
+			logger.error("Failed to launch \(executablePath, privacy: .public): \(error.localizedDescription, privacy: .public)")
 			return ""
 		}
 	}

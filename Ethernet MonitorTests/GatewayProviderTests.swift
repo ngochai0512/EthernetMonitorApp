@@ -9,6 +9,7 @@ import Testing
 @testable import Ethernet_Monitor
 
 @Suite("GatewayProvider")
+@MainActor
 struct GatewayProviderTests {
 	let provider = SystemGatewayProvider()
 

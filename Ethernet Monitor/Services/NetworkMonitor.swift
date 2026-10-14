@@ -55,7 +55,8 @@ final class NetworkMonitor {
 	@ObservationIgnored private var menuBarNeedsRates = true
 	@ObservationIgnored private var popoverVisible = false
 
-	@ObservationIgnored private var previousStatus: Status = .disconnected
+	// Nil until the first path reading, so launch doesn't announce the initial state.
+	@ObservationIgnored private var previousStatus: Status?
 	@ObservationIgnored private var previousDuplex: DuplexMode = .unknown
 	@ObservationIgnored private var previousSpeed: NegotiatingSpeed = .unknown
 	@ObservationIgnored private var lastMediaRefresh: Date = .distantPast
@@ -141,13 +142,21 @@ final class NetworkMonitor {
 	// MARK: - Path updates
 
 	private func update(from path: NWPath) {
+		let status = PathMonitorHelpers.status(for: path)
+		let connectionType = PathMonitorHelpers.connectionType(for: path)
+		let interfaceName = PathMonitorHelpers.interfaceName(for: path)
+		Task {
+			await apply(status: status, connectionType: connectionType, interfaceName: interfaceName)
+		}
+	}
+
+	/// Applies one path reading. A status or interface change refreshes link
+	/// details immediately, bypassing the throttles, so old values can't linger.
+	func apply(status newStatus: Status, connectionType newConnectionType: ConnectionType, interfaceName newInterfaceName: String) async {
 		let oldInterface = interfaceName
 		let oldStatus = isConnected
-		let newStatus = PathMonitorHelpers.status(for: path)
-		let newConnectionType = PathMonitorHelpers.connectionType(for: path)
-		let newInterfaceName = PathMonitorHelpers.interfaceName(for: path)
 
-		if newStatus != previousStatus {
+		if let previous = previousStatus, newStatus != previous {
 			if newStatus == .connected {
 				if shouldNotifyConnection {
 					notifier.notify(
@@ -161,8 +170,8 @@ final class NetworkMonitor {
 						body: "\(oldInterface) went offline.")
 				}
 			}
-			previousStatus = newStatus
 		}
+		previousStatus = newStatus
 
 		if newStatus == .disconnected {
 			throughput.resetRates()
@@ -186,11 +195,11 @@ final class NetworkMonitor {
 		applySamplingPolicy()
 
 		if oldInterface != newInterfaceName || oldStatus != newStatus {
-			refreshAddresses()
-			Task {
-				await refreshMediaInfo()
-				await refreshGateway()
-			}
+			lastMediaRefresh = .distantPast
+			lastGatewayRefresh = .distantPast
+			await refreshAddresses()
+			await refreshMediaInfo()
+			await refreshGateway()
 		}
 	}
 
@@ -202,13 +211,18 @@ final class NetworkMonitor {
 
 	// MARK: - Address / media / gateway
 
-	func refreshAddresses() {
+	func refreshAddresses() async {
 		guard interfaceName != "-" else {
 			ipv4Address = "-"
 			ipv6Address = "-"
 			return
 		}
-		let ips = addressProvider.ipAddress(for: interfaceName)
+		let name = interfaceName
+		let ips = await addressProvider.ipAddress(for: name)
+		// Drop the result if the interface changed while the lookup ran.
+		guard name == interfaceName else {
+			return
+		}
 		ipv4Address = ips.ipv4 ?? "-"
 		ipv6Address = ips.ipv6 ?? "-"
 	}

@@ -71,7 +71,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ## How It Works
 
 - `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → cellular.
-- Throughput is sampled from `getifaddrs`/`if_data` byte counters on a timer; deltas per interval give bytes/sec.
+- Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Counter reads and address lookups run off the main thread.
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
