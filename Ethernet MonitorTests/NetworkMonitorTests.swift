@@ -272,9 +272,9 @@ struct NetworkMonitorTests {
 		m.stopByteCounter()
 	}
 
-	// MARK: - Snapshot / recording / counters
+	// MARK: - Published state / counters
 
-	@Test @MainActor func snapshotMirrorsState() {
+	@Test @MainActor func publishedStateMirrorsAssignment() {
 		let (m, _, _) = makeMonitor()
 		m.connectionType = .ethernet
 		m.isConnected = .connected
@@ -283,23 +283,24 @@ struct NetworkMonitorTests {
 		m.gateway = "1.2.3.1"
 		m.duplexMode = .full
 		m.negotiatedSpeed = .thousandBaseT
-		let snap = m.snapshot()
-		#expect(snap.connectionType == .ethernet)
-		#expect(snap.isConnected == .connected)
-		#expect(snap.ipv4Address == "1.2.3.4")
-		#expect(snap.gateway == "1.2.3.1")
-		#expect(snap.duplexMode == .full)
-		#expect(snap.negotiatedSpeed == .thousandBaseT)
+		#expect(m.connectionType == .ethernet)
+		#expect(m.isConnected == .connected)
+		#expect(m.ipv4Address == "1.2.3.4")
+		#expect(m.gateway == "1.2.3.1")
+		#expect(m.duplexMode == .full)
+		#expect(m.negotiatedSpeed == .thousandBaseT)
 		m.stopByteCounter()
 	}
 
 	@Test @MainActor func counterLifecycleDoesNotCrash() {
 		let (m, _, _) = makeMonitor()
+		m.isConnected = .connected
 		m.setGraphInterval(1.0)
-		m.startByteCounter(interval: 1.0, resetHistory: true)
+		#expect(m.isSampling)
 		#expect(m.rateHistory.isEmpty) // No ticks yet: the restarted timer hasn't fired.
-		m.stopByteCounter(keepRates: true)
-		m.stopByteCounter()
+		m.setMenuBarNeedsRates(false)
+		#expect(!m.isSampling)
 		#expect(m.downloadRate == 0)
+		m.stopByteCounter()
 	}
 }

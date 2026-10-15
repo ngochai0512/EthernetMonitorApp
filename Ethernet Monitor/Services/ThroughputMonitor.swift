@@ -150,10 +150,6 @@ final class ThroughputMonitor {
 		timer != nil
 	}
 
-	func setInterval(_ interval: TimeInterval) {
-		start(interval: interval)
-	}
-
 	func stop(keepRates: Bool = false) {
 		timer?.invalidate()
 		timer = nil
@@ -196,10 +192,5 @@ final class ThroughputMonitor {
 			rateHistory.removeFirst()
 		}
 		onUpdate?()
-	}
-
-	// Test seam: seeds the previous sample.
-	func injectSample(received: UInt64, sent: UInt64) {
-		lastByteCounts = InterfaceByteCounts(received: received, sent: sent)
 	}
 }

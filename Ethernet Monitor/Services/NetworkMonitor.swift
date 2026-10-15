@@ -62,13 +62,13 @@ final class NetworkMonitor {
 	@ObservationIgnored private var lastMediaRefresh: Date = .distantPast
 	@ObservationIgnored private var lastGatewayRefresh: Date = .distantPast
 
-	@ObservationIgnored private var shouldNotifyConnection: Bool {
+	private var shouldNotifyConnection: Bool {
 		settings.shouldNotifyConnection
 	}
-	@ObservationIgnored private var shouldNotifyHalfDuplex: Bool {
+	private var shouldNotifyHalfDuplex: Bool {
 		settings.shouldNotifyHalfDuplex
 	}
-	@ObservationIgnored private var shouldNotifySpeedFallback: Bool {
+	private var shouldNotifySpeedFallback: Bool {
 		settings.shouldNotifySpeedFallback
 	}
 
@@ -120,21 +120,6 @@ final class NetworkMonitor {
 		self.rateHistory = monitor.rateHistory
 		// Sampling starts only once it is both wanted and connected.
 		applySamplingPolicy()
-	}
-
-	/// Zero-arg init for the app and previews.
-	convenience init(interval: TimeInterval? = nil) {
-		let s = AppSettings()
-		let iv = interval ?? s.graphInterval
-		self.init(
-			pathMonitor: SystemPathMonitor(),
-			addressProvider: SystemInterfaceAddressProvider(),
-			mediaProvider: SystemMediaInfoProvider(runner: SystemProcessRunner()),
-			gatewayProvider: SystemGatewayProvider(runner: SystemProcessRunner()),
-			settings: s,
-			notifier: NotificationDispatcher.shared,
-			throughput: ThroughputMonitor(interval: iv)
-		)
 	}
 
 	// No deinit: teardown belongs to the collaborators (deinit is nonisolated).
@@ -313,17 +298,6 @@ final class NetworkMonitor {
 
 	// MARK: - Throughput facade
 
-	func startByteCounter(interval: TimeInterval? = nil, resetHistory: Bool = false) {
-		let next = interval ?? graphInterval
-		// Restart dedup lives in ThroughputMonitor; just track the interval.
-		graphInterval = next
-		if resetHistory {
-			rateHistory.removeAll()
-		}
-		throughput.start(interval: next, resetHistory: resetHistory)
-		syncThroughput()
-	}
-
 	func setGraphInterval(_ interval: TimeInterval) {
 		graphInterval = interval
 		applySamplingPolicy()
@@ -335,21 +309,5 @@ final class NetworkMonitor {
 			rateHistory.removeAll()
 		}
 		syncThroughput()
-	}
-}
-
-extension NetworkMonitor {
-	func snapshot() -> NetworkInfo {
-		NetworkInfo(
-			connectionType: connectionType,
-			isConnected: isConnected,
-			ipv4Address: ipv4Address,
-			ipv6Address: ipv6Address,
-			gateway: gateway,
-			uploadBytes: uploadRate,
-			downloadBytes: downloadRate,
-			duplexMode: duplexMode,
-			negotiatedSpeed: negotiatedSpeed
-		)
 	}
 }

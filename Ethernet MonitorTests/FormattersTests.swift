@@ -33,16 +33,6 @@ struct FormattersTests {
 		#expect((125_000_000.0).bandwidthText == "1.00 Gbps")
 	}
 
-	// MARK: - compactBandwidthText
-
-	@Test func compactRanges() {
-		#expect((0.0).compactBandwidthText == "0b")
-		#expect((100.0).compactBandwidthText == "800b")
-		#expect((1000.0).compactBandwidthText == "8K")
-		#expect((125_000.0).compactBandwidthText == "1M")
-		#expect((125_000_000.0).compactBandwidthText == "1.0G")
-	}
-
 	// MARK: - NegotiatingSpeed
 
 	@Test func speedDisplayAndBits() {

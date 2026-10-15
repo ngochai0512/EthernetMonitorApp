@@ -53,12 +53,9 @@ struct AboutView: View {
 				Spacer()
 					.frame(height: 12)
 				
-				HStack(spacing: 12) {
-					Link("GitHub", destination: URL(string: "https://github.com/ngochai0512")!)
+				
+				Link("GitHub", destination: URL(string: "https://github.com/ngochai0512")!)
 						.font(.system(size: 12))
-					Text("Website")
-						.font(.system(size: 12))
-				}
 				
 				Spacer()
 					.frame(height: 8)

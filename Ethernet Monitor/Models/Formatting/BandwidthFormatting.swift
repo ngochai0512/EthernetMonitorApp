@@ -91,9 +91,4 @@ extension Double {
 	var bandwidthText: String {
 		BandwidthFormatter.text(bytesPerSecond: self, unit: .bits, style: .full)
 	}
-
-	/// Compact form for the menu bar, bits per second: "12M".
-	var compactBandwidthText: String {
-		BandwidthFormatter.text(bytesPerSecond: self, unit: .bits, style: .compact)
-	}
 }
