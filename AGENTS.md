@@ -44,7 +44,10 @@ Before saying "done": build, run the narrowest suite then the full suite, confir
 - One idea per change. Refactors stay behavior-identical; features stay minimal; never mix the two in one diff.
 - Pure moves before behavior edits: relocate code first (build green), then change it (build green again).
 - Never commit secrets, credentials, or local-only config. Respect `.gitignore`.
-- Never force-push, skip hooks, or amend someone else's commit.
+- Never run destructive or irreversible git commands (e.g. `git reset --hard`, `git clean -fd`, `git checkout -- .`, `git push --force`, `git branch -D`, `git stash drop`, `git rebase` on pushed commits). If one seems necessary, stop and ask first, and describe what would be lost.
+- Never skip hooks or amend someone else's commit.
+- Never run `sudo`, `rm -rf`, or `defaults delete` / `defaults write` against this app's bundle ID. Don't touch system settings or files outside the repo.
+- Never try to disable, bypass, escape or loosen the sandbox such as "-disable-sandbox".
 - Only touch files/folders explicitly named in the task or a path I give you. If a task seems to require anything outside that scope, stop and ask rather than assuming it's in bounds.
 - Off-limits without an explicit ask: `Ethernet Monitor.xcodeproj/project.pbxproj`, `Assets.xcassets/**`, `build/`, `.github/workflows/**`. Xcode project edits are hand-merged and easy to corrupt — ask first and describe the change.
 
