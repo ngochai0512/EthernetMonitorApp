@@ -14,6 +14,7 @@ struct UpdatePane: View {
 	@AppStorage(AppStorageKeys.autoDownloadUpdates) private var autoDownloadUpdate = false
 	@AppStorage(AppStorageKeys.autoInstallUpdates) private var autoInstallUpdate = false
 	@AppStorage(AppStorageKeys.beta) private var beta = false
+	@State private var isConfirmingBeta = false
 	
 	@State private var lastChecked: String?
 	private var currentVersion: String {
@@ -80,23 +81,44 @@ struct UpdatePane: View {
 			}
 			
 			Section("Advanced") {
-				Toggle(isOn: $beta) {
+				Toggle(isOn: betaSelection) {
 					VStack(alignment: .leading, spacing: 2) {
 						Text("Beta updates")
-						Text("You can experience every latest features before other users. However, it is unstable and may contain bugs. Use with caution.")
-							.font(.caption)
-							.foregroundStyle(.secondary)
 					}
 				}
 			}
 		}
 		.formStyle(.grouped)
 		.navigationTitle("Updates")
+		.alert("Turn on beta updates?", isPresented: $isConfirmingBeta) {
+			Button("Cancel", role: .cancel) {}
+				.keyboardShortcut(.defaultAction)
+			Button("Turn On", role: .destructive) {
+				beta = true
+			}
+		} message: {
+			Text("You can experience every latest features before other users. However, it is unstable and may contain bugs. Use with caution.")
+		}
 	}
 	
 	private func checkForUpdates() {
 		// Stub: records the check time until a real updater lands.
 		lastChecked = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
+	}
+	
+	/// Beta updates stay off until the warning is confirmed; the switch never
+	/// flips on by itself, so a cancelled prompt leaves it visibly off.
+	private var betaSelection: Binding<Bool> {
+		Binding(
+			get: { beta },
+			set: { isOn in
+				if isOn {
+					isConfirmingBeta = true
+				} else {
+					beta = false
+				}
+			}
+		)
 	}
 }
 
