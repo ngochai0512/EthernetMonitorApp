@@ -52,6 +52,13 @@ struct Ethernet_MonitorApp: App {
 				}
 		} label: {
 			MenuBarLabelView(monitor: networkMonitor)
+				// The label is always mounted, unlike the popover, so this is
+				// the one place guaranteed to hear the Settings toggle.
+				.onReceive(NotificationCenter.default.publisher(for: .wifiHandoffSettingDidChange)) { _ in
+					Task {
+						await networkMonitor.wifiHandoffSettingChanged()
+					}
+				}
 		}
 		.menuBarExtraStyle(.window)
 		Window("About Ethernet Monitor", id: "about") {
@@ -69,6 +76,7 @@ struct Ethernet_MonitorApp: App {
 		
 		Settings {
 			SettingsView()
+				.environment(networkMonitor)
 		}
 		.windowResizability(.contentSize)
 			.commands {

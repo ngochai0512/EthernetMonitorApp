@@ -63,6 +63,103 @@ final class SendableBox<T>: @unchecked Sendable {
 	init(_ value: T) { self.value = value }
 }
 
+/// Settings whose hand-off flag can change mid-test, as the toggle would.
+final class MutableAppSettings: AppSettingsProviding, @unchecked Sendable {
+	private let lock = NSLock()
+	private var disableWiFi = false
+
+	init(disableWiFiOnEthernet: Bool = false) {
+		self.disableWiFi = disableWiFiOnEthernet
+	}
+
+	func setDisableWiFiOnEthernet(_ value: Bool) {
+		lock.withLock {
+			disableWiFi = value
+		}
+	}
+
+	var disableWiFiOnEthernet: Bool {
+		lock.withLock {
+			disableWiFi
+		}
+	}
+
+	// The hand-off reads only the flag above; the rest stay at their defaults.
+	var enableNotifications: Bool { false }
+	var notifyConnection: Bool { false }
+	var notifyHalfDuplex: Bool { false }
+	var notifySpeedFallback: Bool { false }
+	var shouldNotifyConnection: Bool { false }
+	var shouldNotifyHalfDuplex: Bool { false }
+	var shouldNotifySpeedFallback: Bool { false }
+	var graphInterval: TimeInterval { 0.5 }
+}
+
+/// Wi-Fi radio stub: `poweredOn` nil means the Mac has no Wi-Fi hardware.
+final class MockWiFiController: WiFiControlling, @unchecked Sendable {
+	private let lock = NSLock()
+	private var powerState: Bool?
+	private var calls: [Bool] = []
+	/// Stands in for a change the system refuses.
+	private var refusesChanges = false
+
+	init(poweredOn: Bool? = true) {
+		self.powerState = poweredOn
+	}
+
+	var poweredOn: Bool? {
+		lock.lock()
+		defer { lock.unlock() }
+		return powerState
+	}
+
+	/// Every `setPowered` request, in order.
+	var setPowerCalls: [Bool] {
+		lock.lock()
+		defer { lock.unlock() }
+		return calls
+	}
+
+	/// Stands in for the user flipping Wi-Fi back on themselves.
+	func simulateUserTurnedOn() {
+		lock.lock()
+		defer { lock.unlock() }
+		powerState = true
+	}
+
+	/// Makes every change fail, as a denied request would.
+	func refuseChanges() {
+		lock.lock()
+		defer { lock.unlock() }
+		refusesChanges = true
+	}
+
+	/// Lets changes succeed again.
+	func stopRefusingChanges() {
+		lock.lock()
+		defer { lock.unlock() }
+		refusesChanges = false
+	}
+
+	func isPoweredOn() async -> Bool? {
+		poweredOn
+	}
+
+	func setPowered(_ on: Bool) async -> WiFiPowerResult {
+		lock.withLock {
+			guard powerState != nil else {
+				return .noWiFiHardware
+			}
+			guard !refusesChanges else {
+				return .failed
+			}
+			powerState = on
+			calls.append(on)
+			return .changed
+		}
+	}
+}
+
 final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Sendable {
 	var received: UInt64
 	var sent: UInt64

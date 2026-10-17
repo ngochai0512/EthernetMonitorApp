@@ -10,7 +10,8 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
-- **Settings:** General (launch at login, notifications), Appearance (icon, layout, graph), Updates, Glossary, About
+- **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
+- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Updates, Glossary, About
 
 ## Requirements
 
@@ -55,6 +56,8 @@ Ethernet Monitor/Ethernet Monitor/
 │   ├── GatewayProvider.swift   # route -n get default parsing
 │   ├── InterfaceAddressProvider.swift
 │   ├── ProcessRunner.swift
+│   ├── WiFiController.swift    # CoreWLAN Wi-Fi power control
+│   ├── EthernetWiFiHandoff.swift
 │   ├── AppSettings.swift
 │   └── NotificationDispatcher.swift
 └── Views/
@@ -75,6 +78,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
+- The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; it also applies the moment the setting is switched on, and restores Wi-Fi when it is switched off.
 
 ## Tests
 
@@ -90,5 +94,10 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
   `#Preview` block using it must be gated the same way or the Release archive fails.
 - Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`), so Gatekeeper
   warns on first launch — right-click → `Open` → `Open` once to approve.
+
+## Some thoughts from developer
+- I made this app because I want to practice the use of Swift, SwiftUI, Xcode, and some AI tools. It is my first app.
+- I chose this project because it is a small enough to build in a short amount of time. I think I can improve/add more features beside Apple's solutions. 
+- I think this app may be useful for people who use Ethernet a lot and I hope that you like it. 
 
 © 2026 Ngoc Hari — built by a Hanoian student.

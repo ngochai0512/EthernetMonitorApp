@@ -18,7 +18,8 @@ struct NetworkMonitorTests {
 		media: MediaInfoProviding? = nil,
 		gateway: GatewayProviding? = nil,
 		settings: AppSettingsProviding? = nil,
-		notifier: MockNotifier? = nil
+		notifier: MockNotifier? = nil,
+		wifi: WiFiControlling? = nil
 	) -> (NetworkMonitor, MockNotifier, MockPathMonitor) {
 		// Defaults resolve in-body: parameter defaults evaluate nonisolated.
 		let address = address ?? MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
@@ -35,7 +36,8 @@ struct NetworkMonitorTests {
 			gatewayProvider: gateway,
 			settings: settings,
 			notifier: notifier,
-			throughput: throughput
+			throughput: throughput,
+			wifiController: wifi ?? MockWiFiController()
 		)
 		monitor.stopByteCounter() // Frozen timer keeps tests deterministic.
 		return (monitor, notifier, path)
@@ -228,6 +230,90 @@ struct NetworkMonitorTests {
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
 		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
 		#expect(notifier.titles() == ["Disconnected"])
+		m.stopByteCounter()
+	}
+
+	// MARK: - Wi-Fi hand-off
+
+	@Test @MainActor func ethernetConnectDisablesWiFiWhenEnabled() async {
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(wifi.poweredOn == false)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func ethernetOffRestoresWiFiWhenEnabled() async {
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
+		#expect(wifi.poweredOn == true)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func wifiUntouchedWhenHandoffDisabled() async {
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(wifi: wifi)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(wifi.setPowerCalls.isEmpty)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func wifiHandoffIgnoresNonEthernetLinks() async {
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi
+		)
+		await m.apply(status: .connected, connectionType: .other, interfaceName: "en0")
+		#expect(wifi.setPowerCalls.isEmpty)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func enablingTheSettingAppliesToTheCurrentLink() async {
+		// The gap that made it look broken: switching the feature on while
+		// already docked must act now, not wait for the next plug event.
+		let settings = MutableAppSettings(disableWiFiOnEthernet: false)
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(settings: settings, wifi: wifi)
+		m.isConnected = .connected
+		m.connectionType = .ethernet
+		settings.setDisableWiFiOnEthernet(true)
+		await m.wifiHandoffSettingChanged()
+		#expect(wifi.poweredOn == false)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func disablingTheSettingRestoresWiFi() async {
+		let settings = MutableAppSettings(disableWiFiOnEthernet: true)
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(settings: settings, wifi: wifi)
+		m.isConnected = .connected
+		m.connectionType = .ethernet
+		await m.wifiHandoffSettingChanged()
+		#expect(wifi.poweredOn == false) // Enabled: Wi-Fi goes off.
+		settings.setDisableWiFiOnEthernet(false)
+		await m.wifiHandoffSettingChanged()
+		#expect(wifi.poweredOn == true) // Disabled: Wi-Fi comes back.
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func handoffFailureSurfacesAMessage() async {
+		let wifi = MockWiFiController()
+		wifi.refuseChanges()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(m.wifiHandoffMessage != nil)
 		m.stopByteCounter()
 	}
 

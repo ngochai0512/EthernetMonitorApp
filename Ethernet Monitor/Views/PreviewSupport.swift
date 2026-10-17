@@ -19,6 +19,13 @@ final class PreviewNotifier: NotificationDispatching, @unchecked Sendable {
 	func notify(title: String, body: String) {}
 }
 
+/// Frozen Wi-Fi control; a preview never touches the real radio.
+final class PreviewWiFiController: WiFiControlling, @unchecked Sendable {
+	func isPoweredOn() async -> Bool? { nil }
+
+	func setPowered(_ on: Bool) async -> WiFiPowerResult { .noWiFiHardware }
+}
+
 /// Frozen, fully-seeded monitors for SwiftUI previews.
 @MainActor
 enum PreviewMonitors {
@@ -30,7 +37,8 @@ enum PreviewMonitors {
 			gatewayProvider: MockGatewayProvider(gateway: "192.168.1.1"),
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
-			throughput: ThroughputMonitor(interval: 3600)
+			throughput: ThroughputMonitor(interval: 3600),
+			wifiController: PreviewWiFiController()
 		)
 		monitor.stopByteCounter() // Init auto-starts the timer; freeze it.
 		monitor.isConnected = .connected
@@ -52,7 +60,8 @@ enum PreviewMonitors {
 			pathMonitor: PreviewPathMonitor(),
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
-			throughput: ThroughputMonitor(interval: 3600)
+			throughput: ThroughputMonitor(interval: 3600),
+			wifiController: PreviewWiFiController()
 		)
 		monitor.stopByteCounter()
 		return monitor

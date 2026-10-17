@@ -76,6 +76,23 @@ struct AppSettingsTests {
 		#expect(AppSettings(defaults: freshDefaults()).graphInterval == 0.5)
 	}
 
+	// MARK: - Wi-Fi hand-off
+
+	@Test func disableWiFiOnEthernetDefaultsOff() {
+		#expect(!AppSettings(defaults: freshDefaults()).disableWiFiOnEthernet)
+	}
+
+	@Test func readsStoredDisableWiFiOnEthernet() {
+		let d = freshDefaults()
+		d.set(true, forKey: AppStorageKeys.disableWiFiOnEthernet)
+		#expect(AppSettings(defaults: d).disableWiFiOnEthernet)
+	}
+
+	@Test func mockDisableWiFiOnEthernet() {
+		#expect(!MockAppSettings().disableWiFiOnEthernet)
+		#expect(MockAppSettings(disableWiFiOnEthernet: true).disableWiFiOnEthernet)
+	}
+
 	@Test func mockDefaults() {
 		let m = MockAppSettings(
 			enableNotifications: true,

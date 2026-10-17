@@ -26,6 +26,7 @@ final class NetworkMonitor {
 	private let settings: AppSettingsProviding
 	private let notifier: NotificationDispatching
 	private let throughput: ThroughputMonitor
+	private let wifiHandoff: EthernetWiFiHandoff
 
 	// MARK: - Published state (public API)
 
@@ -81,17 +82,23 @@ final class NetworkMonitor {
 		gatewayProvider: GatewayProviding? = nil,
 		settings: AppSettingsProviding? = nil,
 		notifier: NotificationDispatching? = nil,
-		throughput: ThroughputMonitor? = nil
+		throughput: ThroughputMonitor? = nil,
+		wifiController: WiFiControlling? = nil
 	) {
 		// Defaults resolve here: parameter defaults evaluate nonisolated.
 		self.pathMonitor = pathMonitor ?? SystemPathMonitor()
 		self.addressProvider = addressProvider ?? SystemInterfaceAddressProvider()
 		self.mediaProvider = mediaProvider ?? SystemMediaInfoProvider()
 		self.gatewayProvider = gatewayProvider ?? SystemGatewayProvider()
-		self.settings = settings ?? AppSettings()
+		let resolvedSettings = settings ?? AppSettings()
+		self.settings = resolvedSettings
 		self.notifier = notifier ?? NotificationDispatcher.shared
+		self.wifiHandoff = EthernetWiFiHandoff(
+			wifi: wifiController ?? SystemWiFiController(),
+			settings: resolvedSettings
+		)
 
-		let interval = self.settings.graphInterval
+		let interval = resolvedSettings.graphInterval
 		self.graphInterval = interval
 		let monitor = throughput ?? ThroughputMonitor(interval: interval)
 		self.throughput = monitor
@@ -186,6 +193,36 @@ final class NetworkMonitor {
 			await refreshMediaInfo()
 			await refreshGateway()
 		}
+
+		await wifiHandoff.linkDidChange(
+			isConnected: newStatus == .connected,
+			isEthernet: newConnectionType == .ethernet
+		)
+		syncWiFiHandoffMessage()
+	}
+
+	// MARK: - Wi-Fi hand-off
+
+	/// Set when the hand-off could not do what it tried to do.
+	var wifiHandoffMessage: String?
+
+	/// Puts Wi-Fi back when the hand-off is switched off; when switched on,
+	/// applies it to the current link right away, so enabling it while already
+	/// docked works without waiting for the next plug event.
+	func wifiHandoffSettingChanged() async {
+		if settings.disableWiFiOnEthernet {
+			await wifiHandoff.linkDidChange(
+				isConnected: isConnected == .connected,
+				isEthernet: connectionType == .ethernet
+			)
+		} else {
+			await wifiHandoff.restoreIfNeeded()
+		}
+		syncWiFiHandoffMessage()
+	}
+
+	private func syncWiFiHandoffMessage() {
+		wifiHandoffMessage = wifiHandoff.lastFailure
 	}
 
 	private func syncThroughput() {

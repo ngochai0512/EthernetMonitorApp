@@ -12,12 +12,14 @@ import ServiceManagement
 import UserNotifications
 
 struct GeneralPane: View {
+	@Environment(NetworkMonitor.self) private var monitor
 	@State private var launchAtLogin = false
 	@State private var loginError: String?
 	@AppStorage(AppStorageKeys.enableNotifications) private var enableNotifications = false
 	@AppStorage(AppStorageKeys.notifyConnection) private var notifyConnection = true
 	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = true
 	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = true
+	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = false
 	@State private var notificationError: String?
 	
 	var body: some View {
@@ -27,6 +29,28 @@ struct GeneralPane: View {
 					.toggleStyle(.switch)
 				if let loginError {
 					Text(loginError)
+						.font(.caption)
+						.foregroundStyle(.red)
+				}
+			}
+			
+			Section("Ethernet") {
+				Toggle(isOn: $disableWiFiOnEthernet) {
+					VStack(alignment: .leading, spacing: 2) {
+						Text("Turn off Wi-Fi when Ethernet is connected")
+						Text("Frees the Wi-Fi radio while wired. AirDrop, AirPlay, Handoff, and Wi-Fi VPNs stop working while it's off.")
+							.font(.caption)
+							.foregroundStyle(.secondary)
+					}
+				}
+				.toggleStyle(.switch)
+				.onChange(of: disableWiFiOnEthernet) { _, _ in
+					// Apply right away, so switching it on while already docked works
+					// without waiting for the next plug event.
+					NotificationCenter.default.post(name: .wifiHandoffSettingDidChange, object: nil)
+				}
+				if let message = monitor.wifiHandoffMessage {
+					Text(message)
 						.font(.caption)
 						.foregroundStyle(.red)
 				}
@@ -105,6 +129,9 @@ struct GeneralPane: View {
 	}
 }
 
+#if DEBUG
 #Preview {
 	GeneralPane()
+		.environment(PreviewMonitors.connected())
 }
+#endif

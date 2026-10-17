@@ -73,6 +73,9 @@ struct SettingsView: View {
 	}
 }
 
+#if DEBUG
 #Preview {
-    SettingsView()
+	SettingsView()
+		.environment(PreviewMonitors.connected())
 }
+#endif

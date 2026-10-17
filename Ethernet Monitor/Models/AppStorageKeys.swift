@@ -26,6 +26,9 @@ enum AppStorageKeys {
 	static let notifyHalfDuplex = "notifyHalfDuplex"
 	static let notifySpeedFallback = "notifySpeedFallback"
 
+	// Ethernet
+	static let disableWiFiOnEthernet = "disableWiFiOnEthernet"
+
 	// Updates
 	static let autoCheckForUpdates = "autoCheckForUpdates"
 	static let autoDownloadUpdates = "autoDownloadUpdates"
