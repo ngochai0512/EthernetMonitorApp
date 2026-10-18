@@ -24,6 +24,29 @@ struct MediaInfoProviderTests {
 		let parsed = provider.parse(out)
 		#expect(parsed.speed == "1000baseT")
 		#expect(parsed.duplex == "full-duplex")
+		#expect(parsed.hardwarePort == "USB 10/100/1000 LAN")
+	}
+
+	@Test func hardwarePortAbsentIsNil() {
+		let parsed = provider.parse("Active: 1000baseT <full-duplex>")
+		#expect(parsed.hardwarePort == nil)
+	}
+
+	@Test func hardwarePortLineWithoutAValueIsNil() {
+		let parsed = provider.parse("Current Hardware Port:\nActive: 1000baseT <full-duplex>")
+		#expect(parsed.hardwarePort == nil)
+		#expect(parsed.speed == "1000baseT")
+	}
+
+	@Test func hardwarePortSurvivesUnparsableActiveLine() {
+		// "autoselect" yields no speed, but the port is still known.
+		let out = """
+		Current Hardware Port: Thunderbolt Ethernet
+		Active: autoselect
+		"""
+		let parsed = provider.parse(out)
+		#expect(parsed.hardwarePort == "Thunderbolt Ethernet")
+		#expect(parsed.speed == nil)
 	}
 
 	@Test func parsesHalfDuplexWithMultipleFlags() {
@@ -109,12 +132,16 @@ struct MediaInfoProviderTests {
 
 	@Test @MainActor func fetchMapsOutputToEnums() async {
 		let runner = MockProcessRunner { _, _ in
-			"Active: 1000baseT <full-duplex, flow-control>"
+			"""
+			Current Hardware Port: USB 10/100/1000 LAN
+			Active: 1000baseT <full-duplex, flow-control>
+			"""
 		}
 		let p = SystemMediaInfoProvider(runner: runner)
 		let result = await p.fetch(interface: "en7")
 		#expect(result.speed == .thousandBaseT)
 		#expect(result.duplex == .full)
+		#expect(result.hardwarePort == "USB 10/100/1000 LAN")
 	}
 
 	@Test @MainActor func fetchDashInterfaceShortCircuits() async {
@@ -127,6 +154,7 @@ struct MediaInfoProviderTests {
 		let result = await p.fetch(interface: "-")
 		#expect(result.speed == .unknown)
 		#expect(result.duplex == .unknown)
+		#expect(result.hardwarePort == nil)
 		#expect(!called.value)
 	}
 

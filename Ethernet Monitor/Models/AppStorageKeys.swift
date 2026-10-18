@@ -28,6 +28,9 @@ enum AppStorageKeys {
 
 	// Ethernet
 	static let disableWiFiOnEthernet = "disableWiFiOnEthernet"
+	// True while the hand-off is the one holding the radio off, so a restart
+	// still knows a restore is owed. Never rename: it would leak a powered-off radio.
+	static let wifiHandoffDisabledWiFi = "wifiHandoffDisabledWiFi"
 
 	// Updates
 	static let autoCheckForUpdates = "autoCheckForUpdates"

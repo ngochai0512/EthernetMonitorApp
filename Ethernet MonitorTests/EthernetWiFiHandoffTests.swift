@@ -13,11 +13,14 @@ import Testing
 struct EthernetWiFiHandoffTests {
 	private func makeHandoff(
 		poweredOn: Bool? = true,
-		featureEnabled: Bool = true
+		featureEnabled: Bool = true,
+		ownership: MockHandoffOwnership? = nil
 	) -> (EthernetWiFiHandoff, MockWiFiController) {
 		let wifi = MockWiFiController(poweredOn: poweredOn)
 		let settings = MockAppSettings(disableWiFiOnEthernet: featureEnabled)
-		return (EthernetWiFiHandoff(wifi: wifi, settings: settings), wifi)
+		// Defaults resolve in-body: parameter defaults evaluate nonisolated.
+		let ownership = ownership ?? MockHandoffOwnership()
+		return (EthernetWiFiHandoff(wifi: wifi, settings: settings, ownership: ownership), wifi)
 	}
 
 	@Test func ethernetConnectTurnsWiFiOff() async {
@@ -117,5 +120,41 @@ struct EthernetWiFiHandoffTests {
 		await handoff.restoreIfNeeded()
 		#expect(wifi.poweredOn == true)
 		#expect(wifi.setPowerCalls == [false, true])
+	}
+
+	// MARK: - Ownership survives a relaunch
+
+	@Test func disablePersistsOwnership() async {
+		let ownership = MockHandoffOwnership()
+		let (handoff, _) = makeHandoff(ownership: ownership)
+		await handoff.linkDidChange(isConnected: true, isEthernet: true)
+		#expect(ownership.didDisableWiFi)
+	}
+
+	@Test func restoreClearsPersistedOwnership() async {
+		let ownership = MockHandoffOwnership(hasDisabledWiFi: true)
+		let (handoff, wifi) = makeHandoff(poweredOn: false, ownership: ownership)
+		await handoff.linkDidChange(isConnected: false, isEthernet: false)
+		#expect(wifi.poweredOn == true)
+		#expect(!ownership.didDisableWiFi)
+	}
+
+	@Test func restoresTheRadioAPreviousLaunchSwitchedOff() async {
+		// Relaunched while docked with the radio already off. This session never
+		// watched itself disable it, but the persisted flag still owes a restore.
+		let ownership = MockHandoffOwnership(hasDisabledWiFi: true)
+		let (handoff, wifi) = makeHandoff(poweredOn: false, ownership: ownership)
+		await handoff.linkDidChange(isConnected: true, isEthernet: true)
+		#expect(wifi.setPowerCalls.isEmpty) // Still wired: leave it off.
+		await handoff.linkDidChange(isConnected: false, isEthernet: false)
+		#expect(wifi.poweredOn == true)
+	}
+
+	@Test func restoreIfNeededHonoursPersistedOwnership() async {
+		// The setting switched off right after such a relaunch.
+		let ownership = MockHandoffOwnership(hasDisabledWiFi: true)
+		let (handoff, wifi) = makeHandoff(poweredOn: false, ownership: ownership)
+		await handoff.restoreIfNeeded()
+		#expect(wifi.poweredOn == true)
 	}
 }

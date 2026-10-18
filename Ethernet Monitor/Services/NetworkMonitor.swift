@@ -23,6 +23,7 @@ final class NetworkMonitor {
 	private let addressProvider: InterfaceAddressProviding
 	private let mediaProvider: MediaInfoProviding
 	private let gatewayProvider: GatewayProviding
+	private let transportProvider: EthernetTransportProviding
 	private let settings: AppSettingsProviding
 	private let notifier: NotificationDispatching
 	private let throughput: ThroughputMonitor
@@ -38,6 +39,10 @@ final class NetworkMonitor {
 	var gateway: String = "-"
 	var negotiatedSpeed: NegotiatingSpeed = .unknown
 	var duplexMode: DuplexMode = .unknown
+	/// The port the NIC is presented on, from networksetup (e.g. "USB 10/100/1000 LAN").
+	var hardwarePort: String = "-"
+	/// How the link is attached; `.unknown` until the registry has been read.
+	var ethernetTransport: EthernetTransport = .unknown
 
 	// Derived: half-duplex is the only degraded-link signal we track.
 	var isLinkDegraded: Bool {
@@ -62,6 +67,8 @@ final class NetworkMonitor {
 	@ObservationIgnored private var previousSpeed: NegotiatingSpeed = .unknown
 	@ObservationIgnored private var lastMediaRefresh: Date = .distantPast
 	@ObservationIgnored private var lastGatewayRefresh: Date = .distantPast
+	/// Transport is cached per interface: it can't change without one.
+	@ObservationIgnored private var lastTransportInterface: String?
 
 	private var shouldNotifyConnection: Bool {
 		settings.shouldNotifyConnection
@@ -80,22 +87,26 @@ final class NetworkMonitor {
 		addressProvider: InterfaceAddressProviding? = nil,
 		mediaProvider: MediaInfoProviding? = nil,
 		gatewayProvider: GatewayProviding? = nil,
+		transportProvider: EthernetTransportProviding? = nil,
 		settings: AppSettingsProviding? = nil,
 		notifier: NotificationDispatching? = nil,
 		throughput: ThroughputMonitor? = nil,
-		wifiController: WiFiControlling? = nil
+		wifiController: WiFiControlling? = nil,
+		handoffOwnership: HandoffOwnershipStoring? = nil
 	) {
 		// Defaults resolve here: parameter defaults evaluate nonisolated.
 		self.pathMonitor = pathMonitor ?? SystemPathMonitor()
 		self.addressProvider = addressProvider ?? SystemInterfaceAddressProvider()
 		self.mediaProvider = mediaProvider ?? SystemMediaInfoProvider()
 		self.gatewayProvider = gatewayProvider ?? SystemGatewayProvider()
+		self.transportProvider = transportProvider ?? SystemEthernetTransportProvider()
 		let resolvedSettings = settings ?? AppSettings()
 		self.settings = resolvedSettings
 		self.notifier = notifier ?? NotificationDispatcher.shared
 		self.wifiHandoff = EthernetWiFiHandoff(
 			wifi: wifiController ?? SystemWiFiController(),
-			settings: resolvedSettings
+			settings: resolvedSettings,
+			ownership: handoffOwnership ?? UserDefaultsHandoffOwnership()
 		)
 
 		let interval = resolvedSettings.graphInterval
@@ -192,6 +203,7 @@ final class NetworkMonitor {
 			await refreshAddresses()
 			await refreshMediaInfo()
 			await refreshGateway()
+			await refreshEthernetTransport()
 		}
 
 		await wifiHandoff.linkDidChange(
@@ -256,11 +268,13 @@ final class NetworkMonitor {
 		guard interfaceName != "-" else {
 			duplexMode = .unknown
 			negotiatedSpeed = .unknown
+			hardwarePort = "-"
 			return
 		}
 		let result = await mediaProvider.fetch(interface: interfaceName)
 		duplexMode = result.duplex
 		negotiatedSpeed = result.speed
+		hardwarePort = result.hardwarePort ?? "-"
 
 		if shouldNotifyHalfDuplex, duplexMode == .half, previousDuplex != .half {
 			notifier.notify(
@@ -290,6 +304,24 @@ final class NetworkMonitor {
 		if gateway.isEmpty {
 			gateway = "-"
 		}
+	}
+
+	/// Reads how the link is attached (built-in, USB adapter, dock). Cached per
+	/// interface, since the attachment only changes with the interface.
+	func refreshEthernetTransport() async {
+		guard interfaceName != "-" else {
+			ethernetTransport = .unknown
+			lastTransportInterface = nil
+			return
+		}
+		guard interfaceName != lastTransportInterface else { return }
+
+		let name = interfaceName
+		let result = await transportProvider.transport(forInterface: name)
+		// Drop the result if the interface changed while the walk ran.
+		guard name == interfaceName else { return }
+		lastTransportInterface = name
+		ethernetTransport = result
 	}
 
 	// MARK: - Sampling policy

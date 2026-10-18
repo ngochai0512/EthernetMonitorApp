@@ -7,6 +7,7 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Menu bar:** three modes — icon-only, live rates (`↓12M ↑3M`, bits or bytes), or link speed; full/compact formats; half-duplex badge in icon mode
 - **Menu layouts:** Bento grid or List view
 - **Live stats:** status, connection type, interface, IPv4/IPv6, gateway, download/upload rates
+- **Adapter:** the hardware port behind the interface, and whether the link is built-in, a USB adapter, or a dock
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
@@ -42,7 +43,7 @@ Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (t
 Ethernet Monitor/Ethernet Monitor/
 ├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
 ├── Models/
-│   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, NetworkInfo
+│   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, MediaInfo, EthernetTransport
 │   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
@@ -53,11 +54,13 @@ Ethernet Monitor/Ethernet Monitor/
 │   ├── PathMonitorService.swift
 │   ├── ThroughputMonitor.swift
 │   ├── MediaInfoProvider.swift # networksetup -getmedia parsing
+│   ├── EthernetTransportProvider.swift # IORegistry walk: built-in / USB adapter / dock
 │   ├── GatewayProvider.swift   # route -n get default parsing
 │   ├── InterfaceAddressProvider.swift
 │   ├── ProcessRunner.swift
 │   ├── WiFiController.swift    # CoreWLAN Wi-Fi power control
 │   ├── EthernetWiFiHandoff.swift
+│   ├── HandoffOwnershipStore.swift # Persisted "we turned Wi-Fi off" flag
 │   ├── AppSettings.swift
 │   └── NotificationDispatcher.swift
 └── Views/
@@ -77,12 +80,13 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Counter reads and address lookups run off the main thread.
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
+- The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
-- The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; it also applies the moment the setting is switched on, and restores Wi-Fi when it is switched off.
+- The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, and restores Wi-Fi when it is switched off.
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 107 `@Test` declarations): media/gateway parsing, speed/duplex mapping, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 107 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
 
 ## Notes

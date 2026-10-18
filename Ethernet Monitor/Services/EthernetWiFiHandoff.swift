@@ -15,18 +15,22 @@ import Foundation
 final class EthernetWiFiHandoff {
 	private let wifi: WiFiControlling
 	private let settings: AppSettingsProviding
+	private let ownership: HandoffOwnershipStoring
 
 	/// True while we are the ones who turned the radio off.
-	private var didDisableWiFi = false
+	private var didDisableWiFi: Bool
 	/// Latest reading, so a change arriving mid-apply is not lost.
 	private var pending: (isConnected: Bool, isEthernet: Bool)?
 	private var isApplying = false
 	/// User-facing message for a change we could not make.
 	private(set) var lastFailure: String?
 
-	init(wifi: WiFiControlling, settings: AppSettingsProviding) {
+	init(wifi: WiFiControlling, settings: AppSettingsProviding, ownership: HandoffOwnershipStoring) {
 		self.wifi = wifi
 		self.settings = settings
+		self.ownership = ownership
+		// A previous launch may still owe the radio a restore.
+		self.didDisableWiFi = ownership.hasDisabledWiFi()
 	}
 
 	/// Reports the current link; call on every path reading.
@@ -72,7 +76,7 @@ final class EthernetWiFiHandoff {
 		}
 		switch await wifi.setPowered(false) {
 		case .changed:
-			didDisableWiFi = true
+			remember(true)
 			lastFailure = nil
 		case .noWiFiHardware:
 			lastFailure = nil
@@ -85,15 +89,16 @@ final class EthernetWiFiHandoff {
 		switch await wifi.setPowered(true) {
 		case .changed, .noWiFiHardware:
 			// Only forget the change once the radio is actually back.
-			didDisableWiFi = false
+			remember(false)
 			lastFailure = nil
 		case .failed:
 			lastFailure = "Couldn't turn Wi-Fi back on. Switch it on from the menu bar."
 		}
 	}
-}
 
-extension Notification.Name {
-	/// The General pane flipped the hand-off toggle; the app restores Wi-Fi.
-	static let wifiHandoffSettingDidChange = Notification.Name("WiFiHandoffSettingDidChange")
+	/// Records ownership, in memory and on disk, so a restart can still restore.
+	private func remember(_ didDisable: Bool) {
+		didDisableWiFi = didDisable
+		ownership.setHasDisabledWiFi(didDisable)
+	}
 }

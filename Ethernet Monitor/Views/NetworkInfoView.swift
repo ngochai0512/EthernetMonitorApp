@@ -48,6 +48,14 @@ struct NetworkInfoView: View {
 				}
 				
 				GridRow {
+					Text("Adapter")
+					AdapterValue(
+						transport: networkMonitor.ethernetTransport,
+						hardwarePort: networkMonitor.hardwarePort
+					)
+				}
+				
+				GridRow {
 					Text("IPv4 Address")
 					AddressValue(value: networkMonitor.ipv4Address)
 				}

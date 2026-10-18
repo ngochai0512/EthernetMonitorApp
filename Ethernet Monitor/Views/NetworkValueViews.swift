@@ -57,6 +57,17 @@ struct LinkSpeedValue: View {
 	}
 }
 
+/// Adapter row: the device's own name when the registry gave us one, otherwise
+/// the hardware port networksetup reported (no tint — rendered neutrally).
+struct AdapterValue: View {
+	let transport: EthernetTransport
+	let hardwarePort: String
+
+	var body: some View {
+		Text(transport.adapterLabel(fallbackPort: hardwarePort))
+	}
+}
+
 /// Live throughput ("12.4 Mbps"), tabular digits; font set by caller.
 struct RateValue: View {
 	let rate: Double // bytes/sec

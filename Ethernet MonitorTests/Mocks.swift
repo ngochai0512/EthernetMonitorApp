@@ -160,6 +160,59 @@ final class MockWiFiController: WiFiControlling, @unchecked Sendable {
 	}
 }
 
+/// Transport stub: every interface resolves to `result`, recording what was asked.
+final class MockEthernetTransportProvider: EthernetTransportProviding, @unchecked Sendable {
+	private let lock = NSLock()
+	private let result: EthernetTransport
+	private var requested: [String] = []
+
+	init(result: EthernetTransport = .unknown) {
+		self.result = result
+	}
+
+	var requestedInterfaces: [String] {
+		lock.withLock {
+			requested
+		}
+	}
+
+	func transport(forInterface interface: String) async -> EthernetTransport {
+		lock.withLock {
+			requested.append(interface)
+		}
+		return result
+	}
+}
+
+/// Ownership stub: in-memory stand-in for the persisted flag.
+final class MockHandoffOwnership: HandoffOwnershipStoring, @unchecked Sendable {
+	private let lock = NSLock()
+	private var owned: Bool
+
+	init(hasDisabledWiFi: Bool = false) {
+		self.owned = hasDisabledWiFi
+	}
+
+	/// True while the hand-off is holding the radio off.
+	var didDisableWiFi: Bool {
+		lock.withLock {
+			owned
+		}
+	}
+
+	func hasDisabledWiFi() -> Bool {
+		lock.withLock {
+			owned
+		}
+	}
+
+	func setHasDisabledWiFi(_ value: Bool) {
+		lock.withLock {
+			owned = value
+		}
+	}
+}
+
 final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Sendable {
 	var received: UInt64
 	var sent: UInt64

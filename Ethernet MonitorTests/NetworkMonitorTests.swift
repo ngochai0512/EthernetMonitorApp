@@ -17,13 +17,15 @@ struct NetworkMonitorTests {
 		address: InterfaceAddressProviding? = nil,
 		media: MediaInfoProviding? = nil,
 		gateway: GatewayProviding? = nil,
+		transport: EthernetTransportProviding? = nil,
 		settings: AppSettingsProviding? = nil,
 		notifier: MockNotifier? = nil,
-		wifi: WiFiControlling? = nil
+		wifi: WiFiControlling? = nil,
+		ownership: HandoffOwnershipStoring? = nil
 	) -> (NetworkMonitor, MockNotifier, MockPathMonitor) {
 		// Defaults resolve in-body: parameter defaults evaluate nonisolated.
 		let address = address ?? MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
-		let media = media ?? MockMediaInfoProvider(result: (.thousandBaseT, .full))
+		let media = media ?? MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full)
 		let gateway = gateway ?? MockGatewayProvider(gateway: "192.168.1.1")
 		let settings = settings ?? MockAppSettings()
 		let notifier = notifier ?? MockNotifier()
@@ -34,10 +36,12 @@ struct NetworkMonitorTests {
 			addressProvider: address,
 			mediaProvider: media,
 			gatewayProvider: gateway,
+			transportProvider: transport ?? MockEthernetTransportProvider(),
 			settings: settings,
 			notifier: notifier,
 			throughput: throughput,
-			wifiController: wifi ?? MockWiFiController()
+			wifiController: wifi ?? MockWiFiController(),
+			handoffOwnership: ownership ?? MockHandoffOwnership()
 		)
 		monitor.stopByteCounter() // Frozen timer keeps tests deterministic.
 		return (monitor, notifier, path)
@@ -90,7 +94,7 @@ struct NetworkMonitorTests {
 
 	@Test @MainActor func refreshMediaMapsProvider() async {
 		let (m, _, _) = makeMonitor(
-			media: MockMediaInfoProvider(result: (.twoPointFiveGBaseT, .full))
+			media: MockMediaInfoProvider(speed: .twoPointFiveGBaseT, duplex: .full)
 		)
 		m.interfaceName = "en7"
 		await m.refreshMediaInfo()
@@ -101,7 +105,7 @@ struct NetworkMonitorTests {
 
 	@Test @MainActor func refreshMediaIsThrottledWithin5s() async {
 		let (m, _, _) = makeMonitor(
-			media: MockMediaInfoProvider(result: (.thousandBaseT, .full))
+			media: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full)
 		)
 		m.interfaceName = "en7"
 		await m.refreshMediaInfo()
@@ -116,7 +120,7 @@ struct NetworkMonitorTests {
 	@Test @MainActor func halfDuplexNotifiesOnce() async {
 		let notifier = MockNotifier()
 		let (m, _, _) = makeMonitor(
-			media: MockMediaInfoProvider(result: (.hundredBaseTX, .half)),
+			media: MockMediaInfoProvider(speed: .hundredBaseTX, duplex: .half),
 			settings: MockAppSettings(
 				enableNotifications: true,
 				notifyConnection: false,
@@ -134,13 +138,81 @@ struct NetworkMonitorTests {
 	@Test @MainActor func halfDuplexSilentWhenDisabled() async {
 		let notifier = MockNotifier()
 		let (m, _, _) = makeMonitor(
-			media: MockMediaInfoProvider(result: (.hundredBaseTX, .half)),
+			media: MockMediaInfoProvider(speed: .hundredBaseTX, duplex: .half),
 			settings: MockAppSettings(),  // all notifications off
 			notifier: notifier
 		)
 		m.interfaceName = "en7"
 		await m.refreshMediaInfo()
 		#expect(notifier.count == 0)
+		m.stopByteCounter()
+	}
+
+	// MARK: - Adapter (hardware port + transport)
+
+	@Test @MainActor func refreshMediaPublishesHardwarePort() async {
+		let (m, _, _) = makeMonitor(
+			media: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN")
+		)
+		m.interfaceName = "en7"
+		await m.refreshMediaInfo()
+		#expect(m.hardwarePort == "USB 10/100/1000 LAN")
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func refreshMediaWithoutAHardwarePortShowsADash() async {
+		let (m, _, _) = makeMonitor(media: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full))
+		m.interfaceName = "en7"
+		await m.refreshMediaInfo()
+		#expect(m.hardwarePort == "-")
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func refreshMediaDashInterfaceClearsHardwarePort() async {
+		let (m, _, _) = makeMonitor(
+			media: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN")
+		)
+		m.interfaceName = "en7"
+		await m.refreshMediaInfo()
+		m.interfaceName = "-"
+		await m.refreshMediaInfo()
+		#expect(m.hardwarePort == "-")
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func refreshTransportPublishesResult() async {
+		let transport = MockEthernetTransportProvider(
+			result: EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B")
+		)
+		let (m, _, _) = makeMonitor(transport: transport)
+		m.interfaceName = "en7"
+		await m.refreshEthernetTransport()
+		#expect(m.ethernetTransport.kind == .usbAdapter)
+		#expect(m.ethernetTransport.product == "AX88179B")
+		#expect(transport.requestedInterfaces == ["en7"])
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func transportIsReadOncePerInterface() async {
+		let transport = MockEthernetTransportProvider(result: EthernetTransport(kind: .builtIn, vendor: nil, product: nil))
+		let (m, _, _) = makeMonitor(transport: transport)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		// Same interface, new status: the attachment can't have changed.
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
+		#expect(transport.requestedInterfaces == ["en7"])
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func transportResetsWhenTheInterfaceGoesAway() async {
+		let transport = MockEthernetTransportProvider(result: EthernetTransport(kind: .dock, vendor: nil, product: "TS4"))
+		let (m, _, _) = makeMonitor(transport: transport)
+		m.interfaceName = "en7"
+		await m.refreshEthernetTransport()
+		#expect(m.ethernetTransport.kind == .dock)
+		m.interfaceName = "-"
+		await m.refreshEthernetTransport()
+		#expect(m.ethernetTransport == .unknown)
+		#expect(transport.requestedInterfaces == ["en7"])
 		m.stopByteCounter()
 	}
 
@@ -188,7 +260,7 @@ struct NetworkMonitorTests {
 
 	@Test @MainActor func relinkBypassesMediaAndGatewayThrottles() async {
 		let (m, _, _) = makeMonitor(
-			media: MockMediaInfoProvider(result: (.twoPointFiveGBaseT, .full)),
+			media: MockMediaInfoProvider(speed: .twoPointFiveGBaseT, duplex: .full),
 			gateway: MockGatewayProvider(gateway: "10.0.0.1")
 		)
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
@@ -314,6 +386,21 @@ struct NetworkMonitorTests {
 		)
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
 		#expect(m.wifiHandoffMessage != nil)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func restoreWorksAfterRelaunchWhileWired() async {
+		// The app relaunched with the radio already off, so it never watched
+		// itself disable it; the persisted flag still has to bring it back.
+		let wifi = MockWiFiController(poweredOn: false)
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi,
+			ownership: MockHandoffOwnership(hasDisabledWiFi: true)
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "en7")
+		#expect(wifi.poweredOn == true)
 		m.stopByteCounter()
 	}
 

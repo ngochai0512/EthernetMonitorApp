@@ -46,8 +46,12 @@ struct GeneralPane: View {
 				.toggleStyle(.switch)
 				.onChange(of: disableWiFiOnEthernet) { _, _ in
 					// Apply right away, so switching it on while already docked works
-					// without waiting for the next plug event.
-					NotificationCenter.default.post(name: .wifiHandoffSettingDidChange, object: nil)
+					// without waiting for the next plug event. Call the monitor
+					// directly rather than relaying through a notification: that
+					// made the effect depend on another window's view being mounted.
+					Task {
+						await monitor.wifiHandoffSettingChanged()
+					}
 				}
 				if let message = monitor.wifiHandoffMessage {
 					Text(message)

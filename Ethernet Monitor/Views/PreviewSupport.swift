@@ -26,6 +26,18 @@ final class PreviewWiFiController: WiFiControlling, @unchecked Sendable {
 	func setPowered(_ on: Bool) async -> WiFiPowerResult { .noWiFiHardware }
 }
 
+/// Frozen transport lookup; a preview never walks the IORegistry.
+struct PreviewEthernetTransportProvider: EthernetTransportProviding {
+	func transport(forInterface interface: String) async -> EthernetTransport { .unknown }
+}
+
+/// Frozen ownership memory; a preview never touches UserDefaults.
+struct PreviewHandoffOwnership: HandoffOwnershipStoring {
+	func hasDisabledWiFi() -> Bool { false }
+
+	func setHasDisabledWiFi(_ value: Bool) {}
+}
+
 /// Frozen, fully-seeded monitors for SwiftUI previews.
 @MainActor
 enum PreviewMonitors {
@@ -33,12 +45,14 @@ enum PreviewMonitors {
 		let monitor = NetworkMonitor(
 			pathMonitor: PreviewPathMonitor(),
 			addressProvider: MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1"),
-			mediaProvider: MockMediaInfoProvider(result: (.thousandBaseT, .full)),
+			mediaProvider: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN"),
 			gatewayProvider: MockGatewayProvider(gateway: "192.168.1.1"),
+			transportProvider: PreviewEthernetTransportProvider(),
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
-			wifiController: PreviewWiFiController()
+			wifiController: PreviewWiFiController(),
+			handoffOwnership: PreviewHandoffOwnership()
 		)
 		monitor.stopByteCounter() // Init auto-starts the timer; freeze it.
 		monitor.isConnected = .connected
@@ -49,6 +63,8 @@ enum PreviewMonitors {
 		monitor.gateway = "192.168.1.1"
 		monitor.negotiatedSpeed = .thousandBaseT
 		monitor.duplexMode = .full
+		monitor.hardwarePort = "USB 10/100/1000 LAN"
+		monitor.ethernetTransport = EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B")
 		monitor.downloadRate = 1_250_000
 		monitor.uploadRate = 320_000
 		monitor.rateHistory = history()
@@ -58,10 +74,12 @@ enum PreviewMonitors {
 	static func disconnected() -> NetworkMonitor {
 		let monitor = NetworkMonitor(
 			pathMonitor: PreviewPathMonitor(),
+			transportProvider: PreviewEthernetTransportProvider(),
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
-			wifiController: PreviewWiFiController()
+			wifiController: PreviewWiFiController(),
+			handoffOwnership: PreviewHandoffOwnership()
 		)
 		monitor.stopByteCounter()
 		return monitor
