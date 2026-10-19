@@ -11,7 +11,8 @@ import SwiftUI
 
 struct BentoCard<Content: View>: View {
 	let title: String
-	let systemImage: String
+	/// Nil hides the glyph so the title stands alone.
+	var systemImage: String? = nil
 	var tint: Color = .accentColor
 	var allowsWrap: Bool = false
 	
@@ -19,16 +20,7 @@ struct BentoCard<Content: View>: View {
 	
     var body: some View {
 		VStack(alignment: .leading, spacing: 4) {
-			// The caption is a name, not a state: keep its text in the
-			// secondary label color and let the glyph carry the tint, so the
-			// label stays legible in both appearances.
-			Label {
-				Text(title)
-					.foregroundStyle(.secondary)
-			} icon: {
-				Image(systemName: systemImage)
-					.foregroundStyle(tint)
-			}
+			header
 				.font(.subheadline.weight(.medium))
 			content
 				.font(.body.weight(.semibold))
@@ -43,6 +35,25 @@ struct BentoCard<Content: View>: View {
 		.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quinary))
 		// One stop for VoiceOver, reading "Status, Connected" rather than two.
 		.accessibilityElement(children: .combine)
+	}
+
+	/// The caption is a name, not a state: keep its text in the secondary
+	/// label color and let the glyph carry the tint, so the label stays
+	/// legible in both appearances.
+	@ViewBuilder
+	private var header: some View {
+		if let systemImage {
+			Label {
+				Text(title)
+					.foregroundStyle(.secondary)
+			} icon: {
+				Image(systemName: systemImage)
+					.foregroundStyle(tint)
+			}
+		} else {
+			Text(title)
+				.foregroundStyle(.secondary)
+		}
 	}
 }
 

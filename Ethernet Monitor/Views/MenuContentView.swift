@@ -30,22 +30,17 @@ struct MenuContentView: View {
 		// pushes its own card, never its neighbours' labels.
 		Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 8) {
 			GridRow {
-				BentoCard(title: "Status",
-						  systemImage: networkMonitor.isConnected.statusSymbol,
-						  tint: networkMonitor.isConnected.statusColor) {
+				BentoCard(title: "Status") {
 					StatusValue(status: networkMonitor.isConnected)
 				}
-				BentoCard(title: "Type", systemImage: networkMonitor.connectionType.typeIcon,
-						  tint: networkMonitor.connectionType.tintColor) {
+				BentoCard(title: "Type") {
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 			}
 			
 			if showRateGraph {
 				GridRow {
-					BentoCard(title: "Live Rate",
-							  systemImage: "chart.line.uptrend.xyaxis",
-							  tint: .blue) {
+					BentoCard(title: "Live Rate") {
 						RateGraphView()
 					}
 					.gridCellColumns(2)
@@ -63,13 +58,13 @@ struct MenuContentView: View {
 			}
 			
 			GridRow {
-				BentoCard(title: "Interface", systemImage: networkMonitor.connectionType.typeIcon, tint: networkMonitor.connectionType.tintColor) {
+				BentoCard(title: "Interface") {
 					Text("\(networkMonitor.interfaceName)")
 				}
 				.gridCellColumns(2)
 			}
 			GridRow {
-				BentoCard(title: "Adapter", systemImage: "cable.connector", tint: .teal, allowsWrap: true) {
+				BentoCard(title: "Adapter", allowsWrap: true) {
 					AdapterValue(
 						transport: networkMonitor.ethernetTransport,
 						hardwarePort: networkMonitor.hardwarePort
@@ -78,24 +73,24 @@ struct MenuContentView: View {
 				.gridCellColumns(2)
 			}
 			GridRow {
-				BentoCard(title: "IPv4", systemImage: "number", tint: .blue, allowsWrap: true) {
+				BentoCard(title: "IPv4", allowsWrap: true) {
 					Text(networkMonitor.ipv4Address)
 				}
-				BentoCard(title: "Gateway", systemImage: "arrow.triangle.branch", tint: .blue, allowsWrap: true) {
+				BentoCard(title: "Gateway", allowsWrap: true) {
 					Text(networkMonitor.gateway)
 				}
 			}
 			GridRow {
-				BentoCard(title: "IPv6", systemImage: "at", tint: .blue, allowsWrap: true) {
+				BentoCard(title: "IPv6", allowsWrap: true) {
 					Text(networkMonitor.ipv6Address) // Scope suffix already stripped.
 				}
 				.gridCellColumns(2) // Longest value gets the full row.
 			}
 			GridRow {
-				BentoCard(title: "Duplex Mode", systemImage: "arrow.left.arrow.right", tint: .purple) {
+				BentoCard(title: "Duplex Mode") {
 					DuplexValue(mode: networkMonitor.duplexMode)
 				}
-				BentoCard(title: "Link Speed", systemImage: "gauge", tint: .purple) {
+				BentoCard(title: "Link Speed") {
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}
