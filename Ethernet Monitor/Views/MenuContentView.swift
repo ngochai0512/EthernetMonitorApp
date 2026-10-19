@@ -26,7 +26,9 @@ struct MenuContentView: View {
     }
 	
 	private var bento: some View {
-		Grid {
+		// Explicit 8-point gutters and top-leading cells: a value that wraps
+		// pushes its own card, never its neighbours' labels.
+		Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 8) {
 			GridRow {
 				BentoCard(title: "Status",
 						  systemImage: networkMonitor.isConnected.statusSymbol,

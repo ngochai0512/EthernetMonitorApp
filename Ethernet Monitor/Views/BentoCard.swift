@@ -18,20 +18,31 @@ struct BentoCard<Content: View>: View {
 	@ViewBuilder let content: Content
 	
     var body: some View {
-		VStack(alignment: .leading, spacing: 5) {
-			Label(title, systemImage: systemImage)
-				.font(.caption2.weight(.medium))
-				.foregroundStyle(tint)
+		VStack(alignment: .leading, spacing: 4) {
+			// The caption is a name, not a state: keep its text in the
+			// secondary label color and let the glyph carry the tint, so the
+			// label stays legible in both appearances.
+			Label {
+				Text(title)
+					.foregroundStyle(.secondary)
+			} icon: {
+				Image(systemName: systemImage)
+					.foregroundStyle(tint)
+			}
+				.font(.subheadline.weight(.medium))
 			content
-				.font(.callout.bold())
-				.lineLimit(allowsWrap ? nil : 1)
+				.font(.body.weight(.semibold))
+				// Two lines instead of shrinking: miniature type is not
+				// readable, wrapping is.
+				.lineLimit(allowsWrap ? 2 : 1)
 				.truncationMode(.middle)
-				.minimumScaleFactor(0.6)
 				.textSelection(.enabled)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding(10)
-		.background(RoundedRectangle(cornerRadius: 16).fill(.quinary))
+		.padding(12)
+		.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quinary))
+		// One stop for VoiceOver, reading "Status, Connected" rather than two.
+		.accessibilityElement(children: .combine)
 	}
 }
 

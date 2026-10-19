@@ -30,75 +30,86 @@ struct NetworkInfoView: View {
 	
 	private var connectionDetails: some View {
 		VStack {
-			Grid(alignment: .leading, horizontalSpacing: 42) {
+			// Baseline-aligned columns, so a value that wraps still starts on
+			// the label's line, and an 8-point rhythm between rows.
+			Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
 				GridRow {
-					Text("Status")
+					fieldLabel("Status")
 					StatusValue(status: networkMonitor.isConnected)
 						.bold()
 				}
-				
+
 				GridRow {
-					Text("Type")
+					fieldLabel("Type")
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
-				
+
 				GridRow {
-					Text("Interface")
+					fieldLabel("Interface")
 					Text(networkMonitor.interfaceName)
 				}
-				
+
 				GridRow {
-					Text("Adapter")
+					fieldLabel("Adapter")
 					AdapterValue(
 						transport: networkMonitor.ethernetTransport,
 						hardwarePort: networkMonitor.hardwarePort
 					)
 				}
-				
+
 				GridRow {
-					Text("IPv4 Address")
+					fieldLabel("IPv4 Address")
 					AddressValue(value: networkMonitor.ipv4Address)
 				}
-				
+
 				GridRow {
-					Text("IPv6 Address")
+					fieldLabel("IPv6 Address")
 					AddressValue(value: networkMonitor.ipv6Address)
 				}
-				
+
 				GridRow {
-					Text("Gateway")
+					fieldLabel("Gateway")
 					AddressValue(value: networkMonitor.gateway)
 				}
-			GridRow {
-				Text("Duplex Mode")
-				DuplexValue(mode: networkMonitor.duplexMode)
-			}
-				
-			GridRow {
-				Text("Negotiating Speed")
-				LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
-			}
 
-			// The graph below shows both rates; when it is off, show text.
-			if !showRateGraph {
 				GridRow {
-					Text("Download")
-					RateValue(rate: networkMonitor.downloadRate)
+					fieldLabel("Duplex Mode")
+					DuplexValue(mode: networkMonitor.duplexMode)
 				}
 
 				GridRow {
-					Text("Upload")
-					RateValue(rate: networkMonitor.uploadRate)
+					fieldLabel("Negotiating Speed")
+					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
+				}
+
+				// The graph below shows both rates; when it is off, show text.
+				if !showRateGraph {
+					GridRow {
+						fieldLabel("Download")
+						RateValue(rate: networkMonitor.downloadRate)
+					}
+
+					GridRow {
+						fieldLabel("Upload")
+						RateValue(rate: networkMonitor.uploadRate)
+					}
 				}
 			}
-		}
-			
+
 			if showRateGraph {
 				Divider()
 				RateGraphView()
 					.frame(maxWidth: .infinity, alignment: .leading)
 			}
 		}
+	}
+
+	/// Row label: secondary, so the value beside it reads as the content.
+	/// Rigid so the menu always reserves the label's full width.
+	private func fieldLabel(_ title: String) -> some View {
+		Text(title)
+			.foregroundStyle(.secondary)
+			.fixedSize(horizontal: true, vertical: false)
 	}
 }
 

@@ -36,6 +36,9 @@ struct AddressValue: View {
 	var body: some View {
 		Text(value)
 			.textSelection(.enabled)
+			// An address is one token: it has no break opportunity, so the
+			// menu widens to fit it rather than ending it in an ellipsis.
+			.fixedSize(horizontal: true, vertical: false)
 	}
 }
 
@@ -65,6 +68,9 @@ struct AdapterValue: View {
 
 	var body: some View {
 		Text(transport.adapterLabel(fallbackPort: hardwarePort))
+			// Port and vendor names run long; wrap them rather than cutting
+			// the path speed off the end.
+			.fixedSize(horizontal: false, vertical: true)
 	}
 }
 

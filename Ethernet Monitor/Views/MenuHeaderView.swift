@@ -42,7 +42,8 @@ struct MenuHeaderView: View {
 				.help("Quit")
 				.accessibilityLabel("Quit Ethernet Monitor")
 		}
-		.padding(.horizontal, 16)
+		// The horizontal inset comes from the menu's own margin, so the title
+		// lines up with the cards below it instead of sitting twice as far in.
 		.padding(.vertical, 10)
     }
 }

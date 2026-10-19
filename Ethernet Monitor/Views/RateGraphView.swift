@@ -32,9 +32,16 @@ struct RateGraphView: View {
 						   symbol: String, yMax: Double) -> some View {
 		VStack(alignment: .leading, spacing: 4) {
 			HStack(spacing: 4) {
-				Label(title, systemImage: symbol)
+				// The glyph and the plotted line share the series tint; the
+				// name stays in the label color, which reads at this size.
+				Label {
+					Text(title)
+						.foregroundStyle(.secondary)
+				} icon: {
+					Image(systemName: symbol)
+						.foregroundStyle(tint)
+				}
 					.font(.caption2.weight(.medium))
-					.foregroundStyle(tint)
 				Spacer()
 				RateValue(rate: current)
 					.font(.caption.bold())
