@@ -53,6 +53,38 @@ struct FormattersTests {
 		#expect(NegotiatingSpeed.thousandBaseT.bitsPerSecond < NegotiatingSpeed.twoPointFiveGBaseT.bitsPerSecond)
 	}
 
+	// MARK: - USBSpeed
+
+	@Test func usbSpeedDisplay() {
+		#expect(USBSpeed.low.displayName == "USB 1.1 (1.5 Mbps)")
+		#expect(USBSpeed.full.displayName == "USB 1.1 (12 Mbps)")
+		#expect(USBSpeed.high.displayName == "USB 2.0 (480 Mbps)")
+		#expect(USBSpeed.superSpeed.displayName == "USB 3.0 (5 Gbps)")
+		#expect(USBSpeed.superSpeedPlus.displayName == "USB 3.1 (10 Gbps)")
+		#expect(USBSpeed.superSpeedPlusBy2.displayName == "USB 3.2 (20 Gbps)")
+	}
+
+	@Test func usbSpeedBits() {
+		#expect(USBSpeed.low.bitsPerSecond == 1_500_000)
+		#expect(USBSpeed.full.bitsPerSecond == 12_000_000)
+		#expect(USBSpeed.high.bitsPerSecond == 480_000_000)
+		#expect(USBSpeed.superSpeed.bitsPerSecond == 5_000_000_000)
+		#expect(USBSpeed.superSpeedPlus.bitsPerSecond == 10_000_000_000)
+		#expect(USBSpeed.superSpeedPlusBy2.bitsPerSecond == 20_000_000_000)
+	}
+
+	@Test func usbSpeedBitRatesAscendWithTheCases() {
+		// The classifier picks the slowest link by bit rate, so the two orders
+		// have to agree.
+		let rates = [USBSpeed.low, .full, .high, .superSpeed, .superSpeedPlus, .superSpeedPlusBy2]
+			.map(\.bitsPerSecond)
+		#expect(rates == rates.sorted())
+	}
+
+	@Test func unknownUSBSpeedCodeHasNoCase() {
+		#expect(USBSpeed(rawValue: 9) == nil)
+	}
+
 	// MARK: - Status / ConnectionType / Duplex
 
 	@Test func statusDisplay() {
@@ -134,11 +166,9 @@ struct FormattersTests {
 	// MARK: - Settings panes
 
 	@Test func settingsPaneMetadata() {
-		#expect(SettingsPane.allCases.count == 5)
+		#expect(SettingsPane.allCases.count == 4)
 		#expect(SettingsPane.general.title == "General")
 		#expect(SettingsPane.general.icon == "gearshape")
-		#expect(SettingsPane.glossary.title == "Glossary")
-		#expect(SettingsPane.glossary.icon == "book")
 		#expect(SettingsPane.about.icon == "info.circle")
 	}
 }

@@ -112,10 +112,20 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		app.activate()
 	}
 
+	/// Wait until an element is hittable before clicking it. AX can report a
+	/// menu-bar item with a zero-size frame while the bar is still laying
+	/// out, and clicking then fires a stray event instead of opening the menu.
+	@MainActor
+	private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) {
+		let hittable = NSPredicate(format: "exists == true AND isHittable == true")
+		_ = expectation(for: hittable, evaluatedWith: element, handler: nil)
+		waitForExpectations(timeout: timeout, handler: nil)
+	}
+
 	@MainActor
 	func testSettingsSidebarListsAllPanes() throws {
 		let settings = try openSettings()
-		for pane in ["General", "Appearance", "Updates", "Glossary", "About"] {
+		for pane in ["General", "Appearance", "Updates", "About"] {
 			XCTAssertTrue(
 				settings.staticTexts[pane].waitForExistence(timeout: 10),
 				"Missing sidebar pane: \(pane)"
@@ -151,15 +161,6 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		XCTAssertTrue(settings.buttons["Check now"].waitForExistence(timeout: 10))
 	}
 
-	@MainActor
-	func testGlossaryPaneContent() throws {
-		let settings = try openSettings()
-		settings.outlineRows.staticTexts["Glossary"].click()
-		XCTAssertTrue(settings.staticTexts["Speed & Rates"].waitForExistence(timeout: 10))
-		XCTAssertTrue(settings.staticTexts["Mbps"].waitForExistence(timeout: 10))
-		XCTAssertTrue(settings.staticTexts["Link Health"].waitForExistence(timeout: 10))
-	}
-
 	// MARK: - About window
 
 	@MainActor
@@ -190,10 +191,16 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		openPopover()
 		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
 		XCTAssertTrue(appMenu.waitForExistence(timeout: 20), "App menu never appeared while popover open")
-		// Opening the dropdown dismisses the popover; the policy must stay
-		// regular until the menu closes or it freezes mid-click.
+		// The bar item reads as not hittable while the popover is open, so
+		// click() falls back to the element's centre to open the dropdown.
+		// Opening it dismisses the popover; the policy must stay regular
+		// until the menu closes or it freezes mid-click.
 		appMenu.click()
-		appMenu.menus.menuItems["About Ethernet Monitor"].click()
+		// Wait for the dropdown to settle before selecting, so AX doesn't
+		// click into a menu that is still traversing open.
+		let aboutItem = appMenu.menus.menuItems["About Ethernet Monitor"]
+		waitUntilHittable(aboutItem)
+		aboutItem.click()
 
 		let about = app.windows["About Ethernet Monitor"]
 		XCTAssertTrue(about.waitForExistence(timeout: 20))

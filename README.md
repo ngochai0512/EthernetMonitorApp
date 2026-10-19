@@ -7,12 +7,12 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Menu bar:** three modes — icon-only, live rates (`↓12M ↑3M`, bits or bytes), or link speed; full/compact formats; half-duplex badge in icon mode
 - **Menu layouts:** Bento grid or List view
 - **Live stats:** status, connection type, interface, IPv4/IPv6, gateway, download/upload rates
-- **Adapter:** the hardware port behind the interface, and whether the link is built-in, a USB adapter, or a dock
+- **Adapter:** the hardware port behind the interface, whether the link is built-in, a USB adapter, or a dock, and the speed that path supports (e.g. `USB 3.0 (5 Gbps)`)
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
 - **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
-- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Updates, Glossary, About
+- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Updates, About
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (t
 Ethernet Monitor/Ethernet Monitor/
 ├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
 ├── Models/
-│   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, MediaInfo, EthernetTransport
+│   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, USBSpeed, MediaInfo, EthernetTransport
 │   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
@@ -69,7 +69,7 @@ Ethernet Monitor/Ethernet Monitor/
     ├── MenuBarLabelView.swift   # Menu-bar modes + half-duplex badge
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
     ├── WindowActivation.swift
-    └── SettingsView.swift + Settings/ (General, Appearance, Updates, Glossary, About)
+    └── SettingsView.swift + Settings/ (General, Appearance, Updates, About)
 ```
 
 Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production implementations and `Mock*` test doubles — `nil` in `NetworkMonitor.init` means "system default".
@@ -80,13 +80,13 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Counter reads and address lookups run off the main thread.
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
-- The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface.
+- The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface. The same walk reads each USB node's `Device Speed`, and the row shows the slowest one, which is the ceiling the path imposes: a gigabit adapter behind a USB 2.0 hub reads `USB 2.0 (480 Mbps)`, so a sub-gigabit link can be traced to the hub rather than the adapter.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
 - The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, and restores Wi-Fi when it is switched off.
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 107 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 185 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
 
 ## Notes
