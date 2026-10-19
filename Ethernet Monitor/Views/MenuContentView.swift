@@ -67,7 +67,7 @@ struct MenuContentView: View {
 				.gridCellColumns(2)
 			}
 			GridRow {
-				BentoCard(title: "Adapter", systemImage: "cable.connector", tint: .teal) {
+				BentoCard(title: "Adapter", systemImage: "cable.connector", tint: .teal, allowsWrap: true) {
 					AdapterValue(
 						transport: networkMonitor.ethernetTransport,
 						hardwarePort: networkMonitor.hardwarePort

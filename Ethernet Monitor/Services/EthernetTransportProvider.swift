@@ -92,7 +92,8 @@ nonisolated struct SystemEthernetTransportProvider: EthernetTransportProviding {
 			className: className(entry),
 			usbVendor: stringProperty(entry, "USB Vendor Name"),
 			usbProduct: stringProperty(entry, "USB Product Name"),
-			usbDeviceClass: intProperty(entry, "bDeviceClass")
+			usbDeviceClass: intProperty(entry, "bDeviceClass"),
+			usbDeviceSpeed: intProperty(entry, "Device Speed")
 		)
 	}
 

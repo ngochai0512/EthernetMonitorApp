@@ -7,7 +7,9 @@
 
 import Foundation
 
-enum NegotiatingSpeed: CaseIterable {
+/// `nonisolated`: `MediaInfo` compares these off the main actor, so the members
+/// it compares must be usable there too.
+nonisolated enum NegotiatingSpeed: CaseIterable {
 	case tenBaseT
 	case hundredBaseTX
 	case thousandBaseT

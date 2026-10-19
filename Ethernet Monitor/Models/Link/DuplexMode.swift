@@ -7,7 +7,9 @@
 
 import Foundation
 
-enum DuplexMode: CaseIterable {
+/// `nonisolated`: `MediaInfo` compares these off the main actor, so the members
+/// it compares must be usable there too.
+nonisolated enum DuplexMode: CaseIterable {
 	case full
 	case half
 	case unknown

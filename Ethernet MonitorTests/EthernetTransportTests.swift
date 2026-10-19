@@ -17,13 +17,15 @@ struct EthernetTransportTests {
 		_ className: String,
 		vendor: String? = nil,
 		product: String? = nil,
-		deviceClass: Int? = nil
+		deviceClass: Int? = nil,
+		deviceSpeed: Int? = nil
 	) -> EthernetTransport.Ancestor {
 		EthernetTransport.Ancestor(
 			className: className,
 			usbVendor: vendor,
 			usbProduct: product,
-			usbDeviceClass: deviceClass
+			usbDeviceClass: deviceClass,
+			usbDeviceSpeed: deviceSpeed
 		)
 	}
 
@@ -88,11 +90,81 @@ struct EthernetTransportTests {
 		#expect(EthernetTransport.classify([ancestor("SomethingElse", deviceClass: 9)]) == .unknown)
 	}
 
+	// MARK: - Path ceiling
+
+	@Test func directUSBAdapterReportsItsOwnSpeedAsTheCeiling() {
+		let chain = [
+			ancestor("IOUSBHostInterface"),
+			ancestor("IOUSBHostDevice", vendor: "ASIX", product: "AX88179B", deviceSpeed: 3),
+			ancestor("AppleUSBXHCI"),
+		]
+		#expect(EthernetTransport.classify(chain).pathSpeed == .superSpeed)
+	}
+
+	@Test func slowestUSBLinkInThePathWins() {
+		// The machine's adapter is USB 3.0, but the hub feeding it is USB 2.0:
+		// nothing behind that hub can pass more than 480 Mbps.
+		let chain = [
+			ancestor("IOUSBHostInterface"),
+			ancestor("IOUSBHostDevice", vendor: "ASIX", product: "AX88179B", deviceSpeed: 3),
+			ancestor("IOUSBHostDevice", product: "USB2.1 Hub", deviceClass: 9, deviceSpeed: 2),
+			ancestor("AppleUSBXHCI"),
+		]
+		#expect(EthernetTransport.classify(chain).pathSpeed == .high)
+	}
+
+	@Test func undecodableDeviceSpeedYieldsNoCeiling() {
+		let chain = [
+			ancestor("IOUSBHostDevice", vendor: "ASIX", product: "AX88179B", deviceSpeed: 9),
+			ancestor("AppleUSBXHCI"),
+		]
+		#expect(EthernetTransport.classify(chain).pathSpeed == nil)
+	}
+
+	@Test func builtInNICHasNoPathCeiling() {
+		let chain = [
+			ancestor("AppleIntelI210", deviceSpeed: 3),
+			ancestor("IOPCIDevice"),
+		]
+		#expect(EthernetTransport.classify(chain).pathSpeed == nil)
+	}
+
+	@Test func deviceSpeedCodesDecodePerTheUSBRegistryEnum() {
+		let codes: [(Int, USBSpeed)] = [
+			(0, .low),
+			(1, .full),
+			(2, .high),
+			(3, .superSpeed),
+			(4, .superSpeedPlus),
+			(5, .superSpeedPlusBy2),
+		]
+		for (code, expected) in codes {
+			let chain = [ancestor("IOUSBHostDevice", product: "NIC", deviceSpeed: code)]
+			#expect(EthernetTransport.classify(chain).pathSpeed == expected)
+		}
+	}
+
 	// MARK: - Adapter row text
 
 	@Test func labelNamesTheDeviceAndItsClass() {
-		let transport = EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B")
+		let transport = EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B", pathSpeed: nil)
 		#expect(transport.adapterLabel(fallbackPort: "USB 10/100/1000 LAN") == "ASIX AX88179B (USB adapter)")
+	}
+
+	@Test func labelAppendsTheSpeedThePathSupports() {
+		let transport = EthernetTransport(
+			kind: .usbAdapter,
+			vendor: "ASIX",
+			product: "AX88179B",
+			pathSpeed: .superSpeed
+		)
+		let label = transport.adapterLabel(fallbackPort: "USB 10/100/1000 LAN")
+		#expect(label == "ASIX AX88179B (USB adapter) · USB 3.0 (5 Gbps)")
+	}
+
+	@Test func labelShowsTheCeilingEvenWithoutADeviceName() {
+		let transport = EthernetTransport(kind: .dock, vendor: nil, product: nil, pathSpeed: .high)
+		#expect(transport.adapterLabel(fallbackPort: "—") == "Dock · USB 2.0 (480 Mbps)")
 	}
 
 	@Test func labelFallsBackToTheHardwarePort() {
@@ -101,12 +173,12 @@ struct EthernetTransportTests {
 	}
 
 	@Test func labelNamesTheClassWhenTheDeviceIsAnonymous() {
-		let transport = EthernetTransport(kind: .builtIn, vendor: nil, product: nil)
+		let transport = EthernetTransport(kind: .builtIn, vendor: nil, product: nil, pathSpeed: nil)
 		#expect(transport.adapterLabel(fallbackPort: "Ethernet") == "Built-in")
 	}
 
 	@Test func labelUsesTheDeviceNameWhenTheClassIsUnknown() {
-		let transport = EthernetTransport(kind: .unknown, vendor: "ASIX", product: "AX88179B")
+		let transport = EthernetTransport(kind: .unknown, vendor: "ASIX", product: "AX88179B", pathSpeed: nil)
 		#expect(transport.adapterLabel(fallbackPort: "—") == "ASIX AX88179B")
 	}
 
@@ -116,7 +188,7 @@ struct EthernetTransportTests {
 	}
 
 	@Test func labelSkipsAnEmptyNamePart() {
-		let transport = EthernetTransport(kind: .dock, vendor: nil, product: "TS4")
+		let transport = EthernetTransport(kind: .dock, vendor: nil, product: "TS4", pathSpeed: nil)
 		#expect(transport.adapterLabel(fallbackPort: "—") == "TS4 (Dock)")
 	}
 }

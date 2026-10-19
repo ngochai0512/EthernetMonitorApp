@@ -172,29 +172,33 @@ struct NetworkMonitorTests {
 		let (m, _, _) = makeMonitor(
 			media: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN")
 		)
-		m.interfaceName = "en7"
-		await m.refreshMediaInfo()
-		m.interfaceName = "-"
-		await m.refreshMediaInfo()
+		// Drive the change through apply(): only it resets the media throttle
+		// on an interface change, so the "-" branch actually runs.
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(m.hardwarePort == "USB 10/100/1000 LAN")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
 		#expect(m.hardwarePort == "-")
 		m.stopByteCounter()
 	}
 
 	@Test @MainActor func refreshTransportPublishesResult() async {
 		let transport = MockEthernetTransportProvider(
-			result: EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B")
+			result: EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B", pathSpeed: .superSpeed)
 		)
 		let (m, _, _) = makeMonitor(transport: transport)
 		m.interfaceName = "en7"
 		await m.refreshEthernetTransport()
 		#expect(m.ethernetTransport.kind == .usbAdapter)
 		#expect(m.ethernetTransport.product == "AX88179B")
+		#expect(m.ethernetTransport.pathSpeed == .superSpeed)
 		#expect(transport.requestedInterfaces == ["en7"])
 		m.stopByteCounter()
 	}
 
 	@Test @MainActor func transportIsReadOncePerInterface() async {
-		let transport = MockEthernetTransportProvider(result: EthernetTransport(kind: .builtIn, vendor: nil, product: nil))
+		let transport = MockEthernetTransportProvider(
+			result: EthernetTransport(kind: .builtIn, vendor: nil, product: nil, pathSpeed: nil)
+		)
 		let (m, _, _) = makeMonitor(transport: transport)
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
 		// Same interface, new status: the attachment can't have changed.
@@ -204,7 +208,9 @@ struct NetworkMonitorTests {
 	}
 
 	@Test @MainActor func transportResetsWhenTheInterfaceGoesAway() async {
-		let transport = MockEthernetTransportProvider(result: EthernetTransport(kind: .dock, vendor: nil, product: "TS4"))
+		let transport = MockEthernetTransportProvider(
+			result: EthernetTransport(kind: .dock, vendor: nil, product: "TS4", pathSpeed: .high)
+		)
 		let (m, _, _) = makeMonitor(transport: transport)
 		m.interfaceName = "en7"
 		await m.refreshEthernetTransport()

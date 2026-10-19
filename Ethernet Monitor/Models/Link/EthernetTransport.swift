@@ -7,8 +7,8 @@
 
 import Foundation
 
-/// How the active Ethernet link reaches the Mac, plus the device's own name
-/// when the registry exposes one.
+/// How the active Ethernet link reaches the Mac, the device's own name when the
+/// registry exposes one, and the speed that path supports.
 ///
 /// `nonisolated`: the project defaults to MainActor isolation, but the IORegistry
 /// walk runs off the main actor, so this type must be usable there.
@@ -40,8 +40,13 @@ nonisolated struct EthernetTransport: Equatable, Sendable {
 	let vendor: String?
 	let product: String?
 
+	/// The slowest USB link in the ancestry — the ceiling that path puts on the
+	/// link, wherever the adapter's own limit sits. Nil for a built-in NIC, and
+	/// for a USB device whose registry entry carries no speed.
+	let pathSpeed: USBSpeed?
+
 	/// Nothing known yet — the state before the registry has been read.
-	static let unknown = EthernetTransport(kind: .unknown, vendor: nil, product: nil)
+	static let unknown = EthernetTransport(kind: .unknown, vendor: nil, product: nil, pathSpeed: nil)
 
 	/// One node of an interface's IORegistry ancestor chain, reduced to the
 	/// facts the classifier needs. Plain data on purpose: the chain is built
@@ -53,6 +58,8 @@ nonisolated struct EthernetTransport: Equatable, Sendable {
 		let usbProduct: String?
 		/// 9 is the USB hub class.
 		let usbDeviceClass: Int?
+		/// The node's `Device Speed` code, undecoded; nil on non-USB nodes.
+		let usbDeviceSpeed: Int?
 	}
 }
 
@@ -60,17 +67,23 @@ nonisolated struct EthernetTransport: Equatable, Sendable {
 
 nonisolated extension EthernetTransport {
 	/// Row text: the device's own name and class when the registry gave us one,
-	/// otherwise the hardware port networksetup reported, otherwise a dash.
+	/// otherwise the hardware port networksetup reported, then the speed the
+	/// path supports, so a slow hub reads next to the negotiated speed.
 	func adapterLabel(fallbackPort: String) -> String {
+		let parts = [deviceLabel(fallbackPort: fallbackPort), pathSpeed?.displayName].compactMap { $0 }
+		return parts.isEmpty ? "—" : parts.joined(separator: " · ")
+	}
+
+	/// What the adapter calls itself, or nil when nothing named it.
+	private func deviceLabel(fallbackPort: String) -> String? {
 		if let device = deviceName {
-			guard kind != .unknown else { return device }
-			return "\(device) (\(kind.displayName))"
+			return kind == .unknown ? device : "\(device) (\(kind.displayName))"
 		}
 		if kind != .unknown {
 			return kind.displayName
 		}
 		let port = fallbackPort == "-" ? "" : fallbackPort
-		return port.isEmpty ? "—" : port
+		return port.isEmpty ? nil : port
 	}
 
 	private var deviceName: String? {
@@ -93,12 +106,25 @@ nonisolated extension EthernetTransport {
 		let isThunderbolt = chain.contains { $0.className.contains("IOThunderboltSwitch") }
 		let isBehindHub = chain.contains { $0.usbDeviceClass == 9 || $0.className.contains("Hub") }
 
+		// A hub's `Device Speed` is the speed devices behind it reach, so the
+		// slowest USB link caps the whole path — and an undecodable code says
+		// nothing, so it is dropped rather than guessed at.
+		let ceiling = chain
+			.compactMap { $0.usbDeviceSpeed }
+			.compactMap(USBSpeed.init(rawValue:))
+			.min { $0.bitsPerSecond < $1.bitsPerSecond }
+
 		if isUSB {
 			// A USB NIC inside a dock usually sits behind the dock's own hub;
 			// one behind a Thunderbolt chain arrived through a dock as well.
 			let device = chain.first { $0.usbProduct != nil || $0.usbVendor != nil }
 			let kind: Kind = (isBehindHub || isThunderbolt) ? .dock : .usbAdapter
-			return EthernetTransport(kind: kind, vendor: device?.usbVendor, product: device?.usbProduct)
+			return EthernetTransport(
+				kind: kind,
+				vendor: device?.usbVendor,
+				product: device?.usbProduct,
+				pathSpeed: ceiling
+			)
 		}
 
 		// A built-in NIC's ancestry never crosses a Thunderbolt switch, so one
@@ -107,7 +133,12 @@ nonisolated extension EthernetTransport {
 		// Mac carries its own controllers.
 		if isThunderbolt {
 			let device = chain.first { $0.usbProduct != nil || $0.usbVendor != nil }
-			return EthernetTransport(kind: .thunderbolt, vendor: device?.usbVendor, product: device?.usbProduct)
+			return EthernetTransport(
+				kind: .thunderbolt,
+				vendor: device?.usbVendor,
+				product: device?.usbProduct,
+				pathSpeed: ceiling
+			)
 		}
 
 		let isPCIAttached = chain.contains {
@@ -116,6 +147,6 @@ nonisolated extension EthernetTransport {
 		guard isPCIAttached else {
 			return .unknown
 		}
-		return EthernetTransport(kind: .builtIn, vendor: nil, product: nil)
+		return EthernetTransport(kind: .builtIn, vendor: nil, product: nil, pathSpeed: nil)
 	}
 }

@@ -64,7 +64,12 @@ enum PreviewMonitors {
 		monitor.negotiatedSpeed = .thousandBaseT
 		monitor.duplexMode = .full
 		monitor.hardwarePort = "USB 10/100/1000 LAN"
-		monitor.ethernetTransport = EthernetTransport(kind: .usbAdapter, vendor: "ASIX", product: "AX88179B")
+		monitor.ethernetTransport = EthernetTransport(
+			kind: .usbAdapter,
+			vendor: "ASIX",
+			product: "AX88179B",
+			pathSpeed: .superSpeed
+		)
 		monitor.downloadRate = 1_250_000
 		monitor.uploadRate = 320_000
 		monitor.rateHistory = history()
