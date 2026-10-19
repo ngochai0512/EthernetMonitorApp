@@ -20,7 +20,7 @@ Before saying "done": build, run the narrowest suite then the full suite, confir
 ## 1. Verify, Don't Assume
 
 - Read the code before changing it. Never edit from memory of an earlier turn.
-- After any change: rebuild, re-run the affected tests, and confirm zero new warnings. The project's warning bar is zero — today's warning is tomorrow's build error under stricter language modes.
+- After any change: rebuild, re-run the affected tests, and confirm zero new warnings. Besides, only running related tests to the changed or newly added code since running the whole test suite takes a long time. The project's warning bar is zero — today's warning is tomorrow's build error under stricter language modes.
 - Use the project's own commands (no wrapper scripts):
 
   ```sh
