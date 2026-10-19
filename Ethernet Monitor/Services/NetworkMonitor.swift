@@ -27,6 +27,7 @@ final class NetworkMonitor {
 	private let settings: AppSettingsProviding
 	private let notifier: NotificationDispatching
 	private let throughput: ThroughputMonitor
+	private let usageRecorder: UsageRecorder
 	private let wifiHandoff: EthernetWiFiHandoff
 
 	// MARK: - Published state (public API)
@@ -53,6 +54,9 @@ final class NetworkMonitor {
 	var downloadRate: Double = 0   // bytes/sec
 	var uploadRate: Double = 0
 	var rateHistory: [RateSample] = []
+
+	// Usage recap — mirrored from UsageRecorder for Observation.
+	var usageHistory = UsageHistory()
 
 	// MARK: - Internal bookkeeping
 
@@ -91,6 +95,7 @@ final class NetworkMonitor {
 		settings: AppSettingsProviding? = nil,
 		notifier: NotificationDispatching? = nil,
 		throughput: ThroughputMonitor? = nil,
+		usageRecorder: UsageRecorder? = nil,
 		wifiController: WiFiControlling? = nil,
 		handoffOwnership: HandoffOwnershipStoring? = nil
 	) {
@@ -114,6 +119,18 @@ final class NetworkMonitor {
 		let monitor = throughput ?? ThroughputMonitor(interval: interval)
 		self.throughput = monitor
 
+		let usage = usageRecorder ?? UsageRecorder(interval: resolvedSettings.usageInterval)
+		self.usageRecorder = usage
+		// Same mirroring contract as throughput; the recorder fires on the
+		// main run loop.
+		usage.onChange = { [weak self] in
+			guard let self else { return }
+			MainActor.assumeIsolated {
+				self.syncUsageHistory()
+			}
+		}
+		self.usageHistory = usage.history
+
 		// Mirror throughput rates into published state.
 		// [weak self] avoids a monitor → onUpdate → monitor retain cycle.
 		// onUpdate fires on the main run loop, so no actor hop is needed.
@@ -122,6 +139,10 @@ final class NetworkMonitor {
 			MainActor.assumeIsolated {
 				self.syncThroughput()
 			}
+		}
+
+		Task {
+			await usage.load()
 		}
 
 		self.pathMonitor.start(queue: queue) { [weak self] path in
@@ -185,6 +206,7 @@ final class NetworkMonitor {
 			throughput.setInterface(newInterfaceName)
 			throughput.resetRates()
 			syncThroughput()
+			usageRecorder.setInterface(newInterfaceName)
 			// Forget the old link's baseline so the next reading can't
 			// trigger a false "speed downgraded" across interfaces.
 			previousSpeed = .unknown
@@ -363,6 +385,38 @@ final class NetworkMonitor {
 		} else {
 			throughput.stop(keepRates: true)
 		}
+		applyUsageTracking()
+	}
+
+	/// History sampling is independent of visibility: it runs whenever the
+	/// link is up and the user has left tracking on.
+	private func applyUsageTracking() {
+		let shouldTrack = settings.trackUsageHistory && isConnected == .connected
+		if shouldTrack {
+			usageRecorder.start(interval: settings.usageInterval)
+		} else {
+			usageRecorder.stop()
+		}
+	}
+
+	// MARK: - Usage recap facade
+
+	var isTrackingUsage: Bool {
+		usageRecorder.isRunning
+	}
+
+	/// Apply a change to the tracking toggle or interval immediately.
+	func usageTrackingSettingChanged() {
+		applyUsageTracking()
+	}
+
+	func clearUsageHistory() {
+		usageRecorder.clear()
+		syncUsageHistory()
+	}
+
+	private func syncUsageHistory() {
+		usageHistory = usageRecorder.history
 	}
 
 	// MARK: - Throughput facade

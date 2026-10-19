@@ -86,9 +86,35 @@ enum BandwidthFormatter {
 	}
 }
 
+/// Transferred totals rendered as data volumes; SI prefixes to match rates.
+enum DataVolumeFormatter {
+	static func text(bytes: UInt64) -> String {
+		let value = Double(bytes)
+		switch value {
+		case ..<1_000:
+			return String(format: "%.0f B", value)
+		case ..<1_000_000:
+			return String(format: "%.1f KB", value / 1_000)
+		case ..<1_000_000_000:
+			return String(format: "%.1f MB", value / 1_000_000)
+		case ..<1_000_000_000_000:
+			return String(format: "%.2f GB", value / 1_000_000_000)
+		default:
+			return String(format: "%.2f TB", value / 1_000_000_000_000)
+		}
+	}
+}
+
 extension Double {
 	/// Full form, bits per second: "12.4 Mbps".
 	var bandwidthText: String {
 		BandwidthFormatter.text(bytesPerSecond: self, unit: .bits, style: .full)
+	}
+}
+
+extension UInt64 {
+	/// Full data volume: "12.40 GB".
+	var dataVolumeText: String {
+		DataVolumeFormatter.text(bytes: self)
 	}
 }

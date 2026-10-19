@@ -76,6 +76,34 @@ struct AppSettingsTests {
 		#expect(AppSettings(defaults: freshDefaults()).graphInterval == 0.5)
 	}
 
+	// MARK: - Usage recap
+
+	@Test func usageTrackingDefaultsOn() {
+		#expect(AppSettings(defaults: freshDefaults()).trackUsageHistory)
+	}
+
+	@Test func readsStoredUsageTracking() {
+		let d = freshDefaults()
+		d.set(false, forKey: AppStorageKeys.trackUsageHistory)
+		#expect(!AppSettings(defaults: d).trackUsageHistory)
+	}
+
+	@Test func usageIntervalDefaultsToOneMinute() {
+		#expect(AppSettings(defaults: freshDefaults()).usageInterval == 60)
+	}
+
+	@Test func zeroOrMissingUsageIntervalFallsBack() {
+		let d = freshDefaults()
+		d.set(0.0, forKey: AppStorageKeys.usageInterval)
+		#expect(AppSettings(defaults: d).usageInterval == 60)
+	}
+
+	@Test func mockUsageTrackingDefaultsOff() {
+		#expect(!MockAppSettings().trackUsageHistory)
+		#expect(MockAppSettings(trackUsageHistory: true).trackUsageHistory)
+		#expect(MockAppSettings().usageInterval == 60)
+	}
+
 	// MARK: - Wi-Fi hand-off
 
 	@Test func disableWiFiOnEthernetDefaultsOff() {

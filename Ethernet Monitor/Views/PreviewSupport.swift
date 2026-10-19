@@ -38,6 +38,48 @@ struct PreviewHandoffOwnership: HandoffOwnershipStoring {
 	func setHasDisabledWiFi(_ value: Bool) {}
 }
 
+/// Frozen byte counters; a preview never touches the kernel.
+struct PreviewByteCountProvider: InterfaceByteCountProviding {
+	func counts(for interface: String) async -> InterfaceByteCounts {
+		InterfaceByteCounts(received: 1_000_000, sent: 250_000)
+	}
+}
+
+/// In-memory recap so previews render a populated pane without disk access.
+struct PreviewUsageHistoryStore: UsageHistoryStoring {
+	let history: UsageHistory
+
+	init(history: UsageHistory = PreviewUsageHistory.seeded()) {
+		self.history = history
+	}
+
+	func load() async -> UsageHistory {
+		history
+	}
+
+	func save(_ history: UsageHistory) async {}
+}
+
+enum PreviewUsageHistory {
+	/// A month of shaped totals so the charts have a recognizable silhouette.
+	static func seeded(now: Date = .now, calendar: Calendar = .current) -> UsageHistory {
+		var history = UsageHistory()
+		for index in (0..<30).reversed() {
+			let date = calendar.date(byAdding: .day, value: -index, to: now) ?? now
+			let factor = 1.0 + Double(index % 7) * 0.35
+			history.record(
+				downloaded: UInt64(800_000_000 * factor),
+				uploaded: UInt64(120_000_000 * factor),
+				downloadRate: 12_500_000 * factor,
+				uploadRate: 2_100_000 * factor,
+				at: date,
+				calendar: calendar
+			)
+		}
+		return history
+	}
+}
+
 /// Frozen, fully-seeded monitors for SwiftUI previews.
 @MainActor
 enum PreviewMonitors {
@@ -51,6 +93,11 @@ enum PreviewMonitors {
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
+			usageRecorder: UsageRecorder(
+				interval: 3600,
+				byteProvider: PreviewByteCountProvider(),
+				store: PreviewUsageHistoryStore()
+			),
 			wifiController: PreviewWiFiController(),
 			handoffOwnership: PreviewHandoffOwnership()
 		)
@@ -83,6 +130,11 @@ enum PreviewMonitors {
 			settings: MockAppSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
+			usageRecorder: UsageRecorder(
+				interval: 3600,
+				byteProvider: PreviewByteCountProvider(),
+				store: PreviewUsageHistoryStore(history: UsageHistory())
+			),
 			wifiController: PreviewWiFiController(),
 			handoffOwnership: PreviewHandoffOwnership()
 		)

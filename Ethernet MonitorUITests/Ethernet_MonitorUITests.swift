@@ -125,7 +125,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testSettingsSidebarListsAllPanes() throws {
 		let settings = try openSettings()
-		for pane in ["General", "Appearance", "Updates", "About"] {
+		for pane in ["General", "Appearance", "Usage", "Updates", "About"] {
 			XCTAssertTrue(
 				settings.staticTexts[pane].waitForExistence(timeout: 10),
 				"Missing sidebar pane: \(pane)"
@@ -150,6 +150,17 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		XCTAssertTrue(settings.staticTexts["Status Symbols"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Menu Layout"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Graph"].waitForExistence(timeout: 10))
+	}
+
+	@MainActor
+	func testUsagePaneContent() throws {
+		let settings = try openSettings()
+		settings.outlineRows.staticTexts["Usage"].click()
+		XCTAssertTrue(settings.staticTexts["Period"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["MOST ACTIVE DAY"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["YOUR DATA USAGE"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["Track usage history"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["Sample every"].waitForExistence(timeout: 10))
 	}
 
 	@MainActor

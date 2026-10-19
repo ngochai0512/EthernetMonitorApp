@@ -5,6 +5,7 @@
 //  Facade delegation, throttles, notifications, and snapshot.
 //
 
+import Foundation
 import Testing
 @testable import Ethernet_Monitor
 
@@ -40,6 +41,11 @@ struct NetworkMonitorTests {
 			settings: settings,
 			notifier: notifier,
 			throughput: throughput,
+			usageRecorder: UsageRecorder(
+				interval: 3600,
+				byteProvider: FixedByteProvider(),
+				store: MockUsageHistoryStore()
+			),
 			wifiController: wifi ?? MockWiFiController(),
 			handoffOwnership: ownership ?? MockHandoffOwnership()
 		)
@@ -448,6 +454,34 @@ struct NetworkMonitorTests {
 		let (m, _, _) = makeMonitor()
 		m.setMenuBarNeedsRates(true)
 		#expect(!m.isSampling)
+		m.stopByteCounter()
+	}
+
+	// MARK: - Usage tracking
+
+	@Test @MainActor func usageTrackingStartsOnlyWhenConnectedAndEnabled() async {
+		let (m, _, _) = makeMonitor(settings: MockAppSettings(trackUsageHistory: true))
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(m.isTrackingUsage)
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+		#expect(!m.isTrackingUsage)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func usageTrackingOffByDefaultInMocks() async {
+		let (m, _, _) = makeMonitor()
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(!m.isTrackingUsage)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func clearUsageHistoryEmptiesTheFacade() {
+		let (m, _, _) = makeMonitor()
+		m.usageHistory = UsageHistory(
+			days: [UsageDay(day: .now, downloaded: 1, uploaded: 2)]
+		)
+		m.clearUsageHistory()
+		#expect(m.usageHistory.isEmpty)
 		m.stopByteCounter()
 	}
 

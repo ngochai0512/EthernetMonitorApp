@@ -33,6 +33,16 @@ struct FormattersTests {
 		#expect((125_000_000.0).bandwidthText == "1.00 Gbps")
 	}
 
+	// MARK: - Data volumes
+
+	@Test func dataVolumeRange() {
+		#expect(UInt64(999).dataVolumeText == "999 B")
+		#expect(UInt64(1_000).dataVolumeText == "1.0 KB")
+		#expect(UInt64(1_500_000).dataVolumeText == "1.5 MB")
+		#expect(UInt64(2_500_000_000).dataVolumeText == "2.50 GB")
+		#expect(UInt64(3_000_000_000_000).dataVolumeText == "3.00 TB")
+	}
+
 	// MARK: - NegotiatingSpeed
 
 	@Test func speedDisplayAndBits() {
@@ -166,9 +176,11 @@ struct FormattersTests {
 	// MARK: - Settings panes
 
 	@Test func settingsPaneMetadata() {
-		#expect(SettingsPane.allCases.count == 4)
+		#expect(SettingsPane.allCases.count == 5)
 		#expect(SettingsPane.general.title == "General")
 		#expect(SettingsPane.general.icon == "gearshape")
+		#expect(SettingsPane.usage.title == "Usage")
+		#expect(SettingsPane.usage.icon == "chart.bar.xaxis")
 		#expect(SettingsPane.about.icon == "info.circle")
 	}
 }

@@ -17,6 +17,8 @@ protocol AppSettingsProviding: Sendable {
 	var shouldNotifySpeedFallback: Bool { get }
 	var graphInterval: TimeInterval { get }
 	var disableWiFiOnEthernet: Bool { get }
+	var trackUsageHistory: Bool { get }
+	var usageInterval: TimeInterval { get }
 }
 
 struct AppSettings: AppSettingsProviding {
@@ -57,6 +59,17 @@ struct AppSettings: AppSettingsProviding {
 		defaults.bool(forKey: AppStorageKeys.disableWiFiOnEthernet)
 	}
 
+	// Defaults on to match the Usage pane; @AppStorage doesn't write its
+	// default, so an unset key must read as on.
+	var trackUsageHistory: Bool {
+		defaults.object(forKey: AppStorageKeys.trackUsageHistory) as? Bool ?? true
+	}
+
+	var usageInterval: TimeInterval {
+		let saved = defaults.double(forKey: AppStorageKeys.usageInterval)
+		return saved > 0 ? saved : UsageRecorder.defaultInterval
+	}
+
 	var shouldNotifyConnection: Bool {
 		enableNotifications && notifyConnection
 	}
@@ -78,6 +91,8 @@ struct MockAppSettings: AppSettingsProviding {
 	var notifySpeedFallback = false
 	var graphInterval: TimeInterval = 0.5
 	var disableWiFiOnEthernet = false
+	var trackUsageHistory = false
+	var usageInterval: TimeInterval = 60
 
 	var shouldNotifyConnection: Bool { enableNotifications && notifyConnection }
 	var shouldNotifyHalfDuplex: Bool { enableNotifications && notifyHalfDuplex }

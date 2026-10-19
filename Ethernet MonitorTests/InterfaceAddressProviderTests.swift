@@ -44,7 +44,12 @@ struct InterfaceAddressProviderTests {
 			pathMonitor: MockPathMonitor(),
 			addressProvider: MockInterfaceAddressProvider(ipv4: nil, ipv6: nil),
 			settings: MockAppSettings(),
-			throughput: ThroughputMonitor(interval: 60)
+			throughput: ThroughputMonitor(interval: 60),
+			usageRecorder: UsageRecorder(
+				interval: 3600,
+				byteProvider: FixedByteProvider(),
+				store: MockUsageHistoryStore()
+			)
 		)
 		monitor.interfaceName = "en0"
 		await monitor.refreshAddresses()

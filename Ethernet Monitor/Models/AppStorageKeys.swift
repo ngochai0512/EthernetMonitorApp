@@ -20,6 +20,11 @@ enum AppStorageKeys {
 	static let linkSpeedStyle = "linkSpeedStyle"
 	static let bandwidthUnit = "bandwidthUnit"
 
+	// Usage recap — values are stored; never rename them.
+	static let trackUsageHistory = "trackUsageHistory"
+	static let usageInterval = "usageInterval"
+	static let usagePeriod = "usagePeriod"
+
 	// Notifications
 	static let enableNotifications = "enableNotifications"
 	static let notifyConnection = "notifyConnection"

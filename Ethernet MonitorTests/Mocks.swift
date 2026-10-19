@@ -93,6 +93,8 @@ final class MutableAppSettings: AppSettingsProviding, @unchecked Sendable {
 	var shouldNotifyHalfDuplex: Bool { false }
 	var shouldNotifySpeedFallback: Bool { false }
 	var graphInterval: TimeInterval { 0.5 }
+	var trackUsageHistory: Bool { false }
+	var usageInterval: TimeInterval { 60 }
 }
 
 /// Wi-Fi radio stub: `poweredOn` nil means the Mac has no Wi-Fi hardware.
@@ -226,5 +228,41 @@ final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Se
 		received += step
 		sent += step / 2
 		return InterfaceByteCounts(received: received, sent: sent)
+	}
+}
+
+/// In-memory usage store: no disk, and every save can be inspected.
+final class MockUsageHistoryStore: UsageHistoryStoring, @unchecked Sendable {
+	private let lock = NSLock()
+	private var stored: UsageHistory
+	private var saves = 0
+
+	init(history: UsageHistory = UsageHistory()) {
+		self.stored = history
+	}
+
+	var history: UsageHistory {
+		lock.withLock {
+			stored
+		}
+	}
+
+	var saveCount: Int {
+		lock.withLock {
+			saves
+		}
+	}
+
+	func load() async -> UsageHistory {
+		lock.withLock {
+			stored
+		}
+	}
+
+	func save(_ history: UsageHistory) async {
+		lock.withLock {
+			stored = history
+			saves += 1
+		}
 	}
 }
