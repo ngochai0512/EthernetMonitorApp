@@ -10,9 +10,10 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Adapter:** the hardware port behind the interface, whether the link is built-in, a USB adapter, or a dock, and the speed that path supports (e.g. `USB 3.0 (5 Gbps)`)
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
+- **Usage recap:** a Reflect-style Settings pane with 1M/3M/6M/12M windows, daily volume and peak-speed charts, most active day, peak download/upload, and peak hour
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
 - **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
-- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Updates, About
+- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
 
 ## Requirements
 
@@ -45,6 +46,7 @@ Ethernet Monitor/Ethernet Monitor/
 ├── Models/
 │   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, USBSpeed, MediaInfo, EthernetTransport
 │   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
+│   ├── Usage/                  # UsageDay, UsageHour, UsagePeak, UsageHistory, UsageStatistics, UsagePeriod
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
 │   ├── NetworkIcon.swift
@@ -53,6 +55,8 @@ Ethernet Monitor/Ethernet Monitor/
 │   ├── NetworkMonitor.swift    # @Observable facade composing the services below
 │   ├── PathMonitorService.swift
 │   ├── ThroughputMonitor.swift
+│   ├── UsageRecorder.swift     # Background sampling into the usage recap
+│   ├── UsageHistoryStore.swift # Local JSON persistence for the recap
 │   ├── MediaInfoProvider.swift # networksetup -getmedia parsing
 │   ├── EthernetTransportProvider.swift # IORegistry walk: built-in / USB adapter / dock
 │   ├── GatewayProvider.swift   # route -n get default parsing
@@ -69,7 +73,7 @@ Ethernet Monitor/Ethernet Monitor/
     ├── MenuBarLabelView.swift   # Menu-bar modes + half-duplex badge
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
     ├── WindowActivation.swift
-    └── SettingsView.swift + Settings/ (General, Appearance, Updates, About)
+    └── SettingsView.swift + Settings/ (General, Appearance, Usage, Updates, About)
 ```
 
 Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production implementations and `Mock*` test doubles — `nil` in `NetworkMonitor.init` means "system default".
@@ -79,6 +83,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → cellular.
 - Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Counter reads and address lookups run off the main thread.
 - Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
+- The Usage recap samples the same counters on a slower, always-on timer (30s/1m/2m, on by default) and rolls deltas into local day and hour buckets, so totals keep accruing while the popover is closed. Rates use the real elapsed time; a sleep-sized gap still counts its bytes but is ignored for peak-rate purposes. History is written to `~/Library/Application Support/Ethernet Monitor/usage-history.json`, pruned to 12 months, and never leaves the Mac.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface. The same walk reads each USB node's `Device Speed`, and the row shows the slowest one, which is the ceiling the path imposes: a gigabit adapter behind a USB 2.0 hub reads `USB 2.0 (480 Mbps)`, so a sub-gigabit link can be traced to the hub rather than the adapter.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
@@ -86,7 +91,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 185 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 218 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
 
 ## Notes
