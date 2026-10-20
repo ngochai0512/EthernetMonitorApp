@@ -98,7 +98,7 @@ final class MutableAppSettings: AppSettingsProviding, @unchecked Sendable {
 }
 
 /// Wi-Fi radio stub: `poweredOn` nil means the Mac has no Wi-Fi hardware.
-final class MockWiFiController: WiFiControlling, @unchecked Sendable {
+nonisolated final class MockWiFiController: WiFiControlling, @unchecked Sendable {
 	private let lock = NSLock()
 	private var powerState: Bool?
 	private var calls: [Bool] = []
@@ -148,6 +148,10 @@ final class MockWiFiController: WiFiControlling, @unchecked Sendable {
 	}
 
 	func setPowered(_ on: Bool) async -> WiFiPowerResult {
+		setPoweredSynchronously(on)
+	}
+
+	nonisolated func setPoweredSynchronously(_ on: Bool) -> WiFiPowerResult {
 		lock.withLock {
 			guard powerState != nil else {
 				return .noWiFiHardware

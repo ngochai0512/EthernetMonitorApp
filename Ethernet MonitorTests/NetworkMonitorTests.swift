@@ -416,6 +416,52 @@ struct NetworkMonitorTests {
 		m.stopByteCounter()
 	}
 
+	@Test @MainActor func terminationRestoresWiFi() async {
+		let wifi = MockWiFiController()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(disableWiFiOnEthernet: true),
+			wifi: wifi
+		)
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+		#expect(wifi.poweredOn == false)
+
+		m.prepareForTermination()
+
+		#expect(wifi.poweredOn == true)
+		m.stopByteCounter()
+	}
+
+	// MARK: - Stale lookups
+
+	@Test @MainActor func staleMediaIsDroppedWhenInterfaceChanges() async {
+		let media = CallbackMediaInfoProvider(speed: .twoPointFiveGBaseT, duplex: .full)
+		let (m, _, _) = makeMonitor(media: media)
+		m.interfaceName = "en7"
+		media.onFetch = {
+			m.interfaceName = "en9"
+		}
+
+		await m.refreshMediaInfo()
+
+		#expect(m.negotiatedSpeed == .unknown)
+		#expect(m.duplexMode == .unknown)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func staleGatewayIsDroppedWhenLinkDrops() async {
+		let gateway = CallbackGatewayProvider(gateway: "10.0.0.1")
+		let (m, _, _) = makeMonitor(gateway: gateway)
+		m.isConnected = .connected
+		gateway.onFetch = {
+			m.isConnected = .disconnected
+		}
+
+		await m.refreshGateway()
+
+		#expect(m.gateway == "-")
+		m.stopByteCounter()
+	}
+
 	// MARK: - Link health
 
 	@Test @MainActor func halfDuplexMarksDegraded() {
@@ -515,5 +561,51 @@ struct NetworkMonitorTests {
 		#expect(!m.isSampling)
 		#expect(m.downloadRate == 0)
 		m.stopByteCounter()
+	}
+}
+
+/// Provider that lets a test act between the fetch starting and returning.
+private nonisolated final class CallbackMediaInfoProvider: MediaInfoProviding, @unchecked Sendable {
+	private let result: MediaInfo
+	var onFetch: (() -> Void)?
+
+	init(speed: NegotiatingSpeed, duplex: DuplexMode) {
+		result = MediaInfo(speed: speed, duplex: duplex, hardwarePort: nil)
+	}
+
+	func fetch(interface: String) async -> MediaInfo {
+		onFetch?()
+		return result
+	}
+
+	func parse(_ output: String) -> (speed: String?, duplex: String?, hardwarePort: String?) {
+		(nil, nil, nil)
+	}
+
+	func duplexEnum(from raw: String?) -> DuplexMode {
+		.unknown
+	}
+
+	func speedEnum(from raw: String?) -> NegotiatingSpeed {
+		.unknown
+	}
+}
+
+/// Gateway provider that lets a test change link state mid-fetch.
+private nonisolated final class CallbackGatewayProvider: GatewayProviding, @unchecked Sendable {
+	private let gateway: String
+	var onFetch: (() -> Void)?
+
+	init(gateway: String) {
+		self.gateway = gateway
+	}
+
+	func fetch() async -> String {
+		onFetch?()
+		return gateway
+	}
+
+	func parse(_ output: String) -> String {
+		gateway
 	}
 }

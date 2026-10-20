@@ -24,6 +24,8 @@ final class PreviewWiFiController: WiFiControlling, @unchecked Sendable {
 	func isPoweredOn() async -> Bool? { nil }
 
 	func setPowered(_ on: Bool) async -> WiFiPowerResult { .noWiFiHardware }
+
+	func setPoweredSynchronously(_ on: Bool) -> WiFiPowerResult { .noWiFiHardware }
 }
 
 /// Frozen transport lookup; a preview never walks the IORegistry.

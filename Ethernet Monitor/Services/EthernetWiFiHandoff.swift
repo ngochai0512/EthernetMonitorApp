@@ -47,12 +47,20 @@ final class EthernetWiFiHandoff {
 		}
 	}
 
-	/// Puts Wi-Fi back when the feature is switched off, or on teardown.
+	/// Puts Wi-Fi back when the feature is switched off.
 	func restoreIfNeeded() async {
 		guard didDisableWiFi else {
 			return
 		}
 		await restore()
+	}
+
+	/// Termination last resort: same restore, but synchronous so it can finish.
+	func restoreSynchronouslyIfNeeded() {
+		guard didDisableWiFi else {
+			return
+		}
+		applyRestoreResult(wifi.setPoweredSynchronously(true))
 	}
 
 	private func apply(isConnected: Bool, isEthernet: Bool) async {
@@ -86,7 +94,11 @@ final class EthernetWiFiHandoff {
 	}
 
 	private func restore() async {
-		switch await wifi.setPowered(true) {
+		applyRestoreResult(await wifi.setPowered(true))
+	}
+
+	private func applyRestoreResult(_ result: WiFiPowerResult) {
+		switch result {
 		case .changed, .noWiFiHardware:
 			// Only forget the change once the radio is actually back.
 			remember(false)

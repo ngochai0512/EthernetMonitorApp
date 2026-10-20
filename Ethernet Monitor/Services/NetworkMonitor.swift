@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import AppKit
 import Observation
 import Network
 
@@ -73,6 +74,16 @@ final class NetworkMonitor {
 	@ObservationIgnored private var lastGatewayRefresh: Date = .distantPast
 	/// Transport is cached per interface: it can't change without one.
 	@ObservationIgnored private var lastTransportInterface: String?
+	/// Newest path reading waiting for the in-flight apply to finish.
+	@ObservationIgnored private var pendingPath: PathReading?
+	@ObservationIgnored private var isApplyingPath = false
+	@ObservationIgnored private var terminateObserver: NSObjectProtocol?
+
+	private struct PathReading {
+		let status: Status
+		let connectionType: ConnectionType
+		let interfaceName: String
+	}
 
 	private var shouldNotifyConnection: Bool {
 		settings.shouldNotifyConnection
@@ -159,18 +170,57 @@ final class NetworkMonitor {
 		self.rateHistory = monitor.rateHistory
 		// Sampling starts only once it is both wanted and connected.
 		applySamplingPolicy()
+
+		terminateObserver = NotificationCenter.default.addObserver(
+			forName: NSApplication.willTerminateNotification,
+			object: nil,
+			queue: nil
+		) { [weak self] _ in
+			MainActor.assumeIsolated {
+				self?.prepareForTermination()
+			}
+		}
 	}
 
-	// No deinit: teardown belongs to the collaborators (deinit is nonisolated).
+	// The terminate observer is the one resource the facade owns.
+	deinit {
+		if let terminateObserver {
+			NotificationCenter.default.removeObserver(terminateObserver)
+		}
+	}
 
 	// MARK: - Path updates
 
 	private func update(from path: NWPath) {
-		let status = PathMonitorHelpers.status(for: path)
-		let connectionType = PathMonitorHelpers.connectionType(for: path)
-		let interfaceName = PathMonitorHelpers.interfaceName(for: path)
+		pendingPath = PathReading(
+			status: PathMonitorHelpers.status(for: path),
+			connectionType: PathMonitorHelpers.connectionType(for: path),
+			interfaceName: PathMonitorHelpers.interfaceName(for: path)
+		)
+		guard !isApplyingPath else {
+			return
+		}
 		Task {
-			await apply(status: status, connectionType: connectionType, interfaceName: interfaceName)
+			await drainPathUpdates()
+		}
+	}
+
+	/// Applies readings one at a time, always moving to the newest queued one,
+	/// so a slow lookup can't publish state from an older link.
+	private func drainPathUpdates() async {
+		guard !isApplyingPath else {
+			return
+		}
+		isApplyingPath = true
+		defer { isApplyingPath = false }
+
+		while let reading = pendingPath {
+			pendingPath = nil
+			await apply(
+				status: reading.status,
+				connectionType: reading.connectionType,
+				interfaceName: reading.interfaceName
+			)
 		}
 	}
 
@@ -255,6 +305,12 @@ final class NetworkMonitor {
 		syncWiFiHandoffMessage()
 	}
 
+	/// Last-resort cleanup before the process exits; no async work can finish.
+	func prepareForTermination() {
+		wifiHandoff.restoreSynchronouslyIfNeeded()
+		syncWiFiHandoffMessage()
+	}
+
 	private func syncWiFiHandoffMessage() {
 		wifiHandoffMessage = wifiHandoff.lastFailure
 	}
@@ -293,7 +349,12 @@ final class NetworkMonitor {
 			hardwarePort = "-"
 			return
 		}
-		let result = await mediaProvider.fetch(interface: interfaceName)
+		let name = interfaceName
+		let result = await mediaProvider.fetch(interface: name)
+		// Drop the result if the interface changed while the fetch ran.
+		guard name == interfaceName else {
+			return
+		}
 		duplexMode = result.duplex
 		negotiatedSpeed = result.speed
 		hardwarePort = result.hardwarePort ?? "-"
@@ -322,10 +383,12 @@ final class NetworkMonitor {
 			gateway = "-"
 			return
 		}
-		gateway = await gatewayProvider.fetch()
-		if gateway.isEmpty {
-			gateway = "-"
+		let result = await gatewayProvider.fetch()
+		// Drop the result if the link went away while the lookup ran.
+		guard isConnected == .connected else {
+			return
 		}
+		gateway = result.isEmpty ? "-" : result
 	}
 
 	/// Reads how the link is attached (built-in, USB adapter, dock). Cached per

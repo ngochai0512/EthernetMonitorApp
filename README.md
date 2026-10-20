@@ -87,7 +87,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface. The same walk reads each USB node's `Device Speed`, and the row shows the slowest one, which is the ceiling the path imposes: a gigabit adapter behind a USB 2.0 hub reads `USB 2.0 (480 Mbps)`, so a sub-gigabit link can be traced to the hub rather than the adapter.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
-- The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, and restores Wi-Fi when it is switched off.
+- The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, restores Wi-Fi when it is switched off, and restores it on quit so quitting while docked doesn't leave the radio off.
 
 ## Tests
 

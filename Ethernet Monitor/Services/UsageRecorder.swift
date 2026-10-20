@@ -256,7 +256,7 @@ final class UsageRecorder {
 		terminateObserver = NotificationCenter.default.addObserver(
 			forName: NSApplication.willTerminateNotification,
 			object: nil,
-			queue: .main
+			queue: nil
 		) { [weak self] _ in
 			MainActor.assumeIsolated {
 				self?.flushSynchronously()

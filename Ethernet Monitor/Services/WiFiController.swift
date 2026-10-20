@@ -20,6 +20,8 @@ protocol WiFiControlling: Sendable {
 	/// Nil when the Mac has no Wi-Fi hardware.
 	func isPoweredOn() async -> Bool?
 	func setPowered(_ on: Bool) async -> WiFiPowerResult
+	/// Last resort during termination; blocks briefly on the calling thread.
+	func setPoweredSynchronously(_ on: Bool) -> WiFiPowerResult
 }
 
 struct SystemWiFiController: WiFiControlling {
@@ -32,15 +34,28 @@ struct SystemWiFiController: WiFiControlling {
 		self.wifiInterface = wifiInterface
 	}
 
-	// CoreWLAN calls block, so they stay off the main actor.
+	// CoreWLAN calls block, so the async paths run on a detached task.
 	nonisolated func isPoweredOn() async -> Bool? {
-		guard let interface = wifiInterface() else {
-			return nil
-		}
-		return interface.powerOn()
+		await Task.detached(priority: .utility) {
+			guard let interface = wifiInterface() else {
+				return nil
+			}
+			return interface.powerOn()
+		}.value
 	}
 
 	nonisolated func setPowered(_ on: Bool) async -> WiFiPowerResult {
+		await Task.detached(priority: .utility) {
+			setPoweredNow(on)
+		}.value
+	}
+
+	/// Termination cannot await, so this blocks on the calling thread.
+	nonisolated func setPoweredSynchronously(_ on: Bool) -> WiFiPowerResult {
+		setPoweredNow(on)
+	}
+
+	private nonisolated func setPoweredNow(_ on: Bool) -> WiFiPowerResult {
 		guard let interface = wifiInterface() else {
 			return .noWiFiHardware
 		}

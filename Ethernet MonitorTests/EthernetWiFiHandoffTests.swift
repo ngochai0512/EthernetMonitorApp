@@ -157,4 +157,20 @@ struct EthernetWiFiHandoffTests {
 		await handoff.restoreIfNeeded()
 		#expect(wifi.poweredOn == true)
 	}
+
+	// MARK: - Termination
+
+	@Test func synchronousRestorePutsWiFiBack() async {
+		let (handoff, wifi) = makeHandoff()
+		await handoff.linkDidChange(isConnected: true, isEthernet: true)
+		handoff.restoreSynchronouslyIfNeeded()
+		#expect(wifi.poweredOn == true)
+		#expect(wifi.setPowerCalls == [false, true])
+	}
+
+	@Test func synchronousRestoreSkipsWhenWeDidNotDisable() {
+		let (handoff, wifi) = makeHandoff()
+		handoff.restoreSynchronouslyIfNeeded()
+		#expect(wifi.setPowerCalls.isEmpty)
+	}
 }
