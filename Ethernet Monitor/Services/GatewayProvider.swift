@@ -20,8 +20,8 @@ struct SystemGatewayProvider: GatewayProviding {
 	}
 
 	func fetch() async -> String {
-		let output = await runner.run("/sbin/route", args: ["-n", "get", "default"])
-		let gw = parse(output)
+		let result = await runner.run("/sbin/route", args: ["-n", "get", "default"])
+		let gw = parse(result.output)
 		return gw.isEmpty ? "-" : gw
 	}
 

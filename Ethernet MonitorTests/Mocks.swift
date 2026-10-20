@@ -232,37 +232,45 @@ final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Se
 }
 
 /// In-memory usage store: no disk, and every save can be inspected.
-final class MockUsageHistoryStore: UsageHistoryStoring, @unchecked Sendable {
-	private let lock = NSLock()
-	private var stored: UsageHistory
-	private var saves = 0
+nonisolated struct MockUsageHistoryStore: UsageHistoryStoring {
+	private final class State: @unchecked Sendable {
+		let lock = NSLock()
+		var stored: UsageHistory
+		var saves = 0
+
+		init(history: UsageHistory) {
+			self.stored = history
+		}
+	}
+
+	private let state: State
 
 	init(history: UsageHistory = UsageHistory()) {
-		self.stored = history
+		state = State(history: history)
 	}
 
 	var history: UsageHistory {
-		lock.withLock {
-			stored
+		state.lock.withLock {
+			state.stored
 		}
 	}
 
 	var saveCount: Int {
-		lock.withLock {
-			saves
+		state.lock.withLock {
+			state.saves
 		}
 	}
 
 	func load() async -> UsageHistory {
-		lock.withLock {
-			stored
+		state.lock.withLock {
+			state.stored
 		}
 	}
 
-	func save(_ history: UsageHistory) async {
-		lock.withLock {
-			stored = history
-			saves += 1
+	func save(_ history: UsageHistory) {
+		state.lock.withLock {
+			state.stored = history
+			state.saves += 1
 		}
 	}
 }
@@ -331,9 +339,20 @@ struct MockInterfaceAddressProvider: InterfaceAddressProviding {
 }
 
 struct MockProcessRunner: ProcessRunning {
-	let stub: @Sendable (String, [String]) -> String
+	let stub: @Sendable (String, [String]) -> ProcessResult
 
-	func run(_ executablePath: String, args: [String]) async -> String {
+	/// Convenience for the common "successful output" case.
+	init(_ stub: @escaping @Sendable (String, [String]) -> String) {
+		self.stub = { path, args in
+			ProcessResult(output: stub(path, args), exitCode: 0, didTimeOut: false)
+		}
+	}
+
+	init(result: @escaping @Sendable (String, [String]) -> ProcessResult) {
+		self.stub = result
+	}
+
+	func run(_ executablePath: String, args: [String]) async -> ProcessResult {
 		stub(executablePath, args)
 	}
 }

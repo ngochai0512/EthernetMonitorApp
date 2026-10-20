@@ -9,7 +9,18 @@ import Foundation
 import os
 
 protocol ProcessRunning: Sendable {
-	func run(_ executablePath: String, args: [String]) async -> String
+	func run(_ executablePath: String, args: [String]) async -> ProcessResult
+}
+
+/// What a helper process produced, including how it ended.
+struct ProcessResult: Equatable, Sendable {
+	let output: String
+	let exitCode: Int32
+	let didTimeOut: Bool
+
+	var succeeded: Bool {
+		exitCode == 0 && !didTimeOut
+	}
 }
 
 struct SystemProcessRunner: ProcessRunning {
@@ -21,15 +32,16 @@ struct SystemProcessRunner: ProcessRunning {
 		self.timeout = timeout
 	}
 
-	func run(_ executablePath: String, args: [String]) async -> String {
+	func run(_ executablePath: String, args: [String]) async -> ProcessResult {
 		await Task.detached(priority: .utility) {
 			runSync(executablePath, args: args, timeout: timeout)
 		}.value
 	}
 
-	private nonisolated func runSync(_ executablePath: String, args: [String], timeout: TimeInterval) -> String {
+	private nonisolated func runSync(_ executablePath: String, args: [String], timeout: TimeInterval) -> ProcessResult {
 		let process = Process()
 		let pipe = Pipe()
+		let timedOut = TimeoutFlag()
 
 		process.executableURL = URL(filePath: executablePath)
 		process.arguments = args
@@ -40,6 +52,7 @@ struct SystemProcessRunner: ProcessRunning {
 			try process.run()
 			let killer = DispatchWorkItem {
 				if process.isRunning {
+					timedOut.mark()
 					process.terminate()
 				}
 			}
@@ -50,15 +63,36 @@ struct SystemProcessRunner: ProcessRunning {
 			process.waitUntilExit()
 			killer.cancel()
 
-			guard process.terminationStatus == 0 else {
+			if process.terminationStatus != 0 {
 				logger.error("\(executablePath, privacy: .public) \(args.joined(separator: " "), privacy: .public) exited with status \(process.terminationStatus, privacy: .public)")
-				return ""
 			}
-			return String(data: data, encoding: .utf8) ?? ""
+			return ProcessResult(
+				output: String(data: data, encoding: .utf8) ?? "",
+				exitCode: process.terminationStatus,
+				didTimeOut: timedOut.isSet
+			)
 		} catch {
-			// Launch failed (missing binary, permissions); callers treat it as no output.
+			// Launch failed (missing binary, permissions); the exit code is synthetic.
 			logger.error("Failed to launch \(executablePath, privacy: .public): \(error.localizedDescription, privacy: .public)")
-			return ""
+			return ProcessResult(output: "", exitCode: -1, didTimeOut: false)
+		}
+	}
+}
+
+/// Set by the timeout work item and read once the process has exited.
+private nonisolated final class TimeoutFlag: @unchecked Sendable {
+	private let lock = NSLock()
+	private var value = false
+
+	func mark() {
+		lock.withLock {
+			value = true
+		}
+	}
+
+	var isSet: Bool {
+		lock.withLock {
+			value
 		}
 	}
 }

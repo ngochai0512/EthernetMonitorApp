@@ -25,8 +25,8 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 
 	func fetch(interface: String) async -> MediaInfo {
 		guard interface != "-" else { return .unknown }
-		let output = await runner.run("/usr/sbin/networksetup", args: ["-getmedia", interface])
-		let parsed = parse(output)
+		let result = await runner.run("/usr/sbin/networksetup", args: ["-getmedia", interface])
+		let parsed = parse(result.output)
 		return MediaInfo(
 			speed: speedEnum(from: parsed.speed),
 			duplex: duplexEnum(from: parsed.duplex),

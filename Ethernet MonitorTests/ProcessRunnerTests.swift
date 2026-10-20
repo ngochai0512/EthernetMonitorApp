@@ -22,25 +22,43 @@ struct ProcessRunnerTests {
 			capture.args = args
 			return "stubbed"
 		}
-		let out = await runner.run("/usr/sbin/networksetup", args: ["-getmedia", "en0"])
-		#expect(out == "stubbed")
+		let result = await runner.run("/usr/sbin/networksetup", args: ["-getmedia", "en0"])
+		#expect(result.output == "stubbed")
+		#expect(result.exitCode == 0)
+		#expect(!result.didTimeOut)
+		#expect(result.succeeded)
 		#expect(capture.path == "/usr/sbin/networksetup")
 		#expect(capture.args == ["-getmedia", "en0"])
 	}
 
 	@Test @MainActor func systemRunnerEchoesStdout() async {
 		let runner = SystemProcessRunner(timeout: 5)
-		let out = await runner.run("/bin/echo", args: ["hello"])
-		#expect(out.trimmingCharacters(in: .whitespacesAndNewlines) == "hello")
+		let result = await runner.run("/bin/echo", args: ["hello"])
+		#expect(result.output.trimmingCharacters(in: .whitespacesAndNewlines) == "hello")
+		#expect(result.succeeded)
 	}
 
-	@Test @MainActor func systemRunnerMissingBinaryYieldsEmpty() async {
+	@Test @MainActor func systemRunnerMissingBinaryReportsFailure() async {
 		let runner = SystemProcessRunner(timeout: 2)
-		#expect(await runner.run("/nonexistent/binary-xyz", args: []) == "")
+		let result = await runner.run("/nonexistent/binary-xyz", args: [])
+		#expect(result.output == "")
+		#expect(result.exitCode != 0)
+		#expect(!result.succeeded)
 	}
 
-	@Test @MainActor func systemRunnerNonZeroExitYieldsEmpty() async {
+	@Test @MainActor func systemRunnerNonZeroExitReportsFailure() async {
 		let runner = SystemProcessRunner(timeout: 2)
-		#expect(await runner.run("/usr/bin/false", args: []) == "")
+		let result = await runner.run("/usr/bin/false", args: [])
+		#expect(result.output == "")
+		#expect(result.exitCode != 0)
+		#expect(!result.succeeded)
+	}
+
+	@Test @MainActor func systemRunnerKeepsStdoutOnFailure() async {
+		let runner = SystemProcessRunner(timeout: 2)
+		let result = await runner.run("/bin/sh", args: ["-c", "printf boom; exit 3"])
+		#expect(result.output == "boom")
+		#expect(result.exitCode == 3)
+		#expect(!result.succeeded)
 	}
 }
