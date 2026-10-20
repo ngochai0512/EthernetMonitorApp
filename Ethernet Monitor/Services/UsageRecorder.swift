@@ -28,7 +28,8 @@ final class UsageRecorder {
 	private var sampleInFlight = false
 	private var lastSavedHour: Date?
 	private var hasLoaded = false
-	private var saveTask: Task<Void, Never>?
+	private var generation = 0
+	private let saveQueue = DispatchQueue(label: "UsageRecorder.save")
 	private var sleepObserver: NSObjectProtocol?
 	private var terminateObserver: NSObjectProtocol?
 
@@ -65,22 +66,37 @@ final class UsageRecorder {
 			return
 		}
 		hasLoaded = true
-		history = await store.load()
+		let generation = self.generation
+		let loaded = await store.load()
+		// A clear landed while the read was in flight; it wins.
+		guard generation == self.generation else {
+			return
+		}
+		history = loaded
 		onChange?()
 	}
 
-	/// Writes the current recap in the background; saves are serialized so an
-	/// older snapshot can never land after a newer one.
+	/// Writes the current recap on a serial queue, so queued saves land in order.
 	func flush() {
 		let snapshot = history
-		let previous = saveTask
-		saveTask = Task {
-			_ = await previous?.value
-			await store.save(snapshot)
+		let store = self.store
+		saveQueue.async {
+			store.save(snapshot)
+		}
+	}
+
+	/// Last-resort write on quit: drains queued saves, then writes the latest.
+	func flushSynchronously() {
+		let snapshot = history
+		let store = self.store
+		saveQueue.sync {
+			store.save(snapshot)
 		}
 	}
 
 	func clear() {
+		generation += 1
+		hasLoaded = true
 		history = UsageHistory()
 		lastCounts = nil
 		lastReadUptime = nil
@@ -243,7 +259,7 @@ final class UsageRecorder {
 			queue: .main
 		) { [weak self] _ in
 			MainActor.assumeIsolated {
-				self?.flush()
+				self?.flushSynchronously()
 			}
 		}
 	}

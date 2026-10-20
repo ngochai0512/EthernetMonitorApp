@@ -10,12 +10,13 @@ import os
 
 protocol UsageHistoryStoring: Sendable {
 	func load() async -> UsageHistory
-	func save(_ history: UsageHistory) async
+	/// Writes synchronously; callers run it on a background queue.
+	func save(_ history: UsageHistory)
 }
 
 /// One JSON file in Application Support. Small and bounded by retention, so a
 /// whole-file rewrite is cheaper than a database.
-struct FileUsageHistoryStore: UsageHistoryStoring {
+nonisolated struct FileUsageHistoryStore: UsageHistoryStoring {
 	let fileURL: URL
 
 	private static let logger = Logger(
@@ -68,7 +69,7 @@ struct FileUsageHistoryStore: UsageHistoryStoring {
 		}
 	}
 
-	func save(_ history: UsageHistory) async {
+	func save(_ history: UsageHistory) {
 		let data: Data
 		do {
 			data = try Self.encoder.encode(history)
@@ -79,23 +80,15 @@ struct FileUsageHistoryStore: UsageHistoryStoring {
 			return
 		}
 
-		let url = fileURL
-		let message = await Task.detached(priority: .utility) { () -> String? in
-			do {
-				try FileManager.default.createDirectory(
-					at: url.deletingLastPathComponent(),
-					withIntermediateDirectories: true
-				)
-				try data.write(to: url, options: .atomic)
-				return nil
-			} catch {
-				return error.localizedDescription
-			}
-		}.value
-
-		if let message {
+		do {
+			try FileManager.default.createDirectory(
+				at: fileURL.deletingLastPathComponent(),
+				withIntermediateDirectories: true
+			)
+			try data.write(to: fileURL, options: .atomic)
+		} catch {
 			Self.logger.error(
-				"Could not save usage history at \(url.path, privacy: .public): \(message, privacy: .public)"
+				"Could not save usage history at \(fileURL.path, privacy: .public): \(error.localizedDescription, privacy: .public)"
 			)
 		}
 	}

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct UsageHourHighlight: Equatable, Sendable {
+nonisolated struct UsageHourHighlight: Equatable, Sendable {
 	let hour: Int // 0...23, local time
 	let downloaded: UInt64
 	let uploaded: UInt64
@@ -17,7 +17,7 @@ struct UsageHourHighlight: Equatable, Sendable {
 	}
 }
 
-enum UsageStatistics {
+nonisolated enum UsageStatistics {
 	// MARK: - Period filtering
 
 	static func days(

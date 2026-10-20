@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct UsageDay: Codable, Equatable, Identifiable, Sendable {
+nonisolated struct UsageDay: Codable, Equatable, Identifiable, Sendable {
 	let day: Date
 	var downloaded: UInt64
 	var uploaded: UInt64

@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct UsageHour: Codable, Equatable, Identifiable, Sendable {
+nonisolated struct UsageHour: Codable, Equatable, Identifiable, Sendable {
 	let hour: Date
 	var downloaded: UInt64
 	var uploaded: UInt64

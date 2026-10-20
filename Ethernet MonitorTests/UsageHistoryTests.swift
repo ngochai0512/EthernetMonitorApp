@@ -262,7 +262,7 @@ struct UsageHistoryTests {
 			calendar: calendar
 		)
 
-		await store.save(history)
+		store.save(history)
 		let loaded = await store.load()
 		#expect(loaded == history)
 	}

@@ -180,6 +180,43 @@ struct UsageRecorderTests {
 		#expect(recorder.history.isEmpty)
 	}
 
+	@Test func clearBeforeLoadWins() async {
+		var seeded = UsageHistory()
+		seeded.record(
+			downloaded: 10,
+			uploaded: 20,
+			downloadRate: nil,
+			uploadRate: nil,
+			at: start
+		)
+		let store = MockUsageHistoryStore(history: seeded)
+		let recorder = UsageRecorder(
+			interval: 60,
+			byteProvider: FixedByteProvider(),
+			store: store
+		)
+
+		recorder.clear()
+		await recorder.load()
+
+		#expect(recorder.history.isEmpty)
+	}
+
+	@Test func synchronousFlushWritesTheLatestSnapshot() {
+		let (recorder, store) = makeRecorder()
+		recorder.record(counts(1_000, 500), at: start, uptime: 0, interface: "en0")
+		recorder.record(
+			counts(2_000, 1_000),
+			at: start.addingTimeInterval(60),
+			uptime: 60,
+			interface: "en0"
+		)
+
+		recorder.flushSynchronously()
+
+		#expect(store.history == recorder.history)
+	}
+
 	// MARK: - Lifecycle
 
 	@Test func startAndStopTrackTheTimer() {

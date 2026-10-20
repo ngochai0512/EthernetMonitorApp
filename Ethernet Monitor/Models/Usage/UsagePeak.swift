@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct UsagePeak: Codable, Equatable, Sendable {
+nonisolated struct UsagePeak: Codable, Equatable, Sendable {
 	var downloadRate: Double // bytes/sec
 	var downloadAt: Date?
 	var uploadRate: Double // bytes/sec

@@ -7,7 +7,7 @@
 
 import Foundation
 
-enum UsagePeriod: String, CaseIterable, Identifiable {
+nonisolated enum UsagePeriod: String, CaseIterable, Identifiable {
 	case month = "1m"
 	case quarter = "3m"
 	case halfYear = "6m"

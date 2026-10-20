@@ -99,7 +99,7 @@ struct PreviewByteCountProvider: InterfaceByteCountProviding {
 }
 
 /// In-memory recap so previews render a populated pane without disk access.
-struct PreviewUsageHistoryStore: UsageHistoryStoring {
+nonisolated struct PreviewUsageHistoryStore: UsageHistoryStoring {
 	let history: UsageHistory
 
 	init(history: UsageHistory = PreviewUsageHistory.seeded()) {
@@ -110,10 +110,10 @@ struct PreviewUsageHistoryStore: UsageHistoryStoring {
 		history
 	}
 
-	func save(_ history: UsageHistory) async {}
+	func save(_ history: UsageHistory) {}
 }
 
-enum PreviewUsageHistory {
+nonisolated enum PreviewUsageHistory {
 	/// A month of shaped totals so the charts have a recognizable silhouette.
 	static func seeded(now: Date = .now, calendar: Calendar = .current) -> UsageHistory {
 		var history = UsageHistory()

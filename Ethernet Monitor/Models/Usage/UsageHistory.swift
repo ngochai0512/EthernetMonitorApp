@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct UsageHistory: Codable, Equatable, Sendable {
+nonisolated struct UsageHistory: Codable, Equatable, Sendable {
 	var days: [UsageDay]
 	var hours: [UsageHour]
 	var peak: UsagePeak
