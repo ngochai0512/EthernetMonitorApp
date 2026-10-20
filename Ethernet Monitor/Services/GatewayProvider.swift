@@ -34,9 +34,3 @@ struct SystemGatewayProvider: GatewayProviding {
 			.trimmingCharacters(in: .whitespaces) ?? ""
 	}
 }
-
-struct MockGatewayProvider: GatewayProviding {
-	let gateway: String
-	func fetch() async -> String { gateway }
-	func parse(_ output: String) -> String { gateway }
-}

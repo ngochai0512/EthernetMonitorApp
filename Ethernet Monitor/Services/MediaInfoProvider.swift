@@ -98,16 +98,3 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 		}
 	}
 }
-
-struct MockMediaInfoProvider: MediaInfoProviding {
-	let result: MediaInfo
-
-	init(speed: NegotiatingSpeed = .unknown, duplex: DuplexMode = .unknown, hardwarePort: String? = nil) {
-		result = MediaInfo(speed: speed, duplex: duplex, hardwarePort: hardwarePort)
-	}
-
-	func fetch(interface: String) async -> MediaInfo { result }
-	func parse(_ output: String) -> (speed: String?, duplex: String?, hardwarePort: String?) { (nil, nil, nil) }
-	func duplexEnum(from raw: String?) -> DuplexMode { .unknown }
-	func speedEnum(from raw: String?) -> NegotiatingSpeed { .unknown }
-}

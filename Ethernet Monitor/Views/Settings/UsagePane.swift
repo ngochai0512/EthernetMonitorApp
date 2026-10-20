@@ -111,12 +111,21 @@ struct UsagePane: View {
 					periodPicker
 				}
 				Section {
-					ContentUnavailableView {
-						Label("Collecting data", systemImage: "chart.bar.xaxis")
-					} description: {
-						Text("Totals, peaks, and graphs appear after the first samples. Only traffic while Ethernet Monitor is running is counted.")
+					if trackUsageHistory {
+						ContentUnavailableView {
+							Label("Collecting data", systemImage: "chart.bar.xaxis")
+						} description: {
+							Text("Totals, peaks, and graphs appear after the first samples. Only traffic while Ethernet Monitor is running is counted.")
+						}
+						.frame(maxWidth: .infinity, minHeight: 180)
+					} else {
+						ContentUnavailableView {
+							Label("Tracking is off", systemImage: "pause.circle")
+						} description: {
+							Text("Turn on Track usage history below to start collecting totals and peaks.")
+						}
+						.frame(maxWidth: .infinity, minHeight: 180)
 					}
-					.frame(maxWidth: .infinity, minHeight: 180)
 				}
 			} else {
 				Section {

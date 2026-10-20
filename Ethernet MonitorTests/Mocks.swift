@@ -266,3 +266,74 @@ final class MockUsageHistoryStore: UsageHistoryStoring, @unchecked Sendable {
 		}
 	}
 }
+
+// MARK: - Mock doubles
+
+/// Fixed settings for tests.
+struct MockAppSettings: AppSettingsProviding {
+	var enableNotifications = false
+	var notifyConnection = false
+	var notifyHalfDuplex = false
+	var notifySpeedFallback = false
+	var graphInterval: TimeInterval = 0.5
+	var disableWiFiOnEthernet = false
+	var trackUsageHistory = false
+	var usageInterval: TimeInterval = 60
+
+	var shouldNotifyConnection: Bool { enableNotifications && notifyConnection }
+	var shouldNotifyHalfDuplex: Bool { enableNotifications && notifyHalfDuplex }
+	var shouldNotifySpeedFallback: Bool { enableNotifications && notifySpeedFallback }
+}
+
+struct MockGatewayProvider: GatewayProviding {
+	let gateway: String
+
+	func fetch() async -> String {
+		gateway
+	}
+
+	func parse(_ output: String) -> String {
+		gateway
+	}
+}
+
+struct MockMediaInfoProvider: MediaInfoProviding {
+	let result: MediaInfo
+
+	init(speed: NegotiatingSpeed = .unknown, duplex: DuplexMode = .unknown, hardwarePort: String? = nil) {
+		result = MediaInfo(speed: speed, duplex: duplex, hardwarePort: hardwarePort)
+	}
+
+	func fetch(interface: String) async -> MediaInfo {
+		result
+	}
+
+	func parse(_ output: String) -> (speed: String?, duplex: String?, hardwarePort: String?) {
+		(nil, nil, nil)
+	}
+
+	func duplexEnum(from raw: String?) -> DuplexMode {
+		.unknown
+	}
+
+	func speedEnum(from raw: String?) -> NegotiatingSpeed {
+		.unknown
+	}
+}
+
+struct MockInterfaceAddressProvider: InterfaceAddressProviding {
+	let ipv4: String?
+	let ipv6: String?
+
+	func ipAddress(for interface: String) async -> (ipv4: String?, ipv6: String?) {
+		(ipv4, ipv6)
+	}
+}
+
+struct MockProcessRunner: ProcessRunning {
+	let stub: @Sendable (String, [String]) -> String
+
+	func run(_ executablePath: String, args: [String]) async -> String {
+		stub(executablePath, args)
+	}
+}

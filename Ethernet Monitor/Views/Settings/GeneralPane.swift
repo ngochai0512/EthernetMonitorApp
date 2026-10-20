@@ -10,6 +10,7 @@
 import SwiftUI
 import ServiceManagement
 import UserNotifications
+import os
 
 struct GeneralPane: View {
 	@Environment(NetworkMonitor.self) private var monitor
@@ -21,6 +22,7 @@ struct GeneralPane: View {
 	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = true
 	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = false
 	@State private var notificationError: String?
+	private let logger = Logger(subsystem: "EthernetMonitor", category: "General")
 	
 	var body: some View {
 		Form {
@@ -112,7 +114,11 @@ struct GeneralPane: View {
 				}
 				loginError = nil
 			} catch {
-				loginError = error.localizedDescription
+				let action = on ? "enable" : "disable"
+				logger.error("Failed to \(action, privacy: .public) start at login: \(error.localizedDescription, privacy: .public)")
+				loginError = on
+					? "Couldn't turn on Start at login. Check System Settings → General → Login Items."
+					: "Couldn't turn off Start at login. Check System Settings → General → Login Items."
 				launchAtLogin = SMAppService.mainApp.status == .enabled
 			}
 		}
@@ -127,8 +133,9 @@ struct GeneralPane: View {
 				notificationError = "Denied in System Settings → Notifications."
 			}
 		} catch {
+			logger.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
 			enableNotifications = false
-			notificationError = error.localizedDescription
+			notificationError = "Couldn't request notification permission. Check System Settings → Notifications."
 		}
 	}
 }

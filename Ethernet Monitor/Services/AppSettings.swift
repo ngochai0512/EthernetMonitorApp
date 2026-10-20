@@ -82,19 +82,3 @@ struct AppSettings: AppSettingsProviding {
 		enableNotifications && notifySpeedFallback
 	}
 }
-
-// Fixed values for tests.
-struct MockAppSettings: AppSettingsProviding {
-	var enableNotifications = false
-	var notifyConnection = false
-	var notifyHalfDuplex = false
-	var notifySpeedFallback = false
-	var graphInterval: TimeInterval = 0.5
-	var disableWiFiOnEthernet = false
-	var trackUsageHistory = false
-	var usageInterval: TimeInterval = 60
-
-	var shouldNotifyConnection: Bool { enableNotifications && notifyConnection }
-	var shouldNotifyHalfDuplex: Bool { enableNotifications && notifyHalfDuplex }
-	var shouldNotifySpeedFallback: Bool { enableNotifications && notifySpeedFallback }
-}

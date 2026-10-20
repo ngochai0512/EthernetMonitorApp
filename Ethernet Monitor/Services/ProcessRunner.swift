@@ -62,12 +62,3 @@ struct SystemProcessRunner: ProcessRunning {
 		}
 	}
 }
-
-// Injected stub for tests and previews.
-struct MockProcessRunner: ProcessRunning {
-	let stub: @Sendable (String, [String]) -> String
-
-	func run(_ executablePath: String, args: [String]) async -> String {
-		stub(executablePath, args)
-	}
-}

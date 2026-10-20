@@ -60,9 +60,3 @@ struct SystemInterfaceAddressProvider: InterfaceAddressProviding {
 		return String(cString: host)
 	}
 }
-
-struct MockInterfaceAddressProvider: InterfaceAddressProviding {
-	let ipv4: String?
-	let ipv6: String?
-	func ipAddress(for interface: String) async -> (ipv4: String?, ipv6: String?) { (ipv4, ipv6) }
-}

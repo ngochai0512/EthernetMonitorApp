@@ -54,8 +54,10 @@ struct AboutView: View {
 					.frame(height: 12)
 				
 				
-				Link("GitHub", destination: URL(string: "https://github.com/ngochai0512")!)
+				if let githubURL = URL(string: "https://github.com/ngochai0512") {
+					Link("GitHub", destination: githubURL)
 						.font(.system(size: 12))
+				}
 				
 				Spacer()
 					.frame(height: 8)

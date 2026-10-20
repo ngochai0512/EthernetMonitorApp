@@ -12,9 +12,9 @@ import SwiftUI
 struct DisconnectedView: View {
 	var body: some View {
 		ContentUnavailableView {
-			Label("No Internet connection.", systemImage: "network.slash")
+			Label("No Ethernet connection.", systemImage: "network.slash")
 		} description: {
-			Text("Plug in an Ethernet cable to see live stats.")
+			Text("Connect an Ethernet cable to see live stats.")
 		}
 	}
 }

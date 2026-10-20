@@ -38,6 +38,59 @@ struct PreviewHandoffOwnership: HandoffOwnershipStoring {
 	func setHasDisabledWiFi(_ value: Bool) {}
 }
 
+/// Frozen addresses; a preview never reads the interface list.
+struct PreviewAddressProvider: InterfaceAddressProviding {
+	func ipAddress(for interface: String) async -> (ipv4: String?, ipv6: String?) {
+		("192.168.1.10", "fe80::1")
+	}
+}
+
+/// Frozen media info; a preview never shells out to `networksetup`.
+struct PreviewMediaInfoProvider: MediaInfoProviding {
+	func fetch(interface: String) async -> MediaInfo {
+		MediaInfo(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN")
+	}
+
+	func parse(_ output: String) -> (speed: String?, duplex: String?, hardwarePort: String?) {
+		(nil, nil, nil)
+	}
+
+	func duplexEnum(from raw: String?) -> DuplexMode {
+		.unknown
+	}
+
+	func speedEnum(from raw: String?) -> NegotiatingSpeed {
+		.unknown
+	}
+}
+
+/// Frozen gateway; a preview never runs `route`.
+struct PreviewGatewayProvider: GatewayProviding {
+	func fetch() async -> String {
+		"192.168.1.1"
+	}
+
+	func parse(_ output: String) -> String {
+		"192.168.1.1"
+	}
+}
+
+/// Frozen settings; a preview never reads UserDefaults.
+struct PreviewSettings: AppSettingsProviding {
+	var enableNotifications = false
+	var notifyConnection = false
+	var notifyHalfDuplex = false
+	var notifySpeedFallback = false
+	var graphInterval: TimeInterval = 0.5
+	var disableWiFiOnEthernet = false
+	var trackUsageHistory = false
+	var usageInterval: TimeInterval = 60
+
+	var shouldNotifyConnection: Bool { false }
+	var shouldNotifyHalfDuplex: Bool { false }
+	var shouldNotifySpeedFallback: Bool { false }
+}
+
 /// Frozen byte counters; a preview never touches the kernel.
 struct PreviewByteCountProvider: InterfaceByteCountProviding {
 	func counts(for interface: String) async -> InterfaceByteCounts {
@@ -86,11 +139,11 @@ enum PreviewMonitors {
 	static func connected() -> NetworkMonitor {
 		let monitor = NetworkMonitor(
 			pathMonitor: PreviewPathMonitor(),
-			addressProvider: MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1"),
-			mediaProvider: MockMediaInfoProvider(speed: .thousandBaseT, duplex: .full, hardwarePort: "USB 10/100/1000 LAN"),
-			gatewayProvider: MockGatewayProvider(gateway: "192.168.1.1"),
+			addressProvider: PreviewAddressProvider(),
+			mediaProvider: PreviewMediaInfoProvider(),
+			gatewayProvider: PreviewGatewayProvider(),
 			transportProvider: PreviewEthernetTransportProvider(),
-			settings: MockAppSettings(),
+			settings: PreviewSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
 			usageRecorder: UsageRecorder(
@@ -127,7 +180,7 @@ enum PreviewMonitors {
 		let monitor = NetworkMonitor(
 			pathMonitor: PreviewPathMonitor(),
 			transportProvider: PreviewEthernetTransportProvider(),
-			settings: MockAppSettings(),
+			settings: PreviewSettings(),
 			notifier: PreviewNotifier(),
 			throughput: ThroughputMonitor(interval: 3600),
 			usageRecorder: UsageRecorder(

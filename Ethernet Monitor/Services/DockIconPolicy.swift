@@ -2,7 +2,7 @@
 //  DockIconPolicy.swift
 //  Ethernet Monitor
 //
-//  Temporary Dock icon and app menu while the menu-bar popover is open.
+//  Dock icon and app menu while the popover, app menu, or aux windows are open.
 //
 
 import AppKit
