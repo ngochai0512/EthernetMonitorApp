@@ -17,6 +17,24 @@ Read this before exploring; it saves a full README pass.
 
 Before saying "done": build, run the narrowest suite then the full suite, confirm zero new warnings, and update `README.md` if user-visible behavior changed. Full checklist in section 9.
 
+### Reference Docs
+
+Primary sources for anything unfamiliar. Where a rule below is stricter than a doc, the rule below wins.
+
+| Area | Reference |
+| --- | --- |
+| Swift language | https://developer.apple.com/documentation/swift |
+| API naming & design | https://www.swift.org/documentation/api-design-guidelines/ |
+| SwiftUI | https://developer.apple.com/documentation/swiftui |
+| App Organization (`MenuBarExtra`, `Settings`) | https://developer.apple.com/documentation/swiftui/app-organization |
+| AppKit (`NSImage`, `NSWorkspace`, dock policy) | https://developer.apple.com/documentation/appkit |
+| Human Interface Guidelines (menu bar, layout) | https://developer.apple.com/design/human-interface-guidelines/ |
+| Swift Concurrency | https://developer.apple.com/documentation/swift/concurrency |
+| Swift Testing (unit tests) | https://developer.apple.com/documentation/testing |
+| XCTest (UI tests) | https://developer.apple.com/documentation/xctest |
+
+Verify API availability against the macOS 26.0 floor (section 5) before using a symbol; ask first if it's newer.
+
 ## 1. Verify, Don't Assume
 
 - Read the code before changing it. Never edit from memory of an earlier turn.
@@ -92,7 +110,7 @@ Before saying "done": build, run the narrowest suite then the full suite, confir
 - **Previews/mocks:** previews and stories use frozen fakes — never live services, timers, or network in a preview.
 - **Accessibility:** icon-only controls get labels; selection state is exposed; dynamic type and localization must not clip (prefer minimum sizes over fixed frames).
 - **UI text:** user-facing copy is product copy — don't "improve" wording unprompted; flag inaccuracies instead.
-- **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives.
+- **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives. Reference list in "Reference Docs" above.
 - **Indentation:** tabs, one tab per nesting level (the codebase standard). No trailing whitespace.
 - **Coding style for Swift/SwiftUI:** do not use one-line code since it is hard to see and debug.
 
