@@ -43,8 +43,8 @@ struct AppearancePane: View {
 
 	var body: some View {
 		Form {
-			Section("Menu Bar") {
-				Picker("Mode", selection: $menuBarModeRaw) {
+			Section(Strings.sectionMenuBar) {
+				Picker(Strings.mode, selection: $menuBarModeRaw) {
 					ForEach(MenuBarMode.allCases) { mode in
 						Text(mode.title).tag(mode.rawValue)
 					}
@@ -52,12 +52,12 @@ struct AppearancePane: View {
 				.pickerStyle(.segmented)
 
 				if currentMode == .metrics {
-					Picker("Rate format", selection: $rateStyleRaw) {
+					Picker(Strings.rateFormat, selection: $rateStyleRaw) {
 						ForEach(RateStyle.allCases) { style in
 							Text(style.title).tag(style.rawValue)
 						}
 					}
-					Picker("Units", selection: $bandwidthUnitRaw) {
+					Picker(Strings.units, selection: $bandwidthUnitRaw) {
 						ForEach(BandwidthUnit.allCases) { unit in
 							Text(unit.title).tag(unit.rawValue)
 						}
@@ -65,7 +65,7 @@ struct AppearancePane: View {
 				}
 
 				if currentMode == .linkSpeed {
-					Picker("Link speed format", selection: $linkSpeedStyleRaw) {
+					Picker(Strings.linkSpeedFormat, selection: $linkSpeedStyleRaw) {
 						ForEach(LinkSpeedStyle.allCases) { style in
 							Text(style.title).tag(style.rawValue)
 						}
@@ -73,7 +73,7 @@ struct AppearancePane: View {
 				}
 
 				HStack {
-					Text("Preview")
+					Text(Strings.preview)
 					Spacer()
 					MenuBarTokensView(
 						tokens: previewTokens,
@@ -84,7 +84,7 @@ struct AppearancePane: View {
 					.background(RoundedRectangle(cornerRadius: 8).fill(.quinary))
 				}
 			}
-			Section("Status Symbols") {
+			Section(Strings.sectionStatusSymbols) {
 				ScrollView(.horizontal, showsIndicators:false) {
 					LazyHStack(spacing:8) {
 						ForEach(NetworkIcon.allCases) { icon in
@@ -123,7 +123,7 @@ struct AppearancePane: View {
 				.foregroundStyle(.secondary)
 
 				HStack{
-					Text("Icon Preview")
+					Text(Strings.iconPreview)
 					Spacer()
 					let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server
 					icon.image(for:true)
@@ -131,30 +131,30 @@ struct AppearancePane: View {
 				}
 			}
 
-			Section("Menu Layout") {
-				Picker("Style", selection: $menuStyleRaw) {
+			Section(Strings.sectionMenuLayout) {
+				Picker(Strings.style, selection: $menuStyleRaw) {
 					ForEach(MenuBarStyle.allCases){ m in
 						Text(m.title).tag(m.rawValue)
 					}
 				}
 			}
 
-			Section("Graph") {
-				Toggle("Show live graph", isOn: $showRateGraph)
+			Section(Strings.sectionGraph) {
+				Toggle(Strings.showLiveGraph, isOn: $showRateGraph)
 					.toggleStyle(.switch)
-				Picker("Update speed", selection: $graphInterval) {
-					Text("Ultra-fast (0.25s)").tag(0.25)
-					Text("Fast (0.5s)").tag(0.5)
-					Text("Normal (1s)").tag(1.0)
-					Text("Power saver (2s)").tag(2.0)
+				Picker(Strings.updateSpeed, selection: $graphInterval) {
+					Text(Strings.updateSpeedUltraFast).tag(0.25)
+					Text(Strings.updateSpeedFast).tag(0.5)
+					Text(Strings.updateSpeedNormal).tag(1.0)
+					Text(Strings.updateSpeedPowerSaver).tag(2.0)
 				}
-				Text("Faster updates feel smoother but wake CPU more often. Affects live graph and menu bar metrics.")
+				Text(Strings.graphFootnote)
 					.font(.caption)
 					.foregroundStyle(.secondary)
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle("Appearance")
+		.navigationTitle(Strings.paneAppearance)
 	}
 }
 #Preview{

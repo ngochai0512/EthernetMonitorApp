@@ -34,23 +34,23 @@ struct NetworkInfoView: View {
 			// the label's line, and an 8-point rhythm between rows.
 			Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
 				GridRow {
-					fieldLabel("Status")
+					fieldLabel(Strings.cardStatus)
 					StatusValue(status: networkMonitor.isConnected)
 						.bold()
 				}
 
 				GridRow {
-					fieldLabel("Type")
+					fieldLabel(Strings.cardType)
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 
 				GridRow {
-					fieldLabel("Interface")
+					fieldLabel(Strings.cardInterface)
 					Text(networkMonitor.interfaceName)
 				}
 
 				GridRow {
-					fieldLabel("Adapter")
+					fieldLabel(Strings.cardAdapter)
 					AdapterValue(
 						transport: networkMonitor.ethernetTransport,
 						hardwarePort: networkMonitor.hardwarePort
@@ -58,39 +58,39 @@ struct NetworkInfoView: View {
 				}
 
 				GridRow {
-					fieldLabel("IPv4 Address")
+					fieldLabel(Strings.fieldIPv4Address)
 					AddressValue(value: networkMonitor.ipv4Address)
 				}
 
 				GridRow {
-					fieldLabel("IPv6 Address")
+					fieldLabel(Strings.fieldIPv6Address)
 					AddressValue(value: networkMonitor.ipv6Address)
 				}
 
 				GridRow {
-					fieldLabel("Gateway")
+					fieldLabel(Strings.cardGateway)
 					AddressValue(value: networkMonitor.gateway)
 				}
 
 				GridRow {
-					fieldLabel("Duplex Mode")
+					fieldLabel(Strings.cardDuplexMode)
 					DuplexValue(mode: networkMonitor.duplexMode)
 				}
 
 				GridRow {
-					fieldLabel("Negotiating Speed")
+					fieldLabel(Strings.fieldNegotiatingSpeed)
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 
 				// The graph below shows both rates; when it is off, show text.
 				if !showRateGraph {
 					GridRow {
-						fieldLabel("Download")
+						fieldLabel(Strings.cardDownload)
 						RateValue(rate: networkMonitor.downloadRate)
 					}
 
 					GridRow {
-						fieldLabel("Upload")
+						fieldLabel(Strings.cardUpload)
 						RateValue(rate: networkMonitor.uploadRate)
 					}
 				}

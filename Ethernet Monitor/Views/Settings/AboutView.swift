@@ -11,8 +11,8 @@ import SwiftUI
 import ImageIO
 
 struct AboutView: View {
-	var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—" }
-	var buildNumber: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—" }
+	var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Strings.placeholder }
+	var buildNumber: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? Strings.placeholder }
 	@State private var thumb: NSImage? // Small cached thumbnail; the full icon is far larger.
 	
 	var body: some View {
@@ -36,17 +36,17 @@ struct AboutView: View {
 			}
 			
 			VStack(alignment: .leading, spacing: 4) {
-				Text("Ethernet Monitor")
+				Text(Strings.appName)
 					.font(.system(size: 26, weight: .bold))
 				
-				Text("Version \(version) (\(buildNumber))")
+				Text(Strings.aboutVersion(version, build: buildNumber))
 					.font(.system(size: 13))
 					.foregroundStyle(.secondary)
 				
 				Spacer()
 					.frame(height: 12)
 				
-				Text("Live Ethernet status, rates\nand link health for your Mac.")
+				Text(Strings.aboutTagline)
 					.font(.system(size: 12))
 					.foregroundStyle(.secondary)
 				
@@ -62,11 +62,11 @@ struct AboutView: View {
 				Spacer()
 					.frame(height: 8)
 				
-				Text("© 2026 Ngoc Hari")
+				Text(Strings.copyright)
 					.font(.system(size: 11))
 					.foregroundStyle(.tertiary)
 				
-				Text("Built by a Hanoian student.")
+				Text(Strings.credit)
 					.font(.system(size: 11))
 					.foregroundStyle(.secondary)
 			}

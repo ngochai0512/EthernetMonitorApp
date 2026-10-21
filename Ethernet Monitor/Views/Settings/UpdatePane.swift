@@ -18,23 +18,23 @@ struct UpdatePane: View {
 	
 	@State private var lastChecked: String?
 	private var currentVersion: String {
-		let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
-		let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
-		return "\(v) (\(b))"
+		let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Strings.placeholder
+		let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? Strings.placeholder
+		return Strings.aboutVersion(v, build: b)
 	}
 	
 	var body: some View {
 		Form {
-			Section("Automatic Updates") {
-				Toggle("Automatically check for updates in the background", isOn: $autoCheckForUpdate)
+			Section(Strings.sectionAutomaticUpdates) {
+				Toggle(Strings.autoCheckForUpdates, isOn: $autoCheckForUpdate)
 					.toggleStyle(.switch)
-				Toggle("Automatically download updates", isOn: $autoDownloadUpdate)
+				Toggle(Strings.autoDownloadUpdates, isOn: $autoDownloadUpdate)
 					.toggleStyle(.switch)
 					.disabled(!autoCheckForUpdate)
 				Toggle(isOn: $autoInstallUpdate) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Automatically install updates")
-						Text("Download requires check; install requires download.")
+						Text(Strings.autoInstallUpdates)
+						Text(Strings.autoInstallDescription)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 					}
@@ -44,10 +44,10 @@ struct UpdatePane: View {
 				
 			}
 			
-			Section("Version") {
+			Section(Strings.sectionVersion) {
 				HStack {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Current version")
+						Text(Strings.currentVersion)
 						Text(currentVersion)
 							.font(.caption)
 							.foregroundStyle(.secondary)
@@ -55,22 +55,22 @@ struct UpdatePane: View {
 					Spacer()
 					Group {
 						Image(systemName: "checkmark.seal.fill")
-						Text("Up-to-date")
+						Text(Strings.upToDate)
 					}
 					.foregroundStyle(.green)
 				}
 				
 				HStack {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Check for updates")
+						Text(Strings.checkForUpdates)
 						if let lastChecked {
-							Text("Last checked: \(lastChecked)")
+							Text(Strings.lastChecked(lastChecked))
 								.font(.caption)
 								.foregroundStyle(.secondary)
 						}
 					}
 					Spacer()
-					Button("Check now") {
+					Button(Strings.checkNow) {
 						checkForUpdates()
 					}
 					.foregroundStyle(.blue)
@@ -80,24 +80,24 @@ struct UpdatePane: View {
 				
 			}
 			
-			Section("Advanced") {
+			Section(Strings.sectionAdvanced) {
 				Toggle(isOn: betaSelection) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Beta updates")
+						Text(Strings.betaUpdates)
 					}
 				}
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle("Updates")
-		.alert("Turn on beta updates?", isPresented: $isConfirmingBeta) {
-			Button("Cancel", role: .cancel) {}
+		.navigationTitle(Strings.paneUpdates)
+		.alert(Strings.betaConfirmTitle, isPresented: $isConfirmingBeta) {
+			Button(Strings.cancel, role: .cancel) {}
 				.keyboardShortcut(.defaultAction)
-			Button("Turn On", role: .destructive) {
+			Button(Strings.turnOn, role: .destructive) {
 				beta = true
 			}
 		} message: {
-			Text("You can experience every latest features before other users. However, it is unstable and may contain bugs. Use with caution.")
+			Text(Strings.betaConfirmMessage)
 		}
 	}
 	

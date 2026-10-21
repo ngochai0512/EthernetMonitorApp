@@ -19,9 +19,9 @@ struct RateGraphView: View {
 		// One shared Y-domain keeps both sparklines comparable.
 		let yMax = sharedMax(samples)
 		VStack(spacing: 10) {
-			sparkline("Download", samples: samples, keyPath: \.download,
+			sparkline(Strings.cardDownload, samples: samples, keyPath: \.download,
 					  tint: .green, current: monitor.downloadRate, symbol: "arrow.down.circle.fill", yMax: yMax)
-			sparkline("Upload", samples: samples, keyPath: \.upload,
+			sparkline(Strings.cardUpload, samples: samples, keyPath: \.upload,
 					  tint: .orange, current: monitor.uploadRate, symbol: "arrow.up.circle.fill", yMax: yMax)
 		}
 	}
@@ -47,26 +47,26 @@ struct RateGraphView: View {
 					.font(.caption.bold())
 			}
 			.accessibilityElement(children: .combine)
-			.accessibilityLabel("\(title) rate")
+			.accessibilityLabel(Strings.rateAccessibilityLabel(title))
 			.accessibilityValue(current.bandwidthText)
 			
 			if samples.count < 2 {
-				Text("Sampling…")
+				Text(Strings.sampling)
 					.font(.caption2)
 					.foregroundStyle(.secondary)
 					.frame(maxWidth: .infinity, minHeight: 40, alignment: .center)
 			} else {
 				Chart(samples) { sample in
 					AreaMark(
-						x: .value("Time", sample.date),
-						y: .value("Rate", sample[keyPath: keyPath])
+						x: .value(Strings.chartAxisTime, sample.date),
+						y: .value(Strings.chartAxisRate, sample[keyPath: keyPath])
 					)
 					.foregroundStyle(tint.opacity(0.18))
 					.interpolationMethod(.monotone)
 					
 					LineMark(
-						x: .value("Time", sample.date),
-						y: .value("Rate", sample[keyPath: keyPath])
+						x: .value(Strings.chartAxisTime, sample.date),
+						y: .value(Strings.chartAxisRate, sample[keyPath: keyPath])
 					)
 					.foregroundStyle(tint)
 					.interpolationMethod(.monotone)

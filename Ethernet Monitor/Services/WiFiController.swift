@@ -10,7 +10,7 @@ import Foundation
 import os
 
 /// Outcome of a power change, so callers can tell "no Wi-Fi" from "failed".
-enum WiFiPowerResult: Equatable {
+nonisolated enum WiFiPowerResult: Equatable {
 	case changed
 	case noWiFiHardware
 	case failed

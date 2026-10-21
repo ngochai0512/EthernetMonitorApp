@@ -13,7 +13,7 @@ protocol ProcessRunning: Sendable {
 }
 
 /// What a helper process produced, including how it ended.
-struct ProcessResult: Equatable, Sendable {
+nonisolated struct ProcessResult: Equatable, Sendable {
 	let output: String
 	let exitCode: Int32
 	let didTimeOut: Bool

@@ -20,9 +20,9 @@ private enum UsageChartMetric: String, CaseIterable, Identifiable {
 	var title: String {
 		switch self {
 		case .downloaded:
-			return "Downloaded"
+			return Strings.chartDownloaded
 		case .uploaded:
-			return "Uploaded"
+			return Strings.chartUploaded
 		}
 	}
 }
@@ -113,16 +113,16 @@ struct UsagePane: View {
 				Section {
 					if trackUsageHistory {
 						ContentUnavailableView {
-							Label("Collecting data", systemImage: "chart.bar.xaxis")
+							Label(Strings.collectingData, systemImage: "chart.bar.xaxis")
 						} description: {
-							Text("Totals, peaks, and graphs appear after the first samples. Only traffic while Ethernet Monitor is running is counted.")
+							Text(Strings.collectingDataDescription)
 						}
 						.frame(maxWidth: .infinity, minHeight: 180)
 					} else {
 						ContentUnavailableView {
-							Label("Tracking is off", systemImage: "pause.circle")
+							Label(Strings.trackingOff, systemImage: "pause.circle")
 						} description: {
-							Text("Turn on Track usage history below to start collecting totals and peaks.")
+							Text(Strings.trackingOffDescription)
 						}
 						.frame(maxWidth: .infinity, minHeight: 180)
 					}
@@ -140,29 +140,29 @@ struct UsagePane: View {
 				}
 			}
 
-			Section("Tracking") {
+			Section(Strings.sectionTracking) {
 				trackingControls
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle("Usage")
+		.navigationTitle(Strings.paneUsage)
 		.confirmationDialog(
-			"Clear usage history?",
+			Strings.clearUsageHistoryQuestion,
 			isPresented: $confirmClear
 		) {
-			Button("Clear history", role: .destructive) {
+			Button(Strings.clearHistory, role: .destructive) {
 				monitor.clearUsageHistory()
 			}
-			Button("Cancel", role: .cancel) {}
+			Button(Strings.cancel, role: .cancel) {}
 		} message: {
-			Text("This deletes every recorded total and peak. It can't be undone.")
+			Text(Strings.clearHistoryMessage)
 		}
 	}
 
 	// MARK: - Headlines
 
 	private var periodPicker: some View {
-		Picker("Period", selection: $periodRaw) {
+		Picker(Strings.period, selection: $periodRaw) {
 			ForEach(UsagePeriod.allCases) { candidate in
 				Text(candidate.title).tag(candidate.rawValue)
 			}
@@ -172,9 +172,9 @@ struct UsagePane: View {
 
 	private var headlineStats: some View {
 		HStack(alignment: .top, spacing: 36) {
-			headline(value: weekdayText, label: "MOST ACTIVE DAY")
-			headline(value: peakHourText, label: "PEAK HOUR")
-			headline(value: totalData.dataVolumeText, label: "TOTAL DATA")
+			headline(value: weekdayText, label: Strings.mostActiveDay)
+			headline(value: peakHourText, label: Strings.peakHour)
+			headline(value: totalData.dataVolumeText, label: Strings.totalData)
 		}
 		.padding(.vertical, 4)
 	}
@@ -194,14 +194,14 @@ struct UsagePane: View {
 
 	private var weekdayText: String {
 		guard let mostActiveDay else {
-			return "—"
+			return Strings.placeholder
 		}
 		return mostActiveDay.day.formatted(.dateTime.weekday(.wide))
 	}
 
 	private var peakHourText: String {
 		guard let busiestHour else {
-			return "—"
+			return Strings.placeholder
 		}
 		var components = DateComponents()
 		components.hour = busiestHour.hour
@@ -213,7 +213,7 @@ struct UsagePane: View {
 
 	private var chartHeader: some View {
 		HStack {
-			Text("YOUR DATA USAGE")
+			Text(Strings.yourDataUsage)
 				.font(.caption)
 				.foregroundStyle(.secondary)
 				.tracking(1.2)
@@ -245,16 +245,16 @@ struct UsagePane: View {
 	private var usageChart: some View {
 		Chart(chartPoints) { point in
 			LineMark(
-				x: .value("Day", point.date, unit: .day),
-				y: .value("Volume", value(for: point, metric: metric))
+				x: .value(Strings.chartAxisDay, point.date, unit: .day),
+				y: .value(Strings.chartAxisVolume, value(for: point, metric: metric))
 			)
 			.foregroundStyle(Color.orange)
 			.lineStyle(StrokeStyle(lineWidth: 2.5))
 			.interpolationMethod(.catmullRom)
 
 			LineMark(
-				x: .value("Day", point.date, unit: .day),
-				y: .value("Volume", value(for: point, metric: otherMetric))
+				x: .value(Strings.chartAxisDay, point.date, unit: .day),
+				y: .value(Strings.chartAxisVolume, value(for: point, metric: otherMetric))
 			)
 			.foregroundStyle(Color.orange.opacity(0.65))
 			.lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
@@ -277,17 +277,26 @@ struct UsagePane: View {
 		}
 		.frame(height: 220)
 		.accessibilityElement(children: .ignore)
-		.accessibilityLabel("Data usage by day")
-		.accessibilityValue("Downloaded \(totalDownloaded.dataVolumeText), uploaded \(totalUploaded.dataVolumeText).")
+		.accessibilityLabel(Strings.dataUsageByDay)
+		.accessibilityValue(
+			Strings.dataUsageSummary(
+				downloaded: totalDownloaded.dataVolumeText,
+				uploaded: totalUploaded.dataVolumeText))
 	}
 
 	private var peaksFootnote: some View {
 		VStack(alignment: .leading, spacing: 2) {
 			if let at = monitor.usageHistory.peak.downloadAt {
-				Text("Peak download \(monitor.usageHistory.peak.downloadRate.bandwidthText) · \(at.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
+				Text(
+					Strings.peakDownload(
+						rate: monitor.usageHistory.peak.downloadRate.bandwidthText,
+						date: at.formatted(.dateTime.month(.abbreviated).day().hour().minute())))
 			}
 			if let at = monitor.usageHistory.peak.uploadAt {
-				Text("Peak upload \(monitor.usageHistory.peak.uploadRate.bandwidthText) · \(at.formatted(.dateTime.month(.abbreviated).day().hour().minute()))")
+				Text(
+					Strings.peakUpload(
+						rate: monitor.usageHistory.peak.uploadRate.bandwidthText,
+						date: at.formatted(.dateTime.month(.abbreviated).day().hour().minute())))
 			}
 		}
 		.font(.caption)
@@ -300,8 +309,8 @@ struct UsagePane: View {
 		VStack(alignment: .leading, spacing: 10) {
 			Toggle(isOn: $trackUsageHistory) {
 				VStack(alignment: .leading, spacing: 2) {
-					Text("Track usage history")
-					Text("Records totals and peak rates in the background. Data stays on this Mac.")
+					Text(Strings.trackUsageHistory)
+					Text(Strings.trackUsageHistoryDescription)
 						.font(.caption)
 						.foregroundStyle(.secondary)
 				}
@@ -311,21 +320,21 @@ struct UsagePane: View {
 				monitor.usageTrackingSettingChanged()
 			}
 
-			Picker("Sample every", selection: $usageInterval) {
-				Text("30 seconds").tag(30.0)
-				Text("1 minute").tag(60.0)
-				Text("2 minutes").tag(120.0)
+			Picker(Strings.sampleEvery, selection: $usageInterval) {
+				Text(Strings.sampleThirtySeconds).tag(30.0)
+				Text(Strings.sampleOneMinute).tag(60.0)
+				Text(Strings.sampleTwoMinutes).tag(120.0)
 			}
 			.disabled(!trackUsageHistory)
 			.onChange(of: usageInterval) { _, _ in
 				monitor.usageTrackingSettingChanged()
 			}
 
-			Text("Only traffic while Ethernet Monitor is running is counted. Faster sampling catches shorter peaks but wakes the CPU more often.")
+			Text(Strings.samplingFootnote)
 				.font(.caption)
 				.foregroundStyle(.secondary)
 
-			Button("Clear usage history", role: .destructive) {
+			Button(Strings.clearUsageHistory, role: .destructive) {
 				confirmClear = true
 			}
 			.disabled(monitor.usageHistory.isEmpty)

@@ -89,7 +89,7 @@ final class EthernetWiFiHandoff {
 		case .noWiFiHardware:
 			lastFailure = nil
 		case .failed:
-			lastFailure = "Couldn't turn Wi-Fi off. Check that Ethernet Monitor can control Wi-Fi."
+			lastFailure = Strings.wifiDisableFailed
 		}
 	}
 
@@ -104,7 +104,7 @@ final class EthernetWiFiHandoff {
 			remember(false)
 			lastFailure = nil
 		case .failed:
-			lastFailure = "Couldn't turn Wi-Fi back on. Switch it on from the menu bar."
+			lastFailure = Strings.wifiRestoreFailed
 		}
 	}
 

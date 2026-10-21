@@ -30,17 +30,17 @@ struct MenuContentView: View {
 		// pushes its own card, never its neighbours' labels.
 		Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 8) {
 			GridRow {
-				BentoCard(title: "Status") {
+				BentoCard(title: Strings.cardStatus) {
 					StatusValue(status: networkMonitor.isConnected)
 				}
-				BentoCard(title: "Type") {
+				BentoCard(title: Strings.cardType) {
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 			}
 			
 			if showRateGraph {
 				GridRow {
-					BentoCard(title: "Live Rate") {
+					BentoCard(title: Strings.cardLiveRate) {
 						RateGraphView()
 					}
 					.gridCellColumns(2)
@@ -48,23 +48,23 @@ struct MenuContentView: View {
 			} else {
 				// Graph off: show the live rates as text instead.
 				GridRow {
-					BentoCard(title: "Download", systemImage: "arrow.down.circle.fill", tint: .green) {
+					BentoCard(title: Strings.cardDownload, systemImage: "arrow.down.circle.fill", tint: .green) {
 						RateValue(rate: networkMonitor.downloadRate)
 					}
-					BentoCard(title: "Upload", systemImage: "arrow.up.circle.fill", tint: .orange) {
+					BentoCard(title: Strings.cardUpload, systemImage: "arrow.up.circle.fill", tint: .orange) {
 						RateValue(rate: networkMonitor.uploadRate)
 					}
 				}
 			}
 			
 			GridRow {
-				BentoCard(title: "Interface") {
+				BentoCard(title: Strings.cardInterface) {
 					Text("\(networkMonitor.interfaceName)")
 				}
 				.gridCellColumns(2)
 			}
 			GridRow {
-				BentoCard(title: "Adapter", allowsWrap: true) {
+				BentoCard(title: Strings.cardAdapter, allowsWrap: true) {
 					AdapterValue(
 						transport: networkMonitor.ethernetTransport,
 						hardwarePort: networkMonitor.hardwarePort
@@ -73,24 +73,24 @@ struct MenuContentView: View {
 				.gridCellColumns(2)
 			}
 			GridRow {
-				BentoCard(title: "IPv4", allowsWrap: true) {
+				BentoCard(title: Strings.cardIPv4, allowsWrap: true) {
 					Text(networkMonitor.ipv4Address)
 				}
-				BentoCard(title: "Gateway", allowsWrap: true) {
+				BentoCard(title: Strings.cardGateway, allowsWrap: true) {
 					Text(networkMonitor.gateway)
 				}
 			}
 			GridRow {
-				BentoCard(title: "IPv6", allowsWrap: true) {
+				BentoCard(title: Strings.cardIPv6, allowsWrap: true) {
 					Text(networkMonitor.ipv6Address) // Scope suffix already stripped.
 				}
 				.gridCellColumns(2) // Longest value gets the full row.
 			}
 			GridRow {
-				BentoCard(title: "Duplex Mode") {
+				BentoCard(title: Strings.cardDuplexMode) {
 					DuplexValue(mode: networkMonitor.duplexMode)
 				}
-				BentoCard(title: "Link Speed") {
+				BentoCard(title: Strings.cardLinkSpeed) {
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}

@@ -234,14 +234,16 @@ final class NetworkMonitor {
 			if newStatus == .connected {
 				if shouldNotifyConnection {
 					notifier.notify(
-						title: "Connected",
-						body: "Now connected via \(newConnectionType.displayName) (\(newInterfaceName)).")
+						title: Strings.connected,
+						body: Strings.connectedNotificationBody(
+							type: newConnectionType.displayName,
+							interface: newInterfaceName))
 				}
 			} else {
 				if shouldNotifyConnection {
 					notifier.notify(
-						title: "Disconnected",
-						body: "\(oldInterface) went offline.")
+						title: Strings.disconnected,
+						body: Strings.disconnectedNotificationBody(interface: oldInterface))
 				}
 			}
 		}
@@ -361,16 +363,19 @@ final class NetworkMonitor {
 
 		if shouldNotifyHalfDuplex, duplexMode == .half, previousDuplex != .half {
 			notifier.notify(
-				title: "Half-duplex detected",
-				body: "The Ethernet link fell back to half-duplex. Double-check your converter or Ethernet cable.")
+				title: Strings.notifyHalfDuplex,
+				body: Strings.halfDuplexNotificationBody)
 		}
 		previousDuplex = duplexMode
 
 		if shouldNotifySpeedFallback, negotiatedSpeed != .unknown, previousSpeed != .unknown,
 		   negotiatedSpeed.bitsPerSecond < previousSpeed.bitsPerSecond {
 			notifier.notify(
-				title: "Link speed downgraded",
-				body: "\(interfaceName): \(previousSpeed.displayNegotiatingSpeed) → \(negotiatedSpeed.displayNegotiatingSpeed)")
+				title: Strings.speedDowngradedNotificationTitle,
+				body: Strings.speedDowngradedNotificationBody(
+					interface: interfaceName,
+					from: previousSpeed.displayNegotiatingSpeed,
+					to: negotiatedSpeed.displayNegotiatingSpeed))
 		}
 		previousSpeed = negotiatedSpeed
 	}

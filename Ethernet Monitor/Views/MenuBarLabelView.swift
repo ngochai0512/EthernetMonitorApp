@@ -43,7 +43,7 @@ enum MenuBarLabelBuilder {
 	/// Below 1 kbps reads as idle; matches the pre-composer label.
 	static func rateText(_ bytesPerSecond: Double, unit: BandwidthUnit, style: RateStyle) -> String {
 		guard bytesPerSecond * 8 >= 1_000 else {
-			return "—"
+			return Strings.placeholder
 		}
 		return BandwidthFormatter.text(bytesPerSecond: bytesPerSecond, unit: unit, style: style)
 	}
@@ -68,7 +68,7 @@ struct MenuBarTokensView: View {
 							Image(systemName: "exclamationmark.triangle.fill")
 								.font(.system(size: 8))
 								.foregroundStyle(.orange)
-								.accessibilityLabel("Link degraded")
+								.accessibilityLabel(Strings.linkDegraded)
 						}
 					}
 				case .text(let string):
@@ -159,13 +159,13 @@ struct MenuBarLabelView: View {
 	private var accessibilitySummary: String {
 		switch mode {
 		case .icon:
-			return monitor.isConnected == .connected ? "Connected" : "Disconnected"
+			return monitor.isConnected == .connected ? Strings.connected : Strings.disconnected
 		case .metrics:
 			let down = MenuBarLabelBuilder.rateText(shownDown, unit: unit, style: rateStyle)
 			let up = MenuBarLabelBuilder.rateText(shownUp, unit: unit, style: rateStyle)
-			return "Download \(down), upload \(up)"
+			return Strings.menuBarRates(download: down, upload: up)
 		case .linkSpeed:
-			return "Link speed \(monitor.negotiatedSpeed.displayNegotiatingSpeed)"
+			return Strings.menuBarLinkSpeed(monitor.negotiatedSpeed.displayNegotiatingSpeed)
 		}
 	}
 

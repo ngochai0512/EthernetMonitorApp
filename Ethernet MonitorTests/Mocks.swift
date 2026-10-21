@@ -342,7 +342,7 @@ struct MockInterfaceAddressProvider: InterfaceAddressProviding {
 	}
 }
 
-struct MockProcessRunner: ProcessRunning {
+nonisolated struct MockProcessRunner: ProcessRunning {
 	let stub: @Sendable (String, [String]) -> ProcessResult
 
 	/// Convenience for the common "successful output" case.

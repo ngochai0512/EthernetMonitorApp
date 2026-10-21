@@ -54,7 +54,7 @@ struct Ethernet_MonitorApp: App {
 			MenuBarLabelView(monitor: networkMonitor)
 		}
 		.menuBarExtraStyle(.window)
-		Window("About Ethernet Monitor", id: "about") {
+		Window(Strings.aboutWindow, id: "about") {
 			AboutView()
 				.onAppear {
 					NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
@@ -77,7 +77,7 @@ struct Ethernet_MonitorApp: App {
 					AboutCommandButton()
 				}
 				CommandGroup(replacing:.appTermination){
-					Button("Quit Ethernet Monitor"){
+					Button(Strings.quitApp) {
 						NSApp.terminate(nil) }.keyboardShortcut("q")
 				}
 			}
@@ -86,7 +86,7 @@ struct Ethernet_MonitorApp: App {
 private struct AboutCommandButton: View {
 	@Environment(\.openWindow) private var openWindow
 	var body: some View {
-		Button("About Ethernet Monitor") {
+		Button(Strings.aboutWindow) {
 			openWindow(id:"about")
 			NSApp.activate()
 		}

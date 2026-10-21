@@ -13,8 +13,14 @@ import Testing
 @Suite("DockIconPolicy")
 struct DockIconPolicyTests {
 	final class MockAppFronter: AppFronting, @unchecked Sendable {
+		enum Event: Equatable {
+			case policy(NSApplication.ActivationPolicy)
+			case activate
+		}
+
 		private let lock = NSLock()
 		private(set) var policies: [NSApplication.ActivationPolicy] = []
+		private(set) var events: [Event] = []
 		private(set) var activateCount = 0
 
 		@discardableResult
@@ -22,6 +28,7 @@ struct DockIconPolicyTests {
 			lock.lock()
 			defer { lock.unlock() }
 			policies.append(policy)
+			events.append(.policy(policy))
 			return true
 		}
 
@@ -29,6 +36,7 @@ struct DockIconPolicyTests {
 			lock.lock()
 			defer { lock.unlock() }
 			activateCount += 1
+			events.append(.activate)
 		}
 	}
 
@@ -93,6 +101,13 @@ struct DockIconPolicyTests {
 		let (policy, fronter, _) = makePolicy()
 		policy.popoverDidOpen()
 		#expect(fronter.activateCount == 1)
+	}
+
+	@Test @MainActor func openEscalatesBeforeActivating() {
+		let (policy, fronter, _) = makePolicy()
+		policy.popoverDidOpen()
+		// Activating an accessory app does not bring its menu bar forward.
+		#expect(fronter.events == [.policy(.regular), .activate])
 	}
 
 	@Test @MainActor func closeRevertsAfterGrace() {

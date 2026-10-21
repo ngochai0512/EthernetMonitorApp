@@ -26,8 +26,8 @@ struct GeneralPane: View {
 	
 	var body: some View {
 		Form {
-			Section("System") {
-				Toggle("Start at login", isOn: $launchAtLogin)
+			Section(Strings.sectionSystem) {
+				Toggle(Strings.startAtLogin, isOn: $launchAtLogin)
 					.toggleStyle(.switch)
 				if let loginError {
 					Text(loginError)
@@ -36,11 +36,11 @@ struct GeneralPane: View {
 				}
 			}
 			
-			Section("Ethernet") {
+			Section(Strings.sectionEthernet) {
 				Toggle(isOn: $disableWiFiOnEthernet) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Turn off Wi-Fi when Ethernet is connected")
-						Text("Frees the Wi-Fi radio while wired. AirDrop, AirPlay, Handoff, and Wi-Fi VPNs stop working while it's off.")
+						Text(Strings.turnOffWiFi)
+						Text(Strings.turnOffWiFiDescription)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 					}
@@ -62,11 +62,11 @@ struct GeneralPane: View {
 				}
 			}
 			
-			Section("Notifications") {
+			Section(Strings.sectionNotifications) {
 				Toggle(isOn: $enableNotifications) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text("Enable notifications")
-						Text("Alert when losing connection, half-duplex, or link speed fallback. They will not be used for any advertising purposes.")
+						Text(Strings.enableNotifications)
+						Text(Strings.enableNotificationsDescription)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 					}
@@ -87,16 +87,16 @@ struct GeneralPane: View {
 				
 				if enableNotifications {
 					Group {
-						Toggle("Connect / disconnect", isOn: $notifyConnection)
-						Toggle("Half-duplex detected", isOn: $notifyHalfDuplex)
-						Toggle("Link speed fallback",  isOn: $notifySpeedFallback)
+						Toggle(Strings.notifyConnection, isOn: $notifyConnection)
+						Toggle(Strings.notifyHalfDuplex, isOn: $notifyHalfDuplex)
+						Toggle(Strings.notifySpeedFallback,  isOn: $notifySpeedFallback)
 					}
 					.padding(.leading, 12)
 				}
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle("General")
+		.navigationTitle(Strings.paneGeneral)
 		.onAppear {
 			if SMAppService.mainApp.status == .enabled {
 				launchAtLogin = true
@@ -117,8 +117,8 @@ struct GeneralPane: View {
 				let action = on ? "enable" : "disable"
 				logger.error("Failed to \(action, privacy: .public) start at login: \(error.localizedDescription, privacy: .public)")
 				loginError = on
-					? "Couldn't turn on Start at login. Check System Settings → General → Login Items."
-					: "Couldn't turn off Start at login. Check System Settings → General → Login Items."
+					? Strings.loginEnableFailed
+					: Strings.loginDisableFailed
 				launchAtLogin = SMAppService.mainApp.status == .enabled
 			}
 		}
@@ -130,12 +130,12 @@ struct GeneralPane: View {
 				.requestAuthorization(options: [.alert, .sound])
 			if !granted {
 				enableNotifications = false
-				notificationError = "Denied in System Settings → Notifications."
+				notificationError = Strings.notificationsDenied
 			}
 		} catch {
 			logger.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
 			enableNotifications = false
-			notificationError = "Couldn't request notification permission. Check System Settings → Notifications."
+			notificationError = Strings.notificationPermissionFailed
 		}
 	}
 }

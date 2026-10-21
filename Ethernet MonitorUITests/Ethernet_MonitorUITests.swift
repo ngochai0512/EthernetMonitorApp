@@ -202,19 +202,34 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		openPopover()
 		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
 		XCTAssertTrue(appMenu.waitForExistence(timeout: 20), "App menu never appeared while popover open")
-		// The bar item reads as not hittable while the popover is open, so
-		// click() falls back to the element's centre to open the dropdown.
-		// Opening it dismisses the popover; the policy must stay regular
-		// until the menu closes or it freezes mid-click.
-		appMenu.click()
-		// Wait for the dropdown to settle before selecting, so AX doesn't
-		// click into a menu that is still traversing open.
+		// The bar item is reported as not hittable while the popover is open,
+		// so press its centre directly; element click() never opens the menu.
+		// The first press can be consumed dismissing the popover, so retry
+		// only if the dropdown never appeared.
+		let menuPoint = appMenu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+		menuPoint.press(forDuration: 0.2)
 		let aboutItem = appMenu.menus.menuItems["About Ethernet Monitor"]
+		if !waitForHittable(aboutItem, timeout: 0.8) {
+			menuPoint.press(forDuration: 0.2)
+		}
 		waitUntilHittable(aboutItem)
 		aboutItem.click()
 
 		let about = app.windows["About Ethernet Monitor"]
 		XCTAssertTrue(about.waitForExistence(timeout: 20))
 		XCTAssertTrue(about.staticTexts["Ethernet Monitor"].waitForExistence(timeout: 10))
+	}
+
+	/// Non-failing wait, used only to decide whether a retry is needed.
+	@MainActor
+	private func waitForHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+		let deadline = Date().addingTimeInterval(timeout)
+		while Date() < deadline {
+			if element.exists && element.isHittable {
+				return true
+			}
+			RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+		}
+		return element.exists && element.isHittable
 	}
 }

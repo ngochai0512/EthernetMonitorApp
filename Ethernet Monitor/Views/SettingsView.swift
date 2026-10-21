@@ -13,7 +13,20 @@ import AppKit
 enum SettingsPane: String, CaseIterable, Identifiable {
 	case general, appearance, usage, updates, about
 	var id: String { rawValue }
-	var title: String { rawValue.capitalized }
+	var title: String {
+		switch self {
+		case .general:
+			return Strings.paneGeneral
+		case .appearance:
+			return Strings.paneAppearance
+		case .usage:
+			return Strings.paneUsage
+		case .updates:
+			return Strings.paneUpdates
+		case .about:
+			return Strings.about
+		}
+	}
 	var icon: String {
 		switch self {
 		case .general:
@@ -49,7 +62,7 @@ struct SettingsView: View {
 				case .usage: UsagePane()
 				case .updates: UpdatePane()
 				case .about: AboutView()
-				case .none: ContentUnavailableView("Select a category", systemImage: "sidebar.left")
+				case .none: ContentUnavailableView(Strings.selectCategory, systemImage: "sidebar.left")
 				}
 			}
 			.toolbarTitleDisplayMode(.inline)

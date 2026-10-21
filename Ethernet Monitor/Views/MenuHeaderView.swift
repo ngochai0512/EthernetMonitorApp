@@ -15,7 +15,7 @@ struct MenuHeaderView: View {
 	@Environment(\.openWindow) private var openWindow
     var body: some View {
 		HStack {
-			Text("Ethernet Monitor")
+			Text(Strings.appName)
 				.font(.headline)
 			Spacer()
 			Button {
@@ -23,24 +23,24 @@ struct MenuHeaderView: View {
 			} label: {
 				Image(systemName: "gearshape")
 			}
-				.help("Settings")
-				.accessibilityLabel("Open Settings")
+				.help(Strings.settings)
+				.accessibilityLabel(Strings.openSettings)
 
 			Button {
 				openWindow(id: "about")
 			} label: {
 				Image(systemName: "info.circle")
 			}
-				.help("About")
-				.accessibilityLabel("Open About")
+				.help(Strings.about)
+				.accessibilityLabel(Strings.openAbout)
 
 			Button {
 				NSApp.terminate(nil)
 			} label: {
 				Image(systemName: "power")
 			}
-				.help("Quit")
-				.accessibilityLabel("Quit Ethernet Monitor")
+				.help(Strings.quit)
+				.accessibilityLabel(Strings.quitApp)
 		}
 		// The horizontal inset comes from the menu's own margin, so the title
 		// lines up with the cards below it instead of sitting twice as far in.

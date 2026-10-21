@@ -57,7 +57,7 @@ struct MainQueueScheduler: RevertScheduler {
 @MainActor
 final class DockIconPolicy {
 	/// Grace before reverting; menu tracking always arrives inside it.
-	static let revertGrace: TimeInterval = 0.3
+	static let revertGrace: TimeInterval = 1.0
 
 	private let fronter: AppFronting
 	private let scheduler: RevertScheduler
@@ -92,8 +92,10 @@ final class DockIconPolicy {
 		}
 		isPopoverOpen = true
 		cancelPendingRevert()
-		fronter.activate()
+		// Escalate first: activating an accessory app doesn't bring its
+		// menu bar forward, so the app menu would exist but stay unusable.
 		syncPolicy()
+		fronter.activate()
 	}
 
 	func popoverDidClose() {
