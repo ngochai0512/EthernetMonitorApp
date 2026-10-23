@@ -42,4 +42,7 @@ enum AppStorageKeys {
 	static let autoDownloadUpdates = "autoDownloadUpdates"
 	static let autoInstallUpdates = "autoInstallUpdates"
 	static let beta = "beta"
+
+	// Localization — never rename: it would reset the user's language choice.
+	static let appLanguage = "appLanguage"
 }

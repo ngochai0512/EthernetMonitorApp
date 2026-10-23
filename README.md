@@ -13,7 +13,8 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Usage recap:** a Reflect-style Settings pane with 1M/3M/6M/12M windows, daily volume and peak-speed charts, most active day, peak download/upload, and peak hour
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
 - **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
-- **Settings:** General (launch at login, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
+- **Languages:** English and Vietnamese, plus a System option that follows macOS and falls back to English for unsupported languages
+- **Settings:** General (launch at login, language, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
 
 ## Requirements
 
@@ -43,6 +44,8 @@ Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (t
 ```
 Ethernet Monitor/Ethernet Monitor/
 ├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
+├── Strings.swift               # Every user-facing string, resolved for the selected language
+├── Localizable.xcstrings       # English source + Vietnamese translations
 ├── Models/
 │   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, USBSpeed, MediaInfo, EthernetTransport
 │   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
@@ -87,11 +90,12 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface. The same walk reads each USB node's `Device Speed`, and the row shows the slowest one, which is the ceiling the path imposes: a gigabit adapter behind a USB 2.0 hub reads `USB 2.0 (480 Mbps)`, so a sub-gigabit link can be traced to the hub rather than the adapter.
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
+- Language is chosen in General and persisted under `appLanguage`; `LanguageStore` loads the matching `.lproj` so copy switches without a relaunch. System follows the Mac's first preferred language and falls back to English when it is neither Vietnamese nor English.
 - The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, restores Wi-Fi when it is switched off, and restores it on quit so quitting while docked doesn't leave the radio off.
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 218 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), and menu-bar mode label tokens.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 235 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, and language resolution/persistence.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
 
 ## Notes
@@ -109,4 +113,4 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - I chose this project because it is a small enough to build in a short amount of time. I think I can improve/add more features beside Apple's solutions. 
 - I think this app may be useful for people who use Ethernet a lot and I hope that you like it. 
 
-© 2026 Ngoc Hari — built by a Hanoian student.
+© 2026 Ngoc Hari — developed by a Hanoian student.

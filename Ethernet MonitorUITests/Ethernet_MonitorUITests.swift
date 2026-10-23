@@ -16,7 +16,8 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	override func setUpWithError() throws {
 		continueAfterFailure = false
 		app = XCUIApplication()
-		app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+		// Keep labels deterministic; copy otherwise follows the Mac's language.
+		app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-appLanguage", "en"]
 	}
 
 	@MainActor

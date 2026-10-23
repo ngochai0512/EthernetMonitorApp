@@ -15,6 +15,7 @@ import os
 struct GeneralPane: View {
 	@Environment(NetworkMonitor.self) private var monitor
 	@State private var launchAtLogin = false
+	@State private var languageStore = LanguageStore.shared
 	@State private var loginError: String?
 	@AppStorage(AppStorageKeys.enableNotifications) private var enableNotifications = false
 	@AppStorage(AppStorageKeys.notifyConnection) private var notifyConnection = true
@@ -29,6 +30,11 @@ struct GeneralPane: View {
 			Section(Strings.sectionSystem) {
 				Toggle(Strings.startAtLogin, isOn: $launchAtLogin)
 					.toggleStyle(.switch)
+				Picker(Strings.language, selection: languageSelection) {
+					ForEach(AppLanguage.allCases) { language in
+						Text(title(for: language)).tag(language)
+					}
+				}
 				if let loginError {
 					Text(loginError)
 						.font(.caption)
@@ -124,6 +130,27 @@ struct GeneralPane: View {
 		}
 	}
 	
+	// MARK: - Language
+
+	private var languageSelection: Binding<AppLanguage> {
+		Binding(
+			get: { languageStore.selection },
+			set: { languageStore.select($0) }
+		)
+	}
+
+	/// Language names render in their own language; only System is translated.
+	private func title(for language: AppLanguage) -> String {
+		switch language {
+		case .system:
+			return Strings.languageSystem
+		case .english:
+			return "English"
+		case .vietnamese:
+			return "Tiếng Việt"
+		}
+	}
+
 	private func requestAuthentication() async {
 		do {
 			let granted = try await UNUserNotificationCenter.current()
