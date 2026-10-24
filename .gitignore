@@ -1,30 +1,47 @@
+
 # =========================
 # macOS
 # =========================
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
+.DocumentRevisions-V100/
+.TemporaryItems/
+.VolumeIcon.icns
 
 # =========================
 # Xcode
 # =========================
 DerivedData/
 build/
+Build/
+*.xcuserdata/
 *.xcuserstate
-*.xcworkspace/xcuserdata/
-*.xcodeproj/xcuserdata/
-xcuserdata/
+*.xccheckout
+*.moved-aside
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivev3
 
-# Archives
+# Xcode workspace user data
+xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+
+# =========================
+# Build products
+# =========================
+*.app
+*.appex
+*.dSYM
+*.dSYM.zip
 *.xcarchive
 *.ipa
-*.dSYM
-
-# =========================
-# Build Artifacts
-# =========================
-
-*.app
-*.dmg
-*.zip
 
 # =========================
 # Swift Package Manager
@@ -32,18 +49,20 @@ xcuserdata/
 .build/
 .swiftpm/
 
+# Keep Package.resolved tracked for app projects.
+
 # =========================
-# CocoaPods (if you use it)
+# CocoaPods
 # =========================
 Pods/
 
 # =========================
-# Carthage (if you use it)
+# Carthage
 # =========================
 Carthage/Build/
 
 # =========================
-# Fastlane (if you use it)
+# Fastlane generated files
 # =========================
 fastlane/report.xml
 fastlane/Preview.html
@@ -51,22 +70,35 @@ fastlane/screenshots/
 fastlane/test_output/
 
 # =========================
-# Local configuration
-# =========================
-opencode.json
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# =========================
-# Logs
-# =========================
-*.log
-
-# =========================
-# Coverage
+# Profiling and coverage
 # =========================
 *.profraw
 *.profdata
+default.profraw
+*.gcda
+*.gcno
+
+# =========================
+# Local configuration
+# =========================
+.env
+.env.*
+!.env.example
+!.env.sample
+
+
+opencode.json
+
+# Uncomment if these files are local-only
+# local.xcconfig
+# Secrets.xcconfig
+
+# =========================
+# Logs and temporary files
+# =========================
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
