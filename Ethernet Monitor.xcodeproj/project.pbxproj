@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		86040288308E430F00FCC4FE /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 86040287308E430F00FCC4FE /* Sparkle */; };
 		8684DD05303FC435005B7CBA /* EthernetApp.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8684DD01303FC435005B7CBA /* EthernetApp.icon */; };
 /* End PBXBuildFile section */
 
@@ -57,6 +58,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				86040288308E430F00FCC4FE /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,6 +79,13 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		86040286308E430F00FCC4FE /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		8674E4073031EF7900F5CCDB = {
 			isa = PBXGroup;
 			children = (
@@ -85,6 +94,7 @@
 				8674E42A3031EF7900F5CCDB /* Ethernet MonitorUITests */,
 				8674E4113031EF7900F5CCDB /* Products */,
 				8684DD01303FC435005B7CBA /* EthernetApp.icon */,
+				86040286308E430F00FCC4FE /* Frameworks */,
 			);
 			sourceTree = "<group>";
 		};
@@ -118,6 +128,7 @@
 			);
 			name = "Ethernet Monitor";
 			packageProductDependencies = (
+				86040287308E430F00FCC4FE /* Sparkle */,
 			);
 			productName = "Ethernet Monitor";
 			productReference = 8674E4103031EF7900F5CCDB /* Ethernet Monitor.app */;
@@ -201,6 +212,9 @@
 			);
 			mainGroup = 8674E4073031EF7900F5CCDB;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				86040285308E41FA00FCC4FE /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 8674E4113031EF7900F5CCDB /* Products */;
 			projectDirPath = "";
@@ -620,6 +634,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		86040285308E41FA00FCC4FE /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.10.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		86040287308E430F00FCC4FE /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 86040285308E41FA00FCC4FE /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8674E4083031EF7900F5CCDB /* Project object */;
 }
