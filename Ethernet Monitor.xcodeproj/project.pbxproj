@@ -35,9 +35,22 @@
 		8684DD01303FC435005B7CBA /* EthernetApp.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = EthernetApp.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		8604028B308E526000FCC4FE /* Exceptions for "Ethernet Monitor" folder in "Ethernet Monitor" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8674E40F3031EF7900F5CCDB /* Ethernet Monitor */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8674E4123031EF7900F5CCDB /* Ethernet Monitor */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				8604028B308E526000FCC4FE /* Exceptions for "Ethernet Monitor" folder in "Ethernet Monitor" target */,
+			);
 			path = "Ethernet Monitor";
 			sourceTree = "<group>";
 		};
