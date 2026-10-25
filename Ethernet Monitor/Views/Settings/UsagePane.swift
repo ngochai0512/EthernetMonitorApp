@@ -218,10 +218,12 @@ struct UsagePane: View {
 				.foregroundStyle(.secondary)
 				.tracking(1.2)
 			Spacer()
-			Picker("", selection: $metric) {
+			Picker(selection: $metric) {
 				ForEach(UsageChartMetric.allCases) { candidate in
 					Text(candidate.title).tag(candidate)
 				}
+			} label: {
+				EmptyView()
 			}
 			.pickerStyle(.segmented)
 			.labelsHidden()

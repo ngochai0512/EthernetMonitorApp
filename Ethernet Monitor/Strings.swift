@@ -98,216 +98,211 @@ enum Strings {
 	/// Stand-in when a value is missing; never translated.
 	static let placeholder = "—"
 
-	/// Resolves a key against the selected language, returning the key itself
-	/// when the translation is missing.
-	private static func localized(_ key: String, comment: String = "") -> String {
-		NSLocalizedString(
-			key,
-			tableName: nil,
-			bundle: LanguageStore.shared.bundle,
-			value: key,
-			comment: comment)
+	/// Resource bundle for the selected language.
+	private static var bundle: Bundle {
+		LanguageStore.shared.bundle
 	}
 
 	// MARK: - App
 
-	static var appName: String { localized("Ethernet Monitor", comment: "Product name; keep untranslated") }
-	static var aboutWindow: String { localized("About Ethernet Monitor", comment: "About window and app-menu item") }
-	static var quitApp: String { localized("Quit Ethernet Monitor", comment: "App-menu item") }
+	static var appName: String { String(localized: "Ethernet Monitor", bundle: bundle, comment: "Product name; keep untranslated") }
+	static var aboutWindow: String { String(localized: "About Ethernet Monitor", bundle: bundle, comment: "About window and app-menu item") }
+	static var quitApp: String { String(localized: "Quit Ethernet Monitor", bundle: bundle, comment: "App-menu item") }
 
 	// MARK: - Menu bar and popover header
 
-	static var settings: String { localized("Settings", comment: "Settings button tooltip") }
-	static var about: String { localized("About", comment: "About button tooltip and Settings category") }
-	static var quit: String { localized("Quit", comment: "Quit button tooltip") }
-	static var openSettings: String { localized("Open Settings", comment: "Accessibility label for the Settings button") }
-	static var openAbout: String { localized("Open About", comment: "Accessibility label for the About button") }
-	static var linkDegraded: String { localized("Link degraded", comment: "Accessibility label for the degraded-link warning icon") }
+	static var settings: String { String(localized: "Settings", bundle: bundle, comment: "Settings button tooltip") }
+	static var about: String { String(localized: "About", bundle: bundle, comment: "About button tooltip and Settings category") }
+	static var quit: String { String(localized: "Quit", bundle: bundle, comment: "Quit button tooltip") }
+	static var openSettings: String { String(localized: "Open Settings", bundle: bundle, comment: "Accessibility label for the Settings button") }
+	static var openAbout: String { String(localized: "Open About", bundle: bundle, comment: "Accessibility label for the About button") }
+	static var linkDegraded: String { String(localized: "Link degraded", bundle: bundle, comment: "Accessibility label for the degraded-link warning icon") }
 
-	static var cardStatus: String { localized("Status", comment: "Menu row label for the connection state") }
-	static var cardType: String { localized("Type", comment: "Menu row label for the active connection type") }
-	static var cardLiveRate: String { localized("Live Rate", comment: "Menu card title for the throughput graph") }
-	static var cardDownload: String { localized("Download", comment: "Menu row label for incoming traffic") }
-	static var cardUpload: String { localized("Upload", comment: "Menu row label for outgoing traffic") }
-	static var cardInterface: String { localized("Interface", comment: "Menu row label for the network interface name") }
-	static var cardAdapter: String { localized("Adapter", comment: "Menu row label for the Ethernet adapter") }
-	static var cardIPv4: String { localized("IPv4", comment: "Menu card title for the IPv4 address") }
-	static var cardIPv6: String { localized("IPv6", comment: "Menu card title for the IPv6 address") }
-	static var cardGateway: String { localized("Gateway", comment: "Menu row label for the default gateway") }
-	static var cardDuplexMode: String { localized("Duplex Mode", comment: "Menu row label for the link duplex") }
-	static var cardLinkSpeed: String { localized("Link Speed", comment: "Menu card title for the negotiated speed") }
+	static var cardStatus: String { String(localized: "Status", bundle: bundle, comment: "Menu row label for the connection state") }
+	static var cardType: String { String(localized: "Type", bundle: bundle, comment: "Menu row label for the active connection type") }
+	static var cardLiveRate: String { String(localized: "Live Rate", bundle: bundle, comment: "Menu card title for the throughput graph") }
+	static var cardDownload: String { String(localized: "Download", bundle: bundle, comment: "Menu row label for incoming traffic") }
+	static var cardUpload: String { String(localized: "Upload", bundle: bundle, comment: "Menu row label for outgoing traffic") }
+	static var cardInterface: String { String(localized: "Interface", bundle: bundle, comment: "Menu row label for the network interface name") }
+	static var cardAdapter: String { String(localized: "Adapter", bundle: bundle, comment: "Menu row label for the Ethernet adapter") }
+	static var cardIPv4: String { String(localized: "IPv4", bundle: bundle, comment: "Menu card title for the IPv4 address") }
+	static var cardIPv6: String { String(localized: "IPv6", bundle: bundle, comment: "Menu card title for the IPv6 address") }
+	static var cardGateway: String { String(localized: "Gateway", bundle: bundle, comment: "Menu row label for the default gateway") }
+	static var cardDuplexMode: String { String(localized: "Duplex Mode", bundle: bundle, comment: "Menu row label for the link duplex") }
+	static var cardLinkSpeed: String { String(localized: "Link Speed", bundle: bundle, comment: "Menu card title for the negotiated speed") }
 
-	static var fieldIPv4Address: String { localized("IPv4 Address", comment: "List row label for the IPv4 address") }
-	static var fieldIPv6Address: String { localized("IPv6 Address", comment: "List row label for the IPv6 address") }
-	static var fieldNegotiatingSpeed: String { localized("Negotiating Speed", comment: "List row label for the negotiated link speed") }
+	static var fieldIPv4Address: String { String(localized: "IPv4 Address", bundle: bundle, comment: "List row label for the IPv4 address") }
+	static var fieldIPv6Address: String { String(localized: "IPv6 Address", bundle: bundle, comment: "List row label for the IPv6 address") }
+	static var fieldNegotiatingSpeed: String { String(localized: "Negotiating Speed", bundle: bundle, comment: "List row label for the negotiated link speed") }
 
-	static var disconnectedTitle: String { localized("No Ethernet connection.") }
-	static var disconnectedMessage: String { localized("Connect an Ethernet cable to see live stats.") }
+	static var disconnectedTitle: String { String(localized: "No Ethernet connection.", bundle: bundle) }
+	static var disconnectedMessage: String { String(localized: "Connect an Ethernet cable to see live stats.", bundle: bundle) }
 
 	// MARK: - Values
 
-	static var connected: String { localized("Connected", comment: "Link status") }
-	static var disconnected: String { localized("Disconnected", comment: "Link status and connection type") }
+	static var connected: String { String(localized: "Connected", bundle: bundle, comment: "Link status") }
+	static var disconnected: String { String(localized: "Disconnected", bundle: bundle, comment: "Link status and connection type") }
 
 	// MARK: - Settings shell
 
-	static var paneGeneral: String { localized("General", comment: "Settings category and window title") }
-	static var paneAppearance: String { localized("Appearance", comment: "Settings category and window title") }
-	static var paneUsage: String { localized("Usage", comment: "Settings category and window title") }
-	static var paneUpdates: String { localized("Updates", comment: "Settings category and window title") }
-	static var selectCategory: String { localized("Select a category", comment: "Empty settings detail") }
+	static var paneGeneral: String { String(localized: "General", bundle: bundle, comment: "Settings category and window title") }
+	static var paneAppearance: String { String(localized: "Appearance", bundle: bundle, comment: "Settings category and window title") }
+	static var paneUsage: String { String(localized: "Usage", bundle: bundle, comment: "Settings category and window title") }
+	static var paneUpdates: String { String(localized: "Updates", bundle: bundle, comment: "Settings category and window title") }
+	static var selectCategory: String { String(localized: "Select a category", bundle: bundle, comment: "Empty settings detail") }
 
 	// MARK: - General settings
 
-	static var sectionSystem: String { localized("System", comment: "Settings section") }
-	static var startAtLogin: String { localized("Start at login") }
-	static var language: String { localized("Language", comment: "Language picker label") }
-	static var languageSystem: String { localized("System", comment: "Language follows the macOS setting") }
-	static var loginEnableFailed: String { localized("Couldn't turn on Start at login. Check System Settings → General → Login Items.") }
-	static var loginDisableFailed: String { localized("Couldn't turn off Start at login. Check System Settings → General → Login Items.") }
-	static var sectionEthernet: String { localized("Ethernet", comment: "Settings section") }
-	static var turnOffWiFi: String { localized("Turn off Wi-Fi when Ethernet is connected") }
-	static var turnOffWiFiDescription: String { localized("Frees the Wi-Fi radio while wired. AirDrop, AirPlay, Handoff, and Wi-Fi VPNs stop working while it's off.") }
-	static var sectionNotifications: String { localized("Notifications", comment: "Settings section") }
-	static var enableNotifications: String { localized("Enable notifications") }
-	static var enableNotificationsDescription: String { localized("Alert when losing connection, half-duplex, or link speed fallback. They will not be used for any advertising purposes.") }
-	static var notifyConnection: String { localized("Connect / disconnect") }
-	static var notifyHalfDuplex: String { localized("Half-duplex detected") }
-	static var notifySpeedFallback: String { localized("Link speed fallback") }
-	static var notificationsDenied: String { localized("Denied in System Settings → Notifications.") }
-	static var notificationPermissionFailed: String { localized("Couldn't request notification permission. Check System Settings → Notifications.") }
+	static var sectionSystem: String { String(localized: "System", bundle: bundle, comment: "Settings section and language option that follows macOS") }
+	static var startAtLogin: String { String(localized: "Start at login", bundle: bundle) }
+	static var language: String { String(localized: "Language", bundle: bundle, comment: "Language picker label") }
+	static var languageSystem: String { String(localized: "System", bundle: bundle, comment: "Settings section and language option that follows macOS") }
+	static var loginEnableFailed: String { String(localized: "Couldn't turn on Start at login. Check System Settings → General → Login Items.", bundle: bundle) }
+	static var loginDisableFailed: String { String(localized: "Couldn't turn off Start at login. Check System Settings → General → Login Items.", bundle: bundle) }
+	static var sectionEthernet: String { String(localized: "Ethernet", bundle: bundle, comment: "Settings section") }
+	static var turnOffWiFi: String { String(localized: "Turn off Wi-Fi when Ethernet is connected", bundle: bundle) }
+	static var turnOffWiFiDescription: String { String(localized: "Frees the Wi-Fi radio while wired. AirDrop, AirPlay, Handoff, and Wi-Fi VPNs stop working while it's off.", bundle: bundle) }
+	static var sectionNotifications: String { String(localized: "Notifications", bundle: bundle, comment: "Settings section") }
+	static var enableNotifications: String { String(localized: "Enable notifications", bundle: bundle) }
+	static var enableNotificationsDescription: String { String(localized: "Alert when losing connection, half-duplex, or link speed fallback. They will not be used for any advertising purposes.", bundle: bundle) }
+	static var notifyConnection: String { String(localized: "Connect / disconnect", bundle: bundle) }
+	static var notifyHalfDuplex: String { String(localized: "Half-duplex detected", bundle: bundle) }
+	static var notifySpeedFallback: String { String(localized: "Link speed fallback", bundle: bundle) }
+	static var notificationsDenied: String { String(localized: "Denied in System Settings → Notifications.", bundle: bundle) }
+	static var notificationPermissionFailed: String { String(localized: "Couldn't request notification permission. Check System Settings → Notifications.", bundle: bundle) }
 
 	// MARK: - Appearance settings
 
-	static var sectionMenuBar: String { localized("Menu Bar", comment: "Settings section") }
-	static var mode: String { localized("Mode", comment: "Menu-bar label mode picker") }
-	static var rateFormat: String { localized("Rate format") }
-	static var units: String { localized("Units", comment: "Throughput unit picker") }
-	static var linkSpeedFormat: String { localized("Link speed format") }
-	static var preview: String { localized("Preview", comment: "Menu-bar label preview") }
-	static var sectionStatusSymbols: String { localized("Status Symbols", comment: "Settings section") }
-	static var iconPreview: String { localized("Icon Preview") }
-	static var sectionMenuLayout: String { localized("Menu Layout", comment: "Settings section") }
-	static var style: String { localized("Style", comment: "Menu layout picker") }
-	static var sectionGraph: String { localized("Graph", comment: "Settings section") }
-	static var showLiveGraph: String { localized("Show live graph") }
-	static var updateSpeed: String { localized("Update speed") }
-	static var updateSpeedUltraFast: String { localized("Ultra-fast (0.25s)") }
-	static var updateSpeedFast: String { localized("Fast (0.5s)") }
-	static var updateSpeedNormal: String { localized("Normal (1s)") }
-	static var updateSpeedPowerSaver: String { localized("Power saver (2s)") }
-	static var graphFootnote: String { localized("Faster updates feel smoother but wake CPU more often. Affects live graph and menu bar metrics.") }
+	static var sectionMenuBar: String { String(localized: "Menu Bar", bundle: bundle, comment: "Settings section") }
+	static var mode: String { String(localized: "Mode", bundle: bundle, comment: "Menu-bar label mode picker") }
+	static var rateFormat: String { String(localized: "Rate format", bundle: bundle) }
+	static var units: String { String(localized: "Units", bundle: bundle, comment: "Throughput unit picker") }
+	static var linkSpeedFormat: String { String(localized: "Link speed format", bundle: bundle) }
+	static var preview: String { String(localized: "Preview", bundle: bundle, comment: "Menu-bar label preview") }
+	static var sectionStatusSymbols: String { String(localized: "Status Symbols", bundle: bundle, comment: "Settings section") }
+	static var iconPreview: String { String(localized: "Icon Preview", bundle: bundle) }
+	static var sectionMenuLayout: String { String(localized: "Menu Layout", bundle: bundle, comment: "Settings section") }
+	static var style: String { String(localized: "Style", bundle: bundle, comment: "Menu layout picker") }
+	static var sectionGraph: String { String(localized: "Graph", bundle: bundle, comment: "Settings section") }
+	static var showLiveGraph: String { String(localized: "Show live graph", bundle: bundle) }
+	static var updateSpeed: String { String(localized: "Update speed", bundle: bundle) }
+	static var updateSpeedUltraFast: String { String(localized: "Ultra-fast (0.25s)", bundle: bundle) }
+	static var updateSpeedFast: String { String(localized: "Fast (0.5s)", bundle: bundle) }
+	static var updateSpeedNormal: String { String(localized: "Normal (1s)", bundle: bundle) }
+	static var updateSpeedPowerSaver: String { String(localized: "Power saver (2s)", bundle: bundle) }
+	static var graphFootnote: String { String(localized: "Faster updates feel smoother but wake CPU more often. Affects live graph and menu bar metrics.", bundle: bundle) }
 
 	// MARK: - Usage settings
 
-	static var collectingData: String { localized("Collecting data") }
-	static var collectingDataDescription: String { localized("Totals, peaks, and graphs appear after the first samples. Only traffic while Ethernet Monitor is running is counted.") }
-	static var trackingOff: String { localized("Tracking is off") }
-	static var trackingOffDescription: String { localized("Turn on Track usage history below to start collecting totals and peaks.") }
-	static var sectionTracking: String { localized("Tracking", comment: "Settings section") }
-	static var clearUsageHistoryQuestion: String { localized("Clear usage history?") }
-	static var clearHistory: String { localized("Clear history") }
-	static var cancel: String { localized("Cancel") }
-	static var clearHistoryMessage: String { localized("This deletes every recorded total and peak. It can't be undone.") }
-	static var period: String { localized("Period", comment: "Usage window picker") }
-	static var mostActiveDay: String { localized("MOST ACTIVE DAY") }
-	static var peakHour: String { localized("PEAK HOUR") }
-	static var totalData: String { localized("TOTAL DATA") }
-	static var yourDataUsage: String { localized("YOUR DATA USAGE") }
-	static var dataUsageByDay: String { localized("Data usage by day", comment: "Accessibility label for the usage chart") }
-	static var trackUsageHistory: String { localized("Track usage history") }
-	static var trackUsageHistoryDescription: String { localized("Records totals and peak rates in the background. Data stays on this Mac.") }
-	static var sampleEvery: String { localized("Sample every") }
-	static var sampleThirtySeconds: String { localized("30 seconds") }
-	static var sampleOneMinute: String { localized("1 minute") }
-	static var sampleTwoMinutes: String { localized("2 minutes") }
-	static var samplingFootnote: String { localized("Only traffic while Ethernet Monitor is running is counted. Faster sampling catches shorter peaks but wakes the CPU more often.") }
-	static var clearUsageHistory: String { localized("Clear usage history") }
-	static var chartDownloaded: String { localized("Downloaded", comment: "Usage chart metric") }
-	static var chartUploaded: String { localized("Uploaded", comment: "Usage chart metric") }
-	static var chartAxisDay: String { localized("Day", comment: "Usage chart axis") }
-	static var chartAxisVolume: String { localized("Volume", comment: "Usage chart axis") }
-	static var chartAxisTime: String { localized("Time", comment: "Live rate chart axis") }
-	static var chartAxisRate: String { localized("Rate", comment: "Live rate chart axis") }
-	static var sampling: String { localized("Sampling…", comment: "Shown until the rate graph has two samples") }
+	static var collectingData: String { String(localized: "Collecting data", bundle: bundle) }
+	static var collectingDataDescription: String { String(localized: "Totals, peaks, and graphs appear after the first samples. Only traffic while Ethernet Monitor is running is counted.", bundle: bundle) }
+	static var trackingOff: String { String(localized: "Tracking is off", bundle: bundle) }
+	static var trackingOffDescription: String { String(localized: "Turn on Track usage history below to start collecting totals and peaks.", bundle: bundle) }
+	static var sectionTracking: String { String(localized: "Tracking", bundle: bundle, comment: "Settings section") }
+	static var clearUsageHistoryQuestion: String { String(localized: "Clear usage history?", bundle: bundle) }
+	static var clearHistory: String { String(localized: "Clear history", bundle: bundle) }
+	static var cancel: String { String(localized: "Cancel", bundle: bundle) }
+	static var clearHistoryMessage: String { String(localized: "This deletes every recorded total and peak. It can't be undone.", bundle: bundle) }
+	static var period: String { String(localized: "Period", bundle: bundle, comment: "Usage window picker") }
+	static var mostActiveDay: String { String(localized: "MOST ACTIVE DAY", bundle: bundle) }
+	static var peakHour: String { String(localized: "PEAK HOUR", bundle: bundle) }
+	static var totalData: String { String(localized: "TOTAL DATA", bundle: bundle) }
+	static var yourDataUsage: String { String(localized: "YOUR DATA USAGE", bundle: bundle) }
+	static var dataUsageByDay: String { String(localized: "Data usage by day", bundle: bundle, comment: "Accessibility label for the usage chart") }
+	static var trackUsageHistory: String { String(localized: "Track usage history", bundle: bundle) }
+	static var trackUsageHistoryDescription: String { String(localized: "Records totals and peak rates in the background. Data stays on this Mac.", bundle: bundle) }
+	static var sampleEvery: String { String(localized: "Sample every", bundle: bundle) }
+	static var sampleThirtySeconds: String { String(localized: "30 seconds", bundle: bundle) }
+	static var sampleOneMinute: String { String(localized: "1 minute", bundle: bundle) }
+	static var sampleTwoMinutes: String { String(localized: "2 minutes", bundle: bundle) }
+	static var samplingFootnote: String { String(localized: "Only traffic while Ethernet Monitor is running is counted. Faster sampling catches shorter peaks but wakes the CPU more often.", bundle: bundle) }
+	static var clearUsageHistory: String { String(localized: "Clear usage history", bundle: bundle) }
+	static var chartDownloaded: String { String(localized: "Downloaded", bundle: bundle, comment: "Usage chart metric") }
+	static var chartUploaded: String { String(localized: "Uploaded", bundle: bundle, comment: "Usage chart metric") }
+	static var chartAxisDay: String { String(localized: "Day", bundle: bundle, comment: "Usage chart axis") }
+	static var chartAxisVolume: String { String(localized: "Volume", bundle: bundle, comment: "Usage chart axis") }
+	static var chartAxisTime: String { String(localized: "Time", bundle: bundle, comment: "Live rate chart axis") }
+	static var chartAxisRate: String { String(localized: "Rate", bundle: bundle, comment: "Live rate chart axis") }
+	static var sampling: String { String(localized: "Sampling…", bundle: bundle, comment: "Shown until the rate graph has two samples") }
 
 	// MARK: - Update settings
 
-	static var sectionAutomaticUpdates: String { localized("Automatic Updates", comment: "Settings section") }
-	static var autoCheckForUpdates: String { localized("Automatically check for updates in the background") }
-	static var autoDownloadUpdates: String { localized("Automatically download updates") }
-	static var autoInstallUpdates: String { localized("Automatically install updates") }
-	static var autoInstallDescription: String { localized("Download requires check; install requires download.") }
-	static var sectionVersion: String { localized("Version", comment: "Settings section") }
-	static var currentVersion: String { localized("Current version") }
-	static var upToDate: String { localized("Up-to-date") }
-	static var checkForUpdates: String { localized("Check for updates") }
-	static var checkNow: String { localized("Check now") }
-	static var sectionAdvanced: String { localized("Advanced", comment: "Settings section") }
-	static var betaUpdates: String { localized("Beta updates") }
-	static var betaConfirmTitle: String { localized("Turn on beta updates?") }
-	static var turnOn: String { localized("Turn On") }
-	static var betaConfirmMessage: String { localized("You can experience every latest features before other users. However, it is unstable and may contain bugs. Use with caution.") }
+	static var sectionAutomaticUpdates: String { String(localized: "Automatic Updates", bundle: bundle, comment: "Settings section") }
+	static var autoCheckForUpdates: String { String(localized: "Automatically check for updates in the background", bundle: bundle) }
+	static var autoDownloadUpdates: String { String(localized: "Automatically download updates", bundle: bundle) }
+	static var autoInstallUpdates: String { String(localized: "Automatically install updates", bundle: bundle) }
+	static var autoInstallDescription: String { String(localized: "Download requires check; install requires download.", bundle: bundle) }
+	static var sectionVersion: String { String(localized: "Version", bundle: bundle, comment: "Settings section") }
+	static var currentVersion: String { String(localized: "Current version", bundle: bundle) }
+	static var upToDate: String { String(localized: "Up-to-date", bundle: bundle) }
+	static var checkForUpdates: String { String(localized: "Check for updates", bundle: bundle) }
+	static var checkNow: String { String(localized: "Check now", bundle: bundle) }
+	static var sectionAdvanced: String { String(localized: "Advanced", bundle: bundle, comment: "Settings section") }
+	static var betaUpdates: String { String(localized: "Beta updates", bundle: bundle) }
+	static var betaConfirmTitle: String { String(localized: "Turn on beta updates?", bundle: bundle) }
+	static var turnOn: String { String(localized: "Turn On", bundle: bundle) }
+	static var betaConfirmMessage: String { String(localized: "You can experience every latest features before other users. However, it is unstable and may contain bugs. Use with caution.", bundle: bundle) }
 
 	// MARK: - About
 
-	static var aboutTagline: String { localized("Live Ethernet status, rates\nand link health for your Mac.") }
-	static var copyright: String { localized("© 2026 Ngoc Hari") }
-	static var credit: String { localized("Developed by a Hanoian student.") }
+	static var aboutTagline: String { String(localized: "Live Ethernet status, rates\nand link health for your Mac.", bundle: bundle) }
+	static var github: String { String(localized: "GitHub", bundle: bundle, comment: "Link to the project's GitHub page; keep untranslated") }
+	static var copyright: String { String(localized: "© 2026 Ngoc Hari", bundle: bundle) }
+	static var credit: String { String(localized: "Developed by a Hanoian student.", bundle: bundle) }
 
 	// MARK: - Notifications
 
-	static var halfDuplexNotificationBody: String { localized("The Ethernet link fell back to half-duplex. Double-check your converter or Ethernet cable.") }
-	static var speedDowngradedNotificationTitle: String { localized("Link speed downgraded") }
+	static var halfDuplexNotificationBody: String { String(localized: "The Ethernet link fell back to half-duplex. Double-check your converter or Ethernet cable.", bundle: bundle) }
+	static var speedDowngradedNotificationTitle: String { String(localized: "Link speed downgraded", bundle: bundle) }
 
 	// MARK: - Wi-Fi handoff errors
 
-	static var wifiDisableFailed: String { localized("Couldn't turn Wi-Fi off. Check that Ethernet Monitor can control Wi-Fi.") }
-	static var wifiRestoreFailed: String { localized("Couldn't turn Wi-Fi back on. Switch it on from the menu bar.") }
+	static var wifiDisableFailed: String { String(localized: "Couldn't turn Wi-Fi off. Check that Ethernet Monitor can control Wi-Fi.", bundle: bundle) }
+	static var wifiRestoreFailed: String { String(localized: "Couldn't turn Wi-Fi back on. Switch it on from the menu bar.", bundle: bundle) }
 
 	// MARK: - Composed strings
 
 	static func aboutVersion(_ version: String, build: String) -> String {
-		String(format: localized("Version %@ (%@)"), version, build)
+		String(format: String(localized: "Version %@ (%@)", bundle: bundle), version, build)
 	}
 
 	static func lastChecked(_ date: String) -> String {
-		String(format: localized("Last checked: %@"), date)
+		String(format: String(localized: "Last checked: %@", bundle: bundle), date)
 	}
 
 	static func menuBarRates(download: String, upload: String) -> String {
-		String(format: localized("Download %@, upload %@"), download, upload)
+		String(format: String(localized: "Download %@, upload %@", bundle: bundle), download, upload)
 	}
 
 	static func menuBarLinkSpeed(_ speed: String) -> String {
-		String(format: localized("Link speed %@"), speed)
+		String(format: String(localized: "Link speed %@", bundle: bundle), speed)
 	}
 
 	static func dataUsageSummary(downloaded: String, uploaded: String) -> String {
-		String(format: localized("Downloaded %@, uploaded %@."), downloaded, uploaded)
+		String(format: String(localized: "Downloaded %@, uploaded %@.", bundle: bundle), downloaded, uploaded)
 	}
 
 	static func peakDownload(rate: String, date: String) -> String {
-		String(format: localized("Peak download %@ · %@"), rate, date)
+		String(format: String(localized: "Peak download %@ · %@", bundle: bundle), rate, date)
 	}
 
 	static func peakUpload(rate: String, date: String) -> String {
-		String(format: localized("Peak upload %@ · %@"), rate, date)
+		String(format: String(localized: "Peak upload %@ · %@", bundle: bundle), rate, date)
 	}
 
 	static func speedDowngradedNotificationBody(interface: String, from previous: String, to current: String) -> String {
-		String(format: localized("%@: %@ → %@"), interface, previous, current)
+		String(format: String(localized: "%@: %@ → %@", bundle: bundle), interface, previous, current)
 	}
 
 	static func connectedNotificationBody(type: String, interface: String) -> String {
-		String(format: localized("Now connected via %@ (%@)."), type, interface)
+		String(format: String(localized: "Now connected via %@ (%@).", bundle: bundle), type, interface)
 	}
 
 	static func disconnectedNotificationBody(interface: String) -> String {
-		String(format: localized("%@ went offline."), interface)
+		String(format: String(localized: "%@ went offline.", bundle: bundle), interface)
 	}
 
 	static func rateAccessibilityLabel(_ direction: String) -> String {
-		String(format: localized("%@ rate"), direction)
+		String(format: String(localized: "%@ rate", bundle: bundle), direction)
 	}
 }

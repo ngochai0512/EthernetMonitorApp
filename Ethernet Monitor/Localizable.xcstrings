@@ -1695,7 +1695,7 @@
       }
     },
     "System" : {
-      "comment" : "Settings section",
+      "comment" : "Settings section and language option that follows macOS",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2133,6 +2133,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MỨC SỬ DỤNG DỮ LIỆU"
+          }
+        }
+      }
+    },
+    "GitHub" : {
+      "comment" : "Link to the project's GitHub page; keep untranslated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
           }
         }
       }

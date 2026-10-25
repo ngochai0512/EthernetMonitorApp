@@ -59,7 +59,7 @@ struct MenuContentView: View {
 			
 			GridRow {
 				BentoCard(title: Strings.cardInterface) {
-					Text("\(networkMonitor.interfaceName)")
+					Text(networkMonitor.interfaceName)
 				}
 				.gridCellColumns(2)
 			}
