@@ -116,7 +116,7 @@ jobs:
           mkdir -p build/appcast build/appcast-publish
           cp "build/EthernetMonitor-${GITHUB_REF_NAME}.zip" build/appcast/
 
-          FEED_URL="https://ngochai0512.github.io/EthernetMonitorApp/appcast.xml"
+          FEED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/appcast/appcast.xml"
           curl -fsSL "$FEED_URL" -o build/appcast/appcast.xml \
             || rm -f build/appcast/appcast.xml
 
@@ -135,13 +135,16 @@ jobs:
           cp build/appcast/appcast.xml build/appcast-publish/appcast.xml
           python3 -c 'import xml.etree.ElementTree as ET; ET.parse("build/appcast-publish/appcast.xml")'
 
-      - name: Publish appcast to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: ./build/appcast-publish
-          keep_files: true
-          user_name: github-actions[bot]
-          user_email: 41898282+github-actions[bot]@users.noreply.github.com
-          commit_message: "chore: update appcast for ${{ github.ref_name }}"
+      - name: Publish appcast to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view appcast >/dev/null 2>&1; then
+            gh release create appcast \
+              --target "$GITHUB_SHA" \
+              --title "Sparkle appcast" \
+              --notes "Stable Sparkle update feed." \
+              --prerelease
+          fi
+
+          gh release upload appcast build/appcast-publish/appcast.xml --clobber
