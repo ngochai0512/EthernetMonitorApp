@@ -8,12 +8,22 @@
 //
 import SwiftUI
 import AppKit
+import Foundation
 
 @main
 struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
+	@State private var updater: UpdateCoordinator
 	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
+
+	init() {
+		_updater = State(
+			initialValue: UpdateCoordinator(
+				controller: Self.makeUpdateController()
+			)
+		)
+	}
 
 	var body: some Scene {
 		MenuBarExtra {
@@ -70,17 +80,40 @@ struct Ethernet_MonitorApp: App {
 		Settings {
 			SettingsView()
 				.environment(networkMonitor)
+				.environment(updater)
 		}
 		.windowResizability(.contentSize)
 			.commands {
 				CommandGroup(replacing:.appInfo){
 					AboutCommandButton()
 				}
+				CommandGroup(after: .appInfo) {
+					Button(Strings.checkForUpdatesMenu) {
+						updater.checkForUpdates()
+					}
+					.disabled(!updater.canCheckForUpdates)
+
+					Divider()
+				}
 				CommandGroup(replacing:.appTermination){
 					Button(Strings.quitApp) {
 						NSApp.terminate(nil) }.keyboardShortcut("q")
 				}
 			}
+	}
+
+	private static func makeUpdateController() -> any UpdateControlling {
+		#if DEBUG
+		let environment = ProcessInfo.processInfo.environment
+		let isTesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+			|| environment["XCTestConfigurationFilePath"] != nil
+
+		if isTesting {
+			return PreviewUpdateController()
+		}
+		#endif
+
+		return SparkleUpdateController()
 	}
 }
 private struct AboutCommandButton: View {

@@ -236,6 +236,7 @@ enum Strings {
 	static var currentVersion: String { String(localized: "Current version", bundle: bundle) }
 	static var upToDate: String { String(localized: "Up-to-date", bundle: bundle) }
 	static var checkForUpdates: String { String(localized: "Check for updates", bundle: bundle) }
+	static var checkForUpdatesMenu: String { String(localized: "Check for Updates…", bundle: bundle) }
 	static var checkNow: String { String(localized: "Check now", bundle: bundle) }
 	static var sectionAdvanced: String { String(localized: "Advanced", bundle: bundle, comment: "Settings section") }
 	static var betaUpdates: String { String(localized: "Beta updates", bundle: bundle) }
