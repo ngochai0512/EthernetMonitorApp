@@ -247,34 +247,34 @@
         }
       }
     },
-    "Automatically download updates" : {
+    "Automatically download and install updates" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatically download updates"
+            "value" : "Automatically download and install updates"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tự động tải bản cập nhật"
+            "value" : "Tự động tải và cài đặt bản cập nhật"
           }
         }
       }
     },
-    "Automatically install updates" : {
+    "Downloads in the background and installs when you quit." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Automatically install updates"
+            "value" : "Downloads in the background and installs when you quit."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tự động cài đặt bản cập nhật"
+            "value" : "Tải trong nền và cài đặt khi bạn thoát ứng dụng."
           }
         }
       }
@@ -664,22 +664,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tải xuống %@, tải lên %@"
-          }
-        }
-      }
-    },
-    "Download requires check; install requires download." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Download requires check; install requires download."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tải xuống cần kiểm tra; cài đặt cần tải xuống."
           }
         }
       }
@@ -2133,6 +2117,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MỨC SỬ DỤNG DỮ LIỆU"
+          }
+        }
+      }
+    },
+    "Not checked yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not checked yet"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kiểm tra"
+          }
+        }
+      }
+    },
+    "Checking for updates…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking for updates…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang kiểm tra cập nhật…"
+          }
+        }
+      }
+    },
+    "Update available: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update available: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có bản cập nhật: %@"
+          }
+        }
+      }
+    },
+    "Downloading %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading %@…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải %@…"
+          }
+        }
+      }
+    },
+    "Installing %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installing %@…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang cài đặt %@…"
+          }
+        }
+      }
+    },
+    "Couldn't check for updates." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check for updates."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể kiểm tra cập nhật."
           }
         }
       }

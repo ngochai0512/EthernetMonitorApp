@@ -38,9 +38,6 @@ enum AppStorageKeys {
 	static let wifiHandoffDisabledWiFi = "wifiHandoffDisabledWiFi"
 
 	// Updates
-	static let autoCheckForUpdates = "autoCheckForUpdates"
-	static let autoDownloadUpdates = "autoDownloadUpdates"
-	static let autoInstallUpdates = "autoInstallUpdates"
 	static let beta = "beta"
 
 	// Localization — never rename: it would reset the user's language choice.

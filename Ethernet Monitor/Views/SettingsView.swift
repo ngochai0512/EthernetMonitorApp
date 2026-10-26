@@ -90,5 +90,6 @@ struct SettingsView: View {
 #Preview {
 	SettingsView()
 		.environment(PreviewMonitors.connected())
+		.environment(PreviewUpdates.coordinator)
 }
 #endif
