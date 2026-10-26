@@ -360,3 +360,54 @@ nonisolated struct MockProcessRunner: ProcessRunning {
 		stub(executablePath, args)
 	}
 }
+
+@MainActor
+final class MockUpdateController: UpdateControlling {
+	var automaticallyChecksForUpdates: Bool {
+		didSet { onChange?() }
+	}
+
+	var automaticallyDownloadsUpdates: Bool {
+		didSet { onChange?() }
+	}
+
+	var canCheckForUpdates: Bool {
+		didSet { onChange?() }
+	}
+
+	var lastUpdateCheckDate: Date? {
+		didSet { onChange?() }
+	}
+
+	var status: UpdateStatus {
+		didSet { onChange?() }
+	}
+
+	var onChange: (() -> Void)?
+
+	private(set) var checkCount = 0
+	private(set) var resetCount = 0
+
+	init(
+		automaticallyChecksForUpdates: Bool = false,
+		automaticallyDownloadsUpdates: Bool = false,
+		canCheckForUpdates: Bool = true,
+		lastUpdateCheckDate: Date? = nil,
+		status: UpdateStatus = .idle
+	) {
+		self.automaticallyChecksForUpdates = automaticallyChecksForUpdates
+		self.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
+		self.canCheckForUpdates = canCheckForUpdates
+		self.lastUpdateCheckDate = lastUpdateCheckDate
+		self.status = status
+	}
+
+	func checkForUpdates() {
+		checkCount += 1
+		status = .checking
+	}
+
+	func resetUpdateCycleAfterShortDelay() {
+		resetCount += 1
+	}
+}

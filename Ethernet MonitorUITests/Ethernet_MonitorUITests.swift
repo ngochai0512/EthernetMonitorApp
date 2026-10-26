@@ -17,7 +17,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		continueAfterFailure = false
 		app = XCUIApplication()
 		// Keep labels deterministic; copy otherwise follows the Mac's language.
-		app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-appLanguage", "en"]
+		app.launchArguments += ["-ApplePersistenceIgnoreState", "YES", "-appLanguage", "en", "-uiTesting"]
 	}
 
 	@MainActor
@@ -168,9 +168,21 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	func testUpdatesPaneContent() throws {
 		let settings = try openSettings()
 		settings.outlineRows.staticTexts["Updates"].click()
+
 		XCTAssertTrue(settings.staticTexts["Automatic Updates"].waitForExistence(timeout: 10))
+		XCTAssertTrue(
+			settings.staticTexts["Automatically download and install updates"]
+				.waitForExistence(timeout: 10)
+		)
 		XCTAssertTrue(settings.staticTexts["Current version"].waitForExistence(timeout: 10))
-		XCTAssertTrue(settings.buttons["Check now"].waitForExistence(timeout: 10))
+		XCTAssertTrue(settings.staticTexts["Not checked yet"].waitForExistence(timeout: 10))
+		XCTAssertFalse(settings.staticTexts["Automatically install updates"].exists)
+
+		let checkNow = settings.buttons["Check now"]
+		XCTAssertTrue(checkNow.waitForExistence(timeout: 10))
+		checkNow.click()
+
+		XCTAssertTrue(settings.staticTexts["Up-to-date"].waitForExistence(timeout: 10))
 	}
 
 	// MARK: - About window

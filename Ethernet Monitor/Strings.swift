@@ -229,13 +229,16 @@ enum Strings {
 
 	static var sectionAutomaticUpdates: String { String(localized: "Automatic Updates", bundle: bundle, comment: "Settings section") }
 	static var autoCheckForUpdates: String { String(localized: "Automatically check for updates in the background", bundle: bundle) }
-	static var autoDownloadUpdates: String { String(localized: "Automatically download updates", bundle: bundle) }
-	static var autoInstallUpdates: String { String(localized: "Automatically install updates", bundle: bundle) }
-	static var autoInstallDescription: String { String(localized: "Download requires check; install requires download.", bundle: bundle) }
+	static var autoDownloadAndInstallUpdates: String { String(localized: "Automatically download and install updates", bundle: bundle) }
+	static var autoDownloadDescription: String { String(localized: "Downloads in the background and installs when you quit.", bundle: bundle) }
 	static var sectionVersion: String { String(localized: "Version", bundle: bundle, comment: "Settings section") }
 	static var currentVersion: String { String(localized: "Current version", bundle: bundle) }
 	static var upToDate: String { String(localized: "Up-to-date", bundle: bundle) }
+	static var notCheckedYet: String { String(localized: "Not checked yet", bundle: bundle) }
+	static var checkingForUpdates: String { String(localized: "Checking for updates…", bundle: bundle) }
+	static var updateCheckFailed: String { String(localized: "Couldn't check for updates.", bundle: bundle) }
 	static var checkForUpdates: String { String(localized: "Check for updates", bundle: bundle) }
+	static var checkForUpdatesMenu: String { String(localized: "Check for Updates…", bundle: bundle) }
 	static var checkNow: String { String(localized: "Check now", bundle: bundle) }
 	static var sectionAdvanced: String { String(localized: "Advanced", bundle: bundle, comment: "Settings section") }
 	static var betaUpdates: String { String(localized: "Beta updates", bundle: bundle) }
@@ -268,6 +271,18 @@ enum Strings {
 
 	static func lastChecked(_ date: String) -> String {
 		String(format: String(localized: "Last checked: %@", bundle: bundle), date)
+	}
+
+	static func updateAvailable(_ version: String) -> String {
+		String(format: String(localized: "Update available: %@", bundle: bundle), version)
+	}
+
+	static func downloadingUpdate(_ version: String) -> String {
+		String(format: String(localized: "Downloading %@…", bundle: bundle), version)
+	}
+
+	static func installingUpdate(_ version: String) -> String {
+		String(format: String(localized: "Installing %@…", bundle: bundle), version)
 	}
 
 	static func menuBarRates(download: String, upload: String) -> String {

@@ -2,7 +2,7 @@
 //  UpdatePane.swift
 //  Ethernet Monitor
 //
-//  Update preferences and manual version check (stub for now).
+//  Update preferences and live Sparkle status.
 //
 //  Created by Ngọc Hải on 3/9/26.
 //
@@ -10,81 +10,72 @@
 import SwiftUI
 
 struct UpdatePane: View {
-	@AppStorage(AppStorageKeys.autoCheckForUpdates) private var autoCheckForUpdate = false
-	@AppStorage(AppStorageKeys.autoDownloadUpdates) private var autoDownloadUpdate = false
-	@AppStorage(AppStorageKeys.autoInstallUpdates) private var autoInstallUpdate = false
+	@Environment(UpdateCoordinator.self) private var updater
 	@AppStorage(AppStorageKeys.beta) private var beta = false
 	@State private var isConfirmingBeta = false
-	
-	@State private var lastChecked: String?
+
 	private var currentVersion: String {
 		let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Strings.placeholder
 		let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? Strings.placeholder
 		return Strings.aboutVersion(v, build: b)
 	}
-	
+
 	var body: some View {
 		Form {
 			Section(Strings.sectionAutomaticUpdates) {
-				Toggle(Strings.autoCheckForUpdates, isOn: $autoCheckForUpdate)
+				Toggle(Strings.autoCheckForUpdates, isOn: autoCheckBinding)
 					.toggleStyle(.switch)
-				Toggle(Strings.autoDownloadUpdates, isOn: $autoDownloadUpdate)
-					.toggleStyle(.switch)
-					.disabled(!autoCheckForUpdate)
-				Toggle(isOn: $autoInstallUpdate) {
+
+				Toggle(isOn: autoDownloadBinding) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text(Strings.autoInstallUpdates)
-						Text(Strings.autoInstallDescription)
+						Text(Strings.autoDownloadAndInstallUpdates)
+						Text(Strings.autoDownloadDescription)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 					}
 				}
-					.toggleStyle(.switch)
-					.disabled(!autoDownloadUpdate)
-				
+				.toggleStyle(.switch)
+				.disabled(!updater.automaticallyChecksForUpdates)
 			}
-			
+
 			Section(Strings.sectionVersion) {
-				HStack {
+				HStack(alignment: .firstTextBaseline) {
 					VStack(alignment: .leading, spacing: 2) {
 						Text(Strings.currentVersion)
 						Text(currentVersion)
 							.font(.caption)
 							.foregroundStyle(.secondary)
 					}
+
 					Spacer()
-					Group {
-						Image(systemName: "checkmark.seal.fill")
-						Text(Strings.upToDate)
-					}
-					.foregroundStyle(.green)
+					statusView
 				}
-				
+
 				HStack {
 					VStack(alignment: .leading, spacing: 2) {
 						Text(Strings.checkForUpdates)
-						if let lastChecked {
-							Text(Strings.lastChecked(lastChecked))
+
+						if let date = updater.lastUpdateCheckDate {
+							Text(Strings.lastChecked(formatted(date)))
 								.font(.caption)
 								.foregroundStyle(.secondary)
 						}
 					}
+
 					Spacer()
+
 					Button(Strings.checkNow) {
-						checkForUpdates()
+						updater.checkForUpdates()
 					}
+					.disabled(!updater.canCheckForUpdates)
 					.foregroundStyle(.blue)
 					.clipShape(RoundedRectangle(cornerRadius: 20))
 				}
-				
-				
 			}
-			
+
 			Section(Strings.sectionAdvanced) {
 				Toggle(isOn: betaSelection) {
-					VStack(alignment: .leading, spacing: 2) {
-						Text(Strings.betaUpdates)
-					}
+					Text(Strings.betaUpdates)
 				}
 			}
 		}
@@ -93,19 +84,61 @@ struct UpdatePane: View {
 		.alert(Strings.betaConfirmTitle, isPresented: $isConfirmingBeta) {
 			Button(Strings.cancel, role: .cancel) {}
 				.keyboardShortcut(.defaultAction)
+
 			Button(Strings.turnOn, role: .destructive) {
 				beta = true
+				updater.betaChannelChanged()
 			}
 		} message: {
 			Text(Strings.betaConfirmMessage)
 		}
 	}
-	
-	private func checkForUpdates() {
-		// Stub: records the check time until a real updater lands.
-		lastChecked = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short)
+
+	@ViewBuilder
+	private var statusView: some View {
+		switch updater.status {
+		case .idle:
+			Text(Strings.notCheckedYet)
+				.foregroundStyle(.secondary)
+		case .checking:
+			HStack(spacing: 6) {
+				ProgressView()
+					.controlSize(.small)
+				Text(Strings.checkingForUpdates)
+			}
+			.foregroundStyle(.secondary)
+		case .upToDate:
+			Label(Strings.upToDate, systemImage: "checkmark.seal.fill")
+				.foregroundStyle(.green)
+		case .available(let version):
+			Label(Strings.updateAvailable(version), systemImage: "arrow.down.circle.fill")
+				.foregroundStyle(.blue)
+		case .downloading(let version):
+			Label(Strings.downloadingUpdate(version), systemImage: "arrow.down.circle")
+				.foregroundStyle(.blue)
+		case .installing(let version):
+			Label(Strings.installingUpdate(version), systemImage: "arrow.triangle.2.circlepath")
+				.foregroundStyle(.blue)
+		case .failed:
+			Label(Strings.updateCheckFailed, systemImage: "exclamationmark.triangle.fill")
+				.foregroundStyle(.red)
+		}
 	}
-	
+
+	private var autoCheckBinding: Binding<Bool> {
+		Binding(
+			get: { updater.automaticallyChecksForUpdates },
+			set: { updater.setAutomaticallyChecksForUpdates($0) }
+		)
+	}
+
+	private var autoDownloadBinding: Binding<Bool> {
+		Binding(
+			get: { updater.automaticallyDownloadsUpdates },
+			set: { updater.setAutomaticallyDownloadsUpdates($0) }
+		)
+	}
+
 	/// Beta updates stay off until the warning is confirmed; the switch never
 	/// flips on by itself, so a cancelled prompt leaves it visibly off.
 	private var betaSelection: Binding<Bool> {
@@ -116,13 +149,21 @@ struct UpdatePane: View {
 					isConfirmingBeta = true
 				} else {
 					beta = false
+					updater.betaChannelChanged()
 				}
 			}
 		)
 	}
+
+	private func formatted(_ date: Date) -> String {
+		date.formatted(date: .abbreviated, time: .shortened)
+	}
 }
 
+#if DEBUG
 #Preview {
-    UpdatePane()
+	UpdatePane()
+		.environment(UpdateCoordinator(controller: PreviewUpdateController()))
 		.frame(width: 500, height: 500)
 }
+#endif

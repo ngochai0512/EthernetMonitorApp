@@ -9,6 +9,44 @@ import Foundation
 import Network
 
 #if DEBUG
+/// Frozen updater; previews and UI tests never touch Sparkle.
+@MainActor
+final class PreviewUpdateController: UpdateControlling {
+	var automaticallyChecksForUpdates: Bool
+	var automaticallyDownloadsUpdates: Bool
+	var canCheckForUpdates: Bool
+	var lastUpdateCheckDate: Date?
+	var status: UpdateStatus
+	var onChange: (() -> Void)?
+
+	init(
+		automaticallyChecksForUpdates: Bool = false,
+		automaticallyDownloadsUpdates: Bool = false,
+		canCheckForUpdates: Bool = true,
+		lastUpdateCheckDate: Date? = nil,
+		status: UpdateStatus = .idle
+	) {
+		self.automaticallyChecksForUpdates = automaticallyChecksForUpdates
+		self.automaticallyDownloadsUpdates = automaticallyDownloadsUpdates
+		self.canCheckForUpdates = canCheckForUpdates
+		self.lastUpdateCheckDate = lastUpdateCheckDate
+		self.status = status
+	}
+
+	func checkForUpdates() {
+		status = .upToDate
+		lastUpdateCheckDate = Date()
+		onChange?()
+	}
+
+	func resetUpdateCycleAfterShortDelay() {}
+}
+
+@MainActor
+enum PreviewUpdates {
+	static let coordinator = UpdateCoordinator(controller: PreviewUpdateController())
+}
+
 /// Frozen preview collaborators; never touch the system.
 final class PreviewPathMonitor: PathMonitoring, @unchecked Sendable {
 	func start(queue: DispatchQueue, handler: @escaping (NWPath) -> Void) {}

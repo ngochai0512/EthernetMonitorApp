@@ -102,3 +102,6 @@ opencode.json
 *.swp
 *.swo
 *~
+
+# Sparkle signing key exports
+sparkle-private-key*

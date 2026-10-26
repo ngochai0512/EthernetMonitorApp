@@ -4,17 +4,25 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch: # allow Manual Run button for testing
 
 permissions:
-  contents: write # needed to create GitHub Release
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   build-release:
     runs-on: macos-latest
+    env:
+      SPARKLE_VERSION: "2.10.0"
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Select Xcode
         run: |
@@ -25,7 +33,13 @@ jobs:
       - name: Build Release .app with xcodebuild
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          echo "Version: $VERSION"
+          MARKETING_VERSION="${VERSION%%-*}"
+          BUILD_NUMBER="$(git rev-list --count HEAD)"
+
+          echo "Tag: $GITHUB_REF_NAME"
+          echo "Marketing version: $MARKETING_VERSION"
+          echo "Build number: $BUILD_NUMBER"
+
           xcodebuild -project "Ethernet Monitor.xcodeproj" \
             -scheme "Ethernet Monitor" \
             -configuration Release \
@@ -35,35 +49,56 @@ jobs:
             archive \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGN_STYLE=Automatic \
-            MARKETING_VERSION="$VERSION" \
-            CURRENT_PROJECT_VERSION="$(git rev-list --count HEAD)"
+            MARKETING_VERSION="$MARKETING_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
       - name: Verify .app
         run: |
           APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
-          ls -lh "$APP/Contents/MacOS/"
-          codesign -dv --verbose=2 "$APP" || true
+
+          test -d "$APP/Contents/Frameworks/Sparkle.framework"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d --entitlements :- "$APP" 2>/dev/null | grep -q "disable-library-validation"
+          codesign -dv --verbose=4 "$APP" 2>&1 | grep -q "runtime"
+          otool -L "$APP/Contents/MacOS/Ethernet Monitor" | grep -q "Sparkle.framework"
 
       - name: Make .zip from .app
         run: |
           APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" "build/EthernetMonitor-${{ github.ref_name }}.zip"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" \
+            "build/EthernetMonitor-${GITHUB_REF_NAME}.zip"
           ls -lh build/*.zip
 
       - name: Make .dmg from .app
         run: |
           APP="build/EthernetMonitor.xcarchive/Products/Applications/Ethernet Monitor.app"
           STAGE="build/dmg-staging"
+
           rm -rf "$STAGE"
           mkdir -p "$STAGE"
           cp -R "$APP" "$STAGE/"
           ln -s /Applications "$STAGE/Applications"
+
           hdiutil create \
             -volname "Ethernet Monitor" \
             -srcfolder "$STAGE" \
             -ov -format UDZO \
-            "build/EthernetMonitor-${{ github.ref_name }}.dmg"
+            "build/EthernetMonitor-${GITHUB_REF_NAME}.dmg"
+
           ls -lh build/*.dmg
+
+      - name: Download Sparkle tools
+        run: |
+          curl -fsSL -o build/Sparkle.tar.xz \
+            "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
+
+          mkdir -p build/sparkle
+          tar -xf build/Sparkle.tar.xz -C build/sparkle
+
+          GENERATE_APPCAST="$(find build/sparkle -type f -name generate_appcast -print -quit)"
+          test -x "$GENERATE_APPCAST"
+
+          echo "SPARKLE_BIN=$(dirname "$GENERATE_APPCAST")" >> "$GITHUB_ENV"
 
       - name: Publish to GitHub Release
         uses: softprops/action-gh-release@v2
@@ -71,3 +106,42 @@ jobs:
           files: |
             build/*.zip
             build/*.dmg
+          prerelease: ${{ contains(github.ref_name, 'beta') }}
+          generate_release_notes: true
+
+      - name: Build appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          mkdir -p build/appcast build/appcast-publish
+          cp "build/EthernetMonitor-${GITHUB_REF_NAME}.zip" build/appcast/
+
+          FEED_URL="https://ngochai0512.github.io/EthernetMonitorApp/appcast.xml"
+          curl -fsSL "$FEED_URL" -o build/appcast/appcast.xml \
+            || rm -f build/appcast/appcast.xml
+
+          CHANNEL_ARGS=()
+          if [[ "$GITHUB_REF_NAME" == *beta* ]]; then
+            CHANNEL_ARGS=(--channel beta)
+          fi
+
+          printf '%s' "$SPARKLE_PRIVATE_KEY" |
+            "$SPARKLE_BIN/generate_appcast" build/appcast \
+              --download-url-prefix "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/" \
+              --link "https://github.com/${GITHUB_REPOSITORY}" \
+              --ed-key-file - \
+              "${CHANNEL_ARGS[@]}"
+
+          cp build/appcast/appcast.xml build/appcast-publish/appcast.xml
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("build/appcast-publish/appcast.xml")'
+
+      - name: Publish appcast to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./build/appcast-publish
+          keep_files: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: "chore: update appcast for ${{ github.ref_name }}"
