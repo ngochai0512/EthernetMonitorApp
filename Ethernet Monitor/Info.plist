@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>SUFeedURL</key>
-	<string>https://ngochai0512.github.io/EthernetMonitorApp/appcast.xml</string>
+	<string>https://github.com/ngochai0512/EthernetMonitorApp/releases/download/appcast/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>McyEDeI1PcuTSRYMF5D+FKIkGpjvfYluHbnfHnTFC7Y=</string>
 	<key>SUEnableAutomaticChecks</key>
