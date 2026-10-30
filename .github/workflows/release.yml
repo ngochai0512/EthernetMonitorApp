@@ -24,6 +24,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Verify repository is public
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')" != "false" ]]; then
+            echo "Repository must be public for Sparkle update downloads."
+            exit 1
+          fi
+
       - name: Select Xcode
         run: |
           ls /Applications | grep -i xcode
