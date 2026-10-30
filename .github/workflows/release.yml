@@ -117,7 +117,10 @@ jobs:
           cp "build/EthernetMonitor-${GITHUB_REF_NAME}.zip" build/appcast/
 
           FEED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/appcast/appcast.xml"
+          PAGES_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gh-pages/appcast.xml"
+
           curl -fsSL "$FEED_URL" -o build/appcast/appcast.xml \
+            || curl -fsSL "$PAGES_URL" -o build/appcast/appcast.xml \
             || rm -f build/appcast/appcast.xml
 
           CHANNEL_ARGS=()
