@@ -11,7 +11,7 @@ Read this before exploring; it saves a full README pass.
 - Layering: `Models/` (pure value types) → `Services/` (I/O + system calls behind protocols) → `Views/` (SwiftUI). `NetworkMonitor` is the `@Observable` facade composing services.
 - **Single source of truth** for persisted keys: `Models/AppStorageKeys.swift`. Never rename a raw value (see section 6).
 - Services expose small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production impls and `Mock*` test doubles. `nil` in `NetworkMonitor.init` means "use system default".
-- Third-party dependencies: none. Standard library and system frameworks only.
+- Third-party dependencies: Sparkle 2.10.0 only, for in-app updates. Everything else is standard library or system frameworks.
 
 ### Quick Pre-flight
 
@@ -32,6 +32,7 @@ Primary sources for anything unfamiliar. Where a rule below is stricter than a d
 | Swift Concurrency | https://developer.apple.com/documentation/swift/concurrency |
 | Swift Testing (unit tests) | https://developer.apple.com/documentation/testing |
 | XCTest (UI tests) | https://developer.apple.com/documentation/xctest |
+| Sparkle updates | https://sparkle-project.org/documentation/ |
 
 Verify API availability against the macOS 26.0 floor (section 5) before using a symbol; ask first if it's newer.
 
@@ -93,6 +94,7 @@ Verify API availability against the macOS 26.0 floor (section 5) before using a 
 ## 4. Dependencies
 
 - New third-party dependencies (SPM, npm, CocoaPods, etc.) require explicit approval before adding — propose in chat/PR description with a one-line reason, don't add one silently while solving an unrelated problem.
+- Sparkle 2.10.0 is the approved updater dependency, pinned in `Package.resolved`; do not upgrade it without explicit approval.
 - Prefer the standard library or a dependency already in the project over introducing a new one for the same job.
 - Pin versions explicitly; never add a dependency with an unbounded or "latest" version range.
 - Removing a dependency is its own reviewable step — don't bundle it with an unrelated feature/refactor commit.
@@ -214,7 +216,22 @@ omitting or hiding it.
 ## 12. CI, Release & Versioning
 
 - **CI build** (`.github/workflows/objective-c-xcode.yml`): push/PR to `main`, builds + analyzes on `macos-latest`. It does **not** run tests or pin Xcode — treat it as a compile gate only; the full test suite is your job locally.
-- **Release** (`.github/workflows/release.yml`): triggered by a `v*` tag or manual run. Pins Xcode 26.6, archives Release, ad-hoc signs (`CODE_SIGN_IDENTITY="-"`), and publishes a `.zip` + `.dmg` to a GitHub Release.
-- Version comes from the tag: `MARKETING_VERSION` = tag minus `v`, `CURRENT_PROJECT_VERSION` = `git rev-list --count HEAD`. So bump `MARKETING_VERSION`, commit, then tag — never edit `project.pbxproj` version fields by hand.
-- Never move, re-tag, or delete a published release tag; cut a new one instead.
+- **Release** (`.github/workflows/release.yml`): tag-only (`v*`); there is no manual dispatch. It requires a public repository, checks out full history, pins Xcode 26.6, archives Release, ad-hoc signs (`CODE_SIGN_IDENTITY="-"`), verifies Sparkle/entitlement/code signature, publishes `.zip` + `.dmg`, generates a signed appcast, and updates the `appcast` GitHub Release asset.
+- Version comes from the tag: `MARKETING_VERSION` = tag minus `v` and any `-beta.N` suffix; `CURRENT_PROJECT_VERSION` = `git rev-list --count HEAD`. Checkout must use `fetch-depth: 0`; a shallow clone makes every build `1`.
+- Tag from a commit newer than the previous release. Never tag stable and beta from the same commit; they would share `CFBundleVersion`.
+- Beta tags contain `beta`: the workflow adds `sparkle:channel>beta`, marks the GitHub Release pre-release, and keeps it out of the default channel.
+- The feed is `releases/download/appcast/appcast.xml`; the `appcast` release is a public pre-release container. Never delete it, rename the asset, or mark it draft. The workflow seeds it from `gh-pages` on the first run.
+- `SPARKLE_PRIVATE_KEY` is the EdDSA private key in GitHub Actions secrets. Never commit it. Losing it breaks updates for existing users.
+- The repository must stay public. The workflow fails early if the repo is private, because Sparkle cannot authenticate to release assets.
+- Never move, re-tag, or delete a published version tag; cut a new one instead. Never delete a release that appears in the appcast.
+- Existing builds that predate the release-asset feed (including 1.0) must install the next build manually once. Release builds remain ad-hoc signed, so Gatekeeper requires right-click → Open on that first install; `disable-library-validation` is required for Sparkle under Hardened Runtime.
 - Keep the README's `Xcode` / deployment-target line in sync with what the workflows actually pin.
+
+### Release Runbook
+
+1. Confirm `SPARKLE_PRIVATE_KEY` exists and the repository is public.
+2. Merge to `main`; working tree clean.
+3. Tag `vX.Y.Z` or `vX.Y.Z-beta.N` on a commit newer than the last release; push the tag.
+4. Watch the Release workflow; do not create a GitHub Release manually.
+5. Verify `releases/download/appcast/appcast.xml` returns 200 and contains the new item, signature, and beta channel when applicable.
+6. If coming from a build that predates the release-asset feed, install the next build manually once; test the following tag as an in-app update.

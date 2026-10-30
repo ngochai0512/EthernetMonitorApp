@@ -14,6 +14,7 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
 - **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
 - **Languages:** English and Vietnamese, plus a System option that follows macOS and falls back to English for unsupported languages
+- **Updates:** automatic update checks, optional background downloads, signed updates, and an optional beta channel
 - **Settings:** General (launch at login, language, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
 
 ## Requirements
@@ -42,13 +43,15 @@ Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (t
 ## Project Structure
 
 ```
-Ethernet Monitor/Ethernet Monitor/
+Ethernet Monitor/
 ├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
+├── Info.plist                  # Sparkle feed URL and EdDSA public key
 ├── Strings.swift               # Every user-facing string, resolved for the selected language
 ├── Localizable.xcstrings       # English source + Vietnamese translations
 ├── Models/
 │   ├── Link/                   # Status, ConnectionType, DuplexMode, NegotiatingSpeed, USBSpeed, MediaInfo, EthernetTransport
 │   ├── Menu/                   # MenuBarStyle, MenuBarMode, RateStyle, LinkSpeedStyle
+│   ├── Update/                 # UpdateStatus
 │   ├── Usage/                  # UsageDay, UsageHour, UsagePeak, UsageHistory, UsageStatistics, UsagePeriod
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
@@ -56,6 +59,8 @@ Ethernet Monitor/Ethernet Monitor/
 │   └── RateSample.swift
 ├── Services/
 │   ├── NetworkMonitor.swift    # @Observable facade composing the services below
+│   ├── UpdateController.swift  # Sparkle updater behind a testable protocol
+│   ├── UpdateCoordinator.swift # Observable updater state for views and commands
 │   ├── PathMonitorService.swift
 │   ├── ThroughputMonitor.swift
 │   ├── UsageRecorder.swift     # Background sampling into the usage recap
@@ -92,11 +97,23 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Notifications are gated by `AppSettings` (`enableNotifications` + per-event flags).
 - Language is chosen in General and persisted under `appLanguage`; `LanguageStore` loads the matching `.lproj` so copy switches without a relaunch. System follows the Mac's first preferred language and falls back to English when it is neither Vietnamese nor English.
 - The Ethernet hand-off (off by default) turns Wi-Fi off through CoreWLAN once Ethernet carries the link, and back on when it goes. It acts on transitions and only remembers changes it made itself, so it never fights a manual Wi-Fi toggle; that ownership is persisted, so a relaunch while docked can still restore the radio. It also applies the moment the setting is switched on, restores Wi-Fi when it is switched off, and restores it on quit so quitting while docked doesn't leave the radio off.
+- Updates use Sparkle 2.10.0. `Info.plist` points at the appcast release asset; Sparkle verifies the EdDSA signature on each archive. The automatic-check and automatic-download toggles are Sparkle-owned defaults; only the beta channel is stored under `AppStorageKeys.beta`.
+
+## Updates
+
+- Sparkle checks `https://github.com/ngochai0512/EthernetMonitorApp/releases/download/appcast/appcast.xml`.
+- The feed and update archives are GitHub Release assets, so the repository must remain public. A private repository makes Sparkle receive 404 responses.
+- Existing users on a build that predates the release-asset feed (including 1.0) must install the next build manually once. After that, updates arrive in-app.
+- **Settings → Updates** has automatic check, automatic download/install, Check now, live status, last-checked time, and beta updates.
+- Updates are EdDSA signed. The private key lives only in the `SPARKLE_PRIVATE_KEY` GitHub Actions secret.
+- Beta updates are off by default and are published as pre-releases on the `beta` channel.
+- Release builds are ad-hoc signed with Hardened Runtime and `com.apple.security.cs.disable-library-validation` so Sparkle can load. Gatekeeper still warns on the first manual install: right-click → Open → Open.
+- Do not delete the `appcast` release, its `appcast.xml` asset, or published version tags; they back the update feed.
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 235 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, and language resolution/persistence.
-- **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes, About window.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 242 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade behavior.
+- **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes (including Updates), About window.
 
 ## Notes
 
@@ -105,8 +122,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Stored keys live in `AppStorageKeys`; don't rename raw values (it would reset user prefs).
 - Previews are Debug-only: `PreviewMonitors` lives under `#if DEBUG`, so any
   `#Preview` block using it must be gated the same way or the Release archive fails.
-- Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`), so Gatekeeper
-  warns on first launch — right-click → `Open` → `Open` once to approve.
+- Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`) with Hardened Runtime and `disable-library-validation` for Sparkle, so Gatekeeper warns on first launch — right-click → `Open` → `Open` once to approve.
 
 ## Some thoughts from developer
 - I made this app because I want to practice the use of Swift, SwiftUI, Xcode, and some AI tools. It is my first app.
