@@ -20,6 +20,16 @@ struct UpdateTests {
 		#expect(UpdateChannelPolicy.allowedChannels(betaEnabled: true) == ["beta"])
 	}
 
+	@Test func noUpdateErrorIsNotAFailure() {
+		let error = NSError(domain: "SUSparkleErrorDomain", code: 1001)
+		#expect(UpdateErrorPolicy.isNoUpdate(error))
+	}
+
+	@Test func otherSparkleErrorsAreFailures() {
+		let error = NSError(domain: "SUSparkleErrorDomain", code: 1002)
+		#expect(!UpdateErrorPolicy.isNoUpdate(error))
+	}
+
 	@Test func coordinatorMirrorsInitialState() {
 		let date = Date(timeIntervalSince1970: 100)
 		let controller = MockUpdateController(

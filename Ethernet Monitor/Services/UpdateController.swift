@@ -28,6 +28,16 @@ enum UpdateChannelPolicy {
 	}
 }
 
+enum UpdateErrorPolicy {
+	/// Sparkle reports "no update found" as an abort after the user dismisses
+	/// the up-to-date dialog; it is not a failure.
+	static func isNoUpdate(_ error: Error) -> Bool {
+		let nsError = error as NSError
+		return nsError.domain == SUSparkleErrorDomain
+			&& nsError.code == Int(SUError.noUpdateError.rawValue)
+	}
+}
+
 @MainActor
 final class SparkleUpdateController: NSObject, UpdateControlling, SPUUpdaterDelegate {
 	private let defaults: UserDefaults
@@ -140,6 +150,12 @@ final class SparkleUpdateController: NSObject, UpdateControlling, SPUUpdaterDele
 	}
 
 	func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+		if UpdateErrorPolicy.isNoUpdate(error) {
+			status = .upToDate
+			lastUpdateCheckDate = updater.lastUpdateCheckDate
+			return
+		}
+
 		logger.error("Update aborted: \(error.localizedDescription, privacy: .public)")
 		status = .failed
 		lastUpdateCheckDate = updater.lastUpdateCheckDate
@@ -156,7 +172,7 @@ final class SparkleUpdateController: NSObject, UpdateControlling, SPUUpdaterDele
 			return
 		}
 
-		if let error {
+		if let error, !UpdateErrorPolicy.isNoUpdate(error) {
 			logger.error("Update cycle failed: \(error.localizedDescription, privacy: .public)")
 			status = .failed
 		} else {

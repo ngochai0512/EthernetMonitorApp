@@ -112,7 +112,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, â€
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 242 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade behavior.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 244 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
 - **UI** (`Ethernet MonitorUITests/`, XCTest â€” UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes (including Updates), About window.
 
 ## Notes
