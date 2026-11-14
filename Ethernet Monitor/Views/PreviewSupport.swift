@@ -125,6 +125,7 @@ struct PreviewSettings: AppSettingsProviding {
 	var disableWiFiOnEthernet = false
 	var trackUsageHistory = false
 	var usageInterval: TimeInterval = 60
+	var memoryWarningThresholdMB = 150
 
 	var shouldNotifyConnection: Bool { false }
 	var shouldNotifyHalfDuplex: Bool { false }

@@ -21,6 +21,21 @@ struct AppSettingsTests {
 		#expect(s.graphInterval == 0.5)
 		#expect(!s.shouldNotifyConnection)
 		#expect(AppSettingsDefaults.graphSampleCount == 120)
+		#expect(s.memoryWarningThresholdMB == 150)
+	}
+
+	@Test func memoryWarningAcceptsOnlyKnownThresholds() {
+		let d = freshDefaults()
+
+		d.set(0, forKey: AppStorageKeys.memoryWarningThresholdMB)
+		#expect(AppSettings(defaults: d).memoryWarningThresholdMB == 0)
+
+		d.set(300, forKey: AppStorageKeys.memoryWarningThresholdMB)
+		#expect(AppSettings(defaults: d).memoryWarningThresholdMB == 300)
+
+		// A hand-edited or newer value must not silently disable the prompt.
+		d.set(200, forKey: AppStorageKeys.memoryWarningThresholdMB)
+		#expect(AppSettings(defaults: d).memoryWarningThresholdMB == 150)
 	}
 
 	// Unset per-event keys must match the General pane's displayed defaults.

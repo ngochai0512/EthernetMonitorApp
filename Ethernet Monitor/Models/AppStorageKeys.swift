@@ -32,6 +32,9 @@ enum AppStorageKeys {
 	static let notifyHalfDuplex = "notifyHalfDuplex"
 	static let notifySpeedFallback = "notifySpeedFallback"
 
+	// Memory guard — 0 turns the restart prompt off; never rename.
+	static let memoryWarningThresholdMB = "memoryWarningThresholdMB"
+
 	// Ethernet
 	static let disableWiFiOnEthernet = "disableWiFiOnEthernet"
 	// True while the hand-off is the one holding the radio off, so a restart

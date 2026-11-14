@@ -101,6 +101,7 @@ final class MutableAppSettings: AppSettingsProviding, @unchecked Sendable {
 	var graphInterval: TimeInterval { 0.5 }
 	var trackUsageHistory: Bool { false }
 	var usageInterval: TimeInterval { 60 }
+	var memoryWarningThresholdMB: Int { 150 }
 }
 
 /// Wi-Fi radio stub: `poweredOn` nil means the Mac has no Wi-Fi hardware.
@@ -281,6 +282,7 @@ struct MockAppSettings: AppSettingsProviding {
 	var disableWiFiOnEthernet = false
 	var trackUsageHistory = false
 	var usageInterval: TimeInterval = 60
+	var memoryWarningThresholdMB = 150
 
 	var shouldNotifyConnection: Bool { enableNotifications && notifyConnection }
 	var shouldNotifyHalfDuplex: Bool { enableNotifications && notifyHalfDuplex }

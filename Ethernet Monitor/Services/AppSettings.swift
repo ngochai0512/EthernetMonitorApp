@@ -19,6 +19,7 @@ protocol AppSettingsProviding: Sendable {
 	var disableWiFiOnEthernet: Bool { get }
 	var trackUsageHistory: Bool { get }
 	var usageInterval: TimeInterval { get }
+	var memoryWarningThresholdMB: Int { get }
 }
 
 struct AppSettings: AppSettingsProviding {
@@ -67,6 +68,17 @@ struct AppSettings: AppSettingsProviding {
 	var usageInterval: TimeInterval {
 		let saved = defaults.double(forKey: AppStorageKeys.usageInterval)
 		return saved > 0 ? saved : AppSettingsDefaults.usageInterval
+	}
+
+	/// 0 is off; anything outside the picker's values falls back to the default.
+	var memoryWarningThresholdMB: Int {
+		guard let saved = defaults.object(forKey: AppStorageKeys.memoryWarningThresholdMB) as? Int else {
+			return AppSettingsDefaults.memoryWarningThresholdMB
+		}
+		guard AppSettingsDefaults.memoryWarningThresholds.contains(saved) else {
+			return AppSettingsDefaults.memoryWarningThresholdMB
+		}
+		return saved
 	}
 
 	var shouldNotifyConnection: Bool {
