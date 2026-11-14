@@ -40,14 +40,14 @@ private struct UsageChartPoint: Identifiable {
 
 struct UsagePane: View {
 	@Environment(NetworkMonitor.self) private var monitor
-	@AppStorage(AppStorageKeys.trackUsageHistory) private var trackUsageHistory = true
-	@AppStorage(AppStorageKeys.usageInterval) private var usageInterval = UsageRecorder.defaultInterval
-	@AppStorage(AppStorageKeys.usagePeriod) private var periodRaw = UsagePeriod.month.rawValue
+	@AppStorage(AppStorageKeys.trackUsageHistory) private var trackUsageHistory = AppSettingsDefaults.trackUsageHistory
+	@AppStorage(AppStorageKeys.usageInterval) private var usageInterval = AppSettingsDefaults.usageInterval
+	@AppStorage(AppStorageKeys.usagePeriod) private var periodRaw = AppSettingsDefaults.usagePeriod.rawValue
 	@State private var metric: UsageChartMetric = .downloaded
 	@State private var confirmClear = false
 
 	private var period: UsagePeriod {
-		UsagePeriod(rawValue: periodRaw) ?? .month
+		UsagePeriod(rawValue: periodRaw) ?? AppSettingsDefaults.usagePeriod
 	}
 
 	private var days: [UsageDay] {
@@ -318,9 +318,6 @@ struct UsagePane: View {
 				}
 			}
 			.toggleStyle(.switch)
-			.onChange(of: trackUsageHistory) { _, _ in
-				monitor.usageTrackingSettingChanged()
-			}
 
 			Picker(Strings.sampleEvery, selection: $usageInterval) {
 				Text(Strings.sampleThirtySeconds).tag(30.0)
@@ -328,9 +325,6 @@ struct UsagePane: View {
 				Text(Strings.sampleTwoMinutes).tag(120.0)
 			}
 			.disabled(!trackUsageHistory)
-			.onChange(of: usageInterval) { _, _ in
-				monitor.usageTrackingSettingChanged()
-			}
 
 			Text(Strings.samplingFootnote)
 				.font(.caption)

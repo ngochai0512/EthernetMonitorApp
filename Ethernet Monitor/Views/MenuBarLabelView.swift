@@ -89,12 +89,11 @@ struct MenuBarTokensView: View {
 struct MenuBarLabelView: View {
 	let monitor: NetworkMonitor
 
-	@AppStorage(AppStorageKeys.menuBarMode) private var modeRaw = MenuBarMode.icon.rawValue
-	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
-	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue
-	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = LinkSpeedStyle.compact.rawValue
-	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = BandwidthUnit.bits.rawValue
-	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = 0.5
+	@AppStorage(AppStorageKeys.menuBarMode) private var modeRaw = AppSettingsDefaults.menuBarMode.rawValue
+	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = AppSettingsDefaults.networkIcon.rawValue
+	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = AppSettingsDefaults.rateStyle.rawValue
+	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = AppSettingsDefaults.linkSpeedStyle.rawValue
+	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = AppSettingsDefaults.bandwidthUnit.rawValue
 
 	@State private var shownDown: Double = 0
 	@State private var shownUp: Double = 0
@@ -102,23 +101,23 @@ struct MenuBarLabelView: View {
 	@State private var lastCommit: Date = .distantPast
 
 	private var mode: MenuBarMode {
-		MenuBarMode(rawValue: modeRaw) ?? .icon
+		MenuBarMode(rawValue: modeRaw) ?? AppSettingsDefaults.menuBarMode
 	}
 
 	private var unit: BandwidthUnit {
-		BandwidthUnit(rawValue: bandwidthUnitRaw) ?? .bits
+		BandwidthUnit(rawValue: bandwidthUnitRaw) ?? AppSettingsDefaults.bandwidthUnit
 	}
 
 	private var rateStyle: RateStyle {
-		RateStyle(rawValue: rateStyleRaw) ?? .compact
+		RateStyle(rawValue: rateStyleRaw) ?? AppSettingsDefaults.rateStyle
 	}
 
 	private var linkSpeedStyle: LinkSpeedStyle {
-		LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? .compact
+		LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? AppSettingsDefaults.linkSpeedStyle
 	}
 
 	private var icon: NetworkIcon {
-		NetworkIcon(rawValue: networkIconRaw) ?? .server
+		NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
 	}
 
 	var body: some View {
@@ -134,9 +133,6 @@ struct MenuBarLabelView: View {
 			}
 			.onChange(of: mode) { _, newMode in
 				monitor.setMenuBarNeedsRates(newMode == .metrics)
-			}
-			.onChange(of: graphInterval) { _, newInterval in
-				monitor.setGraphInterval(newInterval)
 			}
 			.accessibilityElement(children: .ignore)
 			.accessibilityLabel(accessibilitySummary)

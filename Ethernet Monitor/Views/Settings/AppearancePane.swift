@@ -9,17 +9,17 @@
 
 import SwiftUI
 struct AppearancePane: View {
-	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = MenuBarMode.icon.rawValue
-	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = NetworkIcon.server.rawValue
-	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
-	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = RateStyle.compact.rawValue
-	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = LinkSpeedStyle.compact.rawValue
-	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = BandwidthUnit.bits.rawValue
-	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
-	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = 0.5
+	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = AppSettingsDefaults.menuBarMode.rawValue
+	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = AppSettingsDefaults.networkIcon.rawValue
+	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = AppSettingsDefaults.menuStyle.rawValue
+	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = AppSettingsDefaults.rateStyle.rawValue
+	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = AppSettingsDefaults.linkSpeedStyle.rawValue
+	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = AppSettingsDefaults.bandwidthUnit.rawValue
+	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
+	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = AppSettingsDefaults.graphInterval
 
 	private var currentMode: MenuBarMode {
-		MenuBarMode(rawValue: menuBarModeRaw) ?? .icon
+		MenuBarMode(rawValue: menuBarModeRaw) ?? AppSettingsDefaults.menuBarMode
 	}
 
 	private var isIconMode: Bool {
@@ -33,9 +33,9 @@ struct AppearancePane: View {
 			download: 1_550_000,
 			upload: 375_000,
 			speed: .thousandBaseT,
-			unit: BandwidthUnit(rawValue: bandwidthUnitRaw) ?? .bits,
-			rateStyle: RateStyle(rawValue: rateStyleRaw) ?? .compact,
-			linkSpeedStyle: LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? .compact,
+			unit: BandwidthUnit(rawValue: bandwidthUnitRaw) ?? AppSettingsDefaults.bandwidthUnit,
+			rateStyle: RateStyle(rawValue: rateStyleRaw) ?? AppSettingsDefaults.rateStyle,
+			linkSpeedStyle: LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? AppSettingsDefaults.linkSpeedStyle,
 			isConnected: true,
 			isDegraded: false
 		)
@@ -77,7 +77,7 @@ struct AppearancePane: View {
 					Spacer()
 					MenuBarTokensView(
 						tokens: previewTokens,
-						networkIcon: NetworkIcon(rawValue: networkIconRaw) ?? .server
+						networkIcon: NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
 					)
 					.padding(.horizontal, 8)
 					.padding(.vertical, 4)
@@ -125,7 +125,7 @@ struct AppearancePane: View {
 				HStack{
 					Text(Strings.iconPreview)
 					Spacer()
-					let icon = NetworkIcon(rawValue: networkIconRaw) ?? .server
+					let icon = NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
 					icon.image(for:true)
 					icon.image(for:false)
 				}

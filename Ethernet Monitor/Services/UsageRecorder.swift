@@ -8,11 +8,25 @@
 import AppKit
 import Foundation
 
+/// Recording surface the facade depends on; tests and previews inject frozen doubles.
+@MainActor
+protocol UsageTracking: AnyObject {
+	var history: UsageHistory { get }
+	var isRunning: Bool { get }
+	var onChange: (() -> Void)? { get set }
+
+	func load() async
+	func setInterface(_ name: String)
+	func start(interval: TimeInterval?)
+	func stop(flush: Bool)
+	func clear()
+}
+
 /// Samples the active interface even while the popover is closed, at a much
 /// slower cadence than the live graph. MainActor-only.
 @MainActor
-final class UsageRecorder {
-	static nonisolated let defaultInterval: TimeInterval = 60
+final class UsageRecorder: UsageTracking {
+	static nonisolated let defaultInterval: TimeInterval = AppSettingsDefaults.usageInterval
 	/// A read this much later than expected means a sleep or a stall, so the
 	/// delta is real traffic but not a real sustained rate.
 	static nonisolated let gapMultiplier: Double = 2.5

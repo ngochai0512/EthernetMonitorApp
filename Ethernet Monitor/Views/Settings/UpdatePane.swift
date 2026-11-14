@@ -11,7 +11,7 @@ import SwiftUI
 
 struct UpdatePane: View {
 	@Environment(UpdateCoordinator.self) private var updater
-	@AppStorage(AppStorageKeys.beta) private var beta = false
+	@AppStorage(AppStorageKeys.beta) private var beta = AppSettingsDefaults.beta
 	@State private var isConfirmingBeta = false
 
 	private var currentVersion: String {

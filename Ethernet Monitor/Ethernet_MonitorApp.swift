@@ -15,7 +15,7 @@ struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
 	@State private var updater: UpdateCoordinator
 	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
-	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = MenuBarStyle.bento.rawValue
+	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = AppSettingsDefaults.menuStyle.rawValue
 
 	init() {
 		_updater = State(
@@ -27,7 +27,7 @@ struct Ethernet_MonitorApp: App {
 
 	var body: some Scene {
 		MenuBarExtra {
-			let style = MenuBarStyle(rawValue: menuStyleRaw) ?? .bento
+			let style = MenuBarStyle(rawValue: menuStyleRaw) ?? AppSettingsDefaults.menuStyle
 			Group {
 				if style == .bento {
 					MenuContentView()

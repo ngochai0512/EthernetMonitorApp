@@ -11,7 +11,7 @@ import SwiftUI
 
 struct MenuContentView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
-	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = true
+	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 	
     var body: some View {
 		VStack {

@@ -29,45 +29,44 @@ struct AppSettings: AppSettingsProviding {
 	}
 
 	var enableNotifications: Bool {
-		defaults.bool(forKey: AppStorageKeys.enableNotifications)
+		flag(AppStorageKeys.enableNotifications, default: AppSettingsDefaults.enableNotifications)
 	}
 
 	var notifyConnection: Bool {
-		eventFlag(AppStorageKeys.notifyConnection)
+		flag(AppStorageKeys.notifyConnection, default: AppSettingsDefaults.notifyConnection)
 	}
 
 	var notifyHalfDuplex: Bool {
-		eventFlag(AppStorageKeys.notifyHalfDuplex)
+		flag(AppStorageKeys.notifyHalfDuplex, default: AppSettingsDefaults.notifyHalfDuplex)
 	}
 
 	var notifySpeedFallback: Bool {
-		eventFlag(AppStorageKeys.notifySpeedFallback)
+		flag(AppStorageKeys.notifySpeedFallback, default: AppSettingsDefaults.notifySpeedFallback)
 	}
 
-	// Per-event flags default on to match GeneralPane's @AppStorage defaults;
-	// @AppStorage doesn't write its default, so an unset key must read as on.
-	private func eventFlag(_ key: String) -> Bool {
-		defaults.object(forKey: key) as? Bool ?? true
+	// An unset key must read as its declared default; @AppStorage doesn't write one.
+	private func flag(_ key: String, default defaultValue: Bool) -> Bool {
+		defaults.object(forKey: key) as? Bool ?? defaultValue
 	}
 
 	var graphInterval: TimeInterval {
 		let saved = defaults.double(forKey: AppStorageKeys.graphInterval)
-		return saved > 0 ? saved : 0.5
+		return saved > 0 ? saved : AppSettingsDefaults.graphInterval
 	}
 
 	var disableWiFiOnEthernet: Bool {
-		defaults.bool(forKey: AppStorageKeys.disableWiFiOnEthernet)
+		flag(AppStorageKeys.disableWiFiOnEthernet, default: AppSettingsDefaults.disableWiFiOnEthernet)
 	}
 
 	// Defaults on to match the Usage pane; @AppStorage doesn't write its
 	// default, so an unset key must read as on.
 	var trackUsageHistory: Bool {
-		defaults.object(forKey: AppStorageKeys.trackUsageHistory) as? Bool ?? true
+		flag(AppStorageKeys.trackUsageHistory, default: AppSettingsDefaults.trackUsageHistory)
 	}
 
 	var usageInterval: TimeInterval {
 		let saved = defaults.double(forKey: AppStorageKeys.usageInterval)
-		return saved > 0 ? saved : UsageRecorder.defaultInterval
+		return saved > 0 ? saved : AppSettingsDefaults.usageInterval
 	}
 
 	var shouldNotifyConnection: Bool {

@@ -17,11 +17,11 @@ struct GeneralPane: View {
 	@State private var launchAtLogin = false
 	@State private var languageStore = LanguageStore.shared
 	@State private var loginError: String?
-	@AppStorage(AppStorageKeys.enableNotifications) private var enableNotifications = false
-	@AppStorage(AppStorageKeys.notifyConnection) private var notifyConnection = true
-	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = true
-	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = true
-	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = false
+	@AppStorage(AppStorageKeys.enableNotifications) private var enableNotifications = AppSettingsDefaults.enableNotifications
+	@AppStorage(AppStorageKeys.notifyConnection) private var notifyConnection = AppSettingsDefaults.notifyConnection
+	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = AppSettingsDefaults.notifyHalfDuplex
+	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = AppSettingsDefaults.notifySpeedFallback
+	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = AppSettingsDefaults.disableWiFiOnEthernet
 	@State private var notificationError: String?
 	private let logger = Logger(subsystem: "EthernetMonitor", category: "General")
 	
@@ -52,15 +52,6 @@ struct GeneralPane: View {
 					}
 				}
 				.toggleStyle(.switch)
-				.onChange(of: disableWiFiOnEthernet) { _, _ in
-					// Apply right away, so switching it on while already docked works
-					// without waiting for the next plug event. Call the monitor
-					// directly rather than relaying through a notification: that
-					// made the effect depend on another window's view being mounted.
-					Task {
-						await monitor.wifiHandoffSettingChanged()
-					}
-				}
 				if let message = monitor.wifiHandoffMessage {
 					Text(message)
 						.font(.caption)
