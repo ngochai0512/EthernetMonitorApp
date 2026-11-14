@@ -83,3 +83,55 @@ struct RateValue: View {
 			.monospacedDigit()
 	}
 }
+
+#Preview("Value rows") {
+	Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
+		GridRow {
+			Text("Status").foregroundStyle(.secondary)
+			StatusValue(status: .connected)
+		}
+		GridRow {
+			Text("Type").foregroundStyle(.secondary)
+			ConnectionTypeValue(type: .ethernet)
+		}
+		GridRow {
+			Text("IPv4").foregroundStyle(.secondary)
+			AddressValue(value: "192.168.1.10")
+		}
+		GridRow {
+			Text("IPv6").foregroundStyle(.secondary)
+			AddressValue(value: "fe80::1c2d:3e4f:5a6b:7c8d")
+		}
+		GridRow {
+			Text("Gateway").foregroundStyle(.secondary)
+			AddressValue(value: "192.168.1.1")
+		}
+		GridRow {
+			Text("Duplex").foregroundStyle(.secondary)
+			DuplexValue(mode: .full)
+		}
+		GridRow {
+			Text("Speed").foregroundStyle(.secondary)
+			LinkSpeedValue(speed: .thousandBaseT)
+		}
+		GridRow {
+			Text("Adapter").foregroundStyle(.secondary)
+			AdapterValue(
+				transport: EthernetTransport(
+					kind: .usbAdapter,
+					vendor: "ASIX",
+					product: "AX88179B",
+					pathSpeed: .superSpeed
+				),
+				hardwarePort: "USB 10/100/1000 LAN"
+			)
+		}
+		GridRow {
+			Text("Download").foregroundStyle(.secondary)
+			RateValue(rate: 1_550_000)
+		}
+	}
+	.font(.body)
+	.padding()
+	.frame(width: 360, alignment: .leading)
+}

@@ -154,3 +154,74 @@ struct MenuBarLabelView: View {
 		}
 	}
 }
+
+#Preview("Menu bar tokens") {
+	VStack(alignment: .leading, spacing: 10) {
+		MenuBarTokensView(
+			tokens: MenuBarLabelBuilder.tokens(
+				mode: .icon,
+				download: 0,
+				upload: 0,
+				speed: .thousandBaseT,
+				unit: .bits,
+				rateStyle: .compact,
+				linkSpeedStyle: .compact,
+				isConnected: true,
+				isDegraded: false
+			),
+			networkIcon: .server
+		)
+		MenuBarTokensView(
+			tokens: MenuBarLabelBuilder.tokens(
+				mode: .icon,
+				download: 0,
+				upload: 0,
+				speed: .thousandBaseT,
+				unit: .bits,
+				rateStyle: .compact,
+				linkSpeedStyle: .compact,
+				isConnected: true,
+				isDegraded: true
+			),
+			networkIcon: .server
+		)
+		MenuBarTokensView(
+			tokens: MenuBarLabelBuilder.tokens(
+				mode: .metrics,
+				download: 1_550_000,
+				upload: 375_000,
+				speed: .thousandBaseT,
+				unit: .bits,
+				rateStyle: .compact,
+				linkSpeedStyle: .compact,
+				isConnected: true,
+				isDegraded: false
+			),
+			networkIcon: .server
+		)
+		MenuBarTokensView(
+			tokens: MenuBarLabelBuilder.tokens(
+				mode: .linkSpeed,
+				download: 0,
+				upload: 0,
+				speed: .thousandBaseT,
+				unit: .bits,
+				rateStyle: .full,
+				linkSpeedStyle: .compact,
+				isConnected: true,
+				isDegraded: false
+			),
+			networkIcon: .cable
+		)
+	}
+	.padding()
+	.background(Color(nsColor: .windowBackgroundColor))
+}
+
+#if DEBUG
+#Preview("Live label") {
+	MenuBarLabelView(monitor: PreviewMonitors.connected())
+		.padding()
+		.background(Color(nsColor: .windowBackgroundColor))
+}
+#endif
