@@ -24,6 +24,10 @@ nonisolated struct RateEstimator {
 
 	private var last: ByteCounterReading?
 
+	init(interval: TimeInterval) {
+		self.interval = interval
+	}
+
 	mutating func reset() {
 		last = nil
 	}
