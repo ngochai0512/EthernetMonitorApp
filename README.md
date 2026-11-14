@@ -56,6 +56,7 @@ Ethernet Monitor/
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
 │   ├── AppSettingsDefaults.swift # Defaults for those keys, shared by views and services
+│   ├── Sampling/               # ByteCounterReading, CounterDelta, RateEstimator, RateSmoother
 │   ├── NetworkIcon.swift
 │   └── RateSample.swift
 ├── Services/
@@ -66,7 +67,8 @@ Ethernet Monitor/
 │   ├── UpdateController.swift  # Sparkle updater behind a testable protocol
 │   ├── UpdateCoordinator.swift # Observable updater state for views and commands
 │   ├── PathMonitorService.swift
-│   ├── ThroughputMonitor.swift
+│   ├── ByteCounterProvider.swift # sysctl NET_RT_IFLIST2 counter reads
+│   ├── ThroughputMonitor.swift # Live sampling: ticker + estimator + smoother
 │   ├── UsageRecorder.swift     # Background sampling into the usage recap
 │   ├── UsageHistoryStore.swift # Local JSON persistence for the recap
 │   ├── MediaInfoProvider.swift # networksetup -getmedia parsing
@@ -117,7 +119,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 271 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults and policy bridging, traffic/usage/hand-off state policy, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 296 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults and policy bridging, traffic/usage/hand-off state policy, rate estimation and smoothing (measured elapsed, gaps, resets, decay), process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes (including Updates), About window.
 
 ## Notes
@@ -125,6 +127,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
 - Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
 - Stored keys live in `AppStorageKeys`; their defaults live in `AppSettingsDefaults`. Don't rename raw values (it would reset user prefs).
+- Live rates divide the counter delta by the *measured* elapsed time between reads, so a late timer or a skipped tick can't distort the number. Reads that span a stall, a sleep, or an interface reset re-baseline instead of reporting a spike; the menu-bar and popover text show a short window mean, while the graph keeps the raw samples.
 - Previews are Debug-only: `PreviewMonitors` lives under `#if DEBUG`, so any
   `#Preview` block using it must be gated the same way or the Release archive fails.
 - Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`) with Hardened Runtime and `disable-library-validation` for Sparkle, so Gatekeeper warns on first launch — right-click → `Open` → `Open` once to approve.
