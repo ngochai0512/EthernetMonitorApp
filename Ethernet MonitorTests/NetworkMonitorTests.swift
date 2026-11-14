@@ -475,16 +475,9 @@ struct NetworkMonitorTests {
 
 	// MARK: - Sampling policy
 
-	@Test func shouldSampleMatrix() {
-		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: false, isConnected: true))
-		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: true, isConnected: false))
-		#expect(!NetworkMonitor.shouldSampleRates(wantsRates: false, isConnected: false))
-		#expect(NetworkMonitor.shouldSampleRates(wantsRates: true, isConnected: true))
-	}
-
-	@Test @MainActor func samplingFollowsVisibility() {
+	@Test @MainActor func samplingFollowsVisibility() async {
 		let (m, _, _) = makeMonitor()
-		m.isConnected = .connected
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
 		m.setMenuBarNeedsRates(true)
 		#expect(m.isSampling)
 		m.setMenuBarNeedsRates(false)
@@ -523,7 +516,7 @@ struct NetworkMonitorTests {
 
 	@Test @MainActor func clearUsageHistoryEmptiesTheFacade() {
 		let (m, _, _) = makeMonitor()
-		m.usageHistory = UsageHistory(
+		m.usage.history = UsageHistory(
 			days: [UsageDay(day: .now, downloaded: 1, uploaded: 2)]
 		)
 		m.clearUsageHistory()
@@ -551,9 +544,9 @@ struct NetworkMonitorTests {
 		m.stopByteCounter()
 	}
 
-	@Test @MainActor func counterLifecycleDoesNotCrash() {
+	@Test @MainActor func counterLifecycleDoesNotCrash() async {
 		let (m, _, _) = makeMonitor()
-		m.isConnected = .connected
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
 		m.setGraphInterval(1.0)
 		#expect(m.isSampling)
 		#expect(m.rateHistory.isEmpty) // No ticks yet: the restarted timer hasn't fired.

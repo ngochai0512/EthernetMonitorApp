@@ -210,9 +210,9 @@ enum PreviewMonitors {
 			product: "AX88179B",
 			pathSpeed: .superSpeed
 		)
-		monitor.downloadRate = 1_250_000
-		monitor.uploadRate = 320_000
-		monitor.rateHistory = history()
+		monitor.traffic.downloadRate = 1_250_000
+		monitor.traffic.uploadRate = 320_000
+		monitor.traffic.rateHistory = history()
 		return monitor
 	}
 
@@ -238,9 +238,9 @@ enum PreviewMonitors {
 	/// Connected but no samples yet — exercises the "Sampling…" state.
 	static func sampling() -> NetworkMonitor {
 		let monitor = connected()
-		monitor.downloadRate = 0
-		monitor.uploadRate = 0
-		monitor.rateHistory = []
+		monitor.traffic.downloadRate = 0
+		monitor.traffic.uploadRate = 0
+		monitor.traffic.rateHistory = []
 		return monitor
 	}
 

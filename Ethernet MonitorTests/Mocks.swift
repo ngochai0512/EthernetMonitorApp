@@ -411,3 +411,91 @@ final class MockUpdateController: UpdateControlling {
 		resetCount += 1
 	}
 }
+
+// MARK: - State doubles
+
+/// Sampler stub: records policy calls and lets a test publish rates.
+@MainActor
+final class MockThroughputSampler: ThroughputSampling {
+	var downloadRate = 0.0
+	var uploadRate = 0.0
+	var rateHistory: [RateSample] = []
+	var isRunning = false
+	var onUpdate: (() -> Void)?
+
+	private(set) var requestedInterfaces: [String] = []
+	private(set) var starts: [(interval: TimeInterval, resetHistory: Bool)] = []
+	private(set) var stops: [Bool] = []
+	private(set) var resetCount = 0
+
+	func setInterface(_ name: String) {
+		requestedInterfaces.append(name)
+	}
+
+	func resetRates() {
+		resetCount += 1
+		downloadRate = 0
+		uploadRate = 0
+	}
+
+	func start(interval: TimeInterval?, resetHistory: Bool) {
+		starts.append((interval ?? 0, resetHistory))
+		isRunning = true
+	}
+
+	func stop(keepRates: Bool) {
+		stops.append(keepRates)
+		isRunning = false
+		if !keepRates {
+			downloadRate = 0
+			uploadRate = 0
+		}
+	}
+
+	func emit() {
+		onUpdate?()
+	}
+}
+
+/// Recorder stub: records policy calls and lets a test publish history.
+@MainActor
+final class MockUsageTracker: UsageTracking {
+	var history = UsageHistory()
+	var isRunning = false
+	var onChange: (() -> Void)?
+
+	private(set) var requestedInterfaces: [String] = []
+	private(set) var starts: [TimeInterval] = []
+	private(set) var stops: [Bool] = []
+	private(set) var clears = 0
+	private(set) var loads = 0
+
+	func load() async {
+		loads += 1
+		onChange?()
+	}
+
+	func setInterface(_ name: String) {
+		requestedInterfaces.append(name)
+	}
+
+	func start(interval: TimeInterval?) {
+		starts.append(interval ?? 0)
+		isRunning = true
+	}
+
+	func stop(flush: Bool) {
+		stops.append(flush)
+		isRunning = false
+	}
+
+	func clear() {
+		clears += 1
+		history = UsageHistory()
+		onChange?()
+	}
+
+	func emit() {
+		onChange?()
+	}
+}

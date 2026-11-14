@@ -2,13 +2,13 @@
 //  NetworkMonitor.swift
 //  Ethernet Monitor
 //
-//  Observable facade over the network services; publishes link state.
+//  Observable link state plus orchestration over the traffic, usage, and
+//  hand-off state owners.
 //
 //  Created by Ngọc Hải on 17/8/26.
 //
 
 import Foundation
-import AppKit
 import Observation
 import Network
 
@@ -27,9 +27,12 @@ final class NetworkMonitor {
 	private let transportProvider: EthernetTransportProviding
 	private let settings: AppSettingsProviding
 	private let notifier: NotificationDispatching
-	private let throughput: ThroughputMonitor
-	private let usageRecorder: UsageRecorder
-	private let wifiHandoff: EthernetWiFiHandoff
+	private var settingsBridge: SettingsPolicyBridge?
+
+	// Owned state; views can migrate to these directly.
+	let traffic: TrafficState
+	let usage: UsageState
+	let handoff: HandoffState
 
 	// MARK: - Published state (public API)
 
@@ -51,20 +54,15 @@ final class NetworkMonitor {
 		duplexMode == .half
 	}
 
-	// Throughput — mirrored from ThroughputMonitor for Observation
-	var downloadRate: Double = 0   // bytes/sec
-	var uploadRate: Double = 0
-	var rateHistory: [RateSample] = []
+	// Throughput — owned by TrafficState, forwarded for the existing view API.
+	var downloadRate: Double { traffic.downloadRate }
+	var uploadRate: Double { traffic.uploadRate }
+	var rateHistory: [RateSample] { traffic.rateHistory }
 
-	// Usage recap — mirrored from UsageRecorder for Observation.
-	var usageHistory = UsageHistory()
+	// Usage recap — owned by UsageState, forwarded for the existing view API.
+	var usageHistory: UsageHistory { usage.history }
 
 	// MARK: - Internal bookkeeping
-
-	@ObservationIgnored private var graphInterval = 0.5
-	// Default true so metrics show until a view reports otherwise.
-	@ObservationIgnored private var menuBarNeedsRates = true
-	@ObservationIgnored private var popoverVisible = false
 
 	// Nil until the first path reading, so launch doesn't announce the initial state.
 	@ObservationIgnored private var previousStatus: Status?
@@ -77,7 +75,6 @@ final class NetworkMonitor {
 	/// Newest path reading waiting for the in-flight apply to finish.
 	@ObservationIgnored private var pendingPath: PathReading?
 	@ObservationIgnored private var isApplyingPath = false
-	@ObservationIgnored private var terminateObserver: NSObjectProtocol?
 
 	private struct PathReading {
 		let status: Status
@@ -105,8 +102,8 @@ final class NetworkMonitor {
 		transportProvider: EthernetTransportProviding? = nil,
 		settings: AppSettingsProviding? = nil,
 		notifier: NotificationDispatching? = nil,
-		throughput: ThroughputMonitor? = nil,
-		usageRecorder: UsageRecorder? = nil,
+		throughput: (any ThroughputSampling)? = nil,
+		usageRecorder: (any UsageTracking)? = nil,
 		wifiController: WiFiControlling? = nil,
 		handoffOwnership: HandoffOwnershipStoring? = nil
 	) {
@@ -119,38 +116,29 @@ final class NetworkMonitor {
 		let resolvedSettings = settings ?? AppSettings()
 		self.settings = resolvedSettings
 		self.notifier = notifier ?? NotificationDispatcher.shared
-		self.wifiHandoff = EthernetWiFiHandoff(
-			wifi: wifiController ?? SystemWiFiController(),
-			settings: resolvedSettings,
-			ownership: handoffOwnership ?? UserDefaultsHandoffOwnership()
-		)
 
 		let interval = resolvedSettings.graphInterval
-		self.graphInterval = interval
-		let monitor = throughput ?? ThroughputMonitor(interval: interval)
-		self.throughput = monitor
+		let traffic = TrafficState(
+			throughput: throughput ?? ThroughputMonitor(interval: interval),
+			interval: interval
+		)
+		self.traffic = traffic
 
-		let usage = usageRecorder ?? UsageRecorder(interval: resolvedSettings.usageInterval)
-		self.usageRecorder = usage
-		// Same mirroring contract as throughput; the recorder fires on the
-		// main run loop.
-		usage.onChange = { [weak self] in
-			guard let self else { return }
-			MainActor.assumeIsolated {
-				self.syncUsageHistory()
-			}
-		}
-		self.usageHistory = usage.history
+		let usage = UsageState(
+			recorder: usageRecorder ?? UsageRecorder(interval: resolvedSettings.usageInterval),
+			settings: resolvedSettings
+		)
+		self.usage = usage
 
-		// Mirror throughput rates into published state.
-		// [weak self] avoids a monitor → onUpdate → monitor retain cycle.
-		// onUpdate fires on the main run loop, so no actor hop is needed.
-		monitor.onUpdate = { [weak self] in
-			guard let self else { return }
-			MainActor.assumeIsolated {
-				self.syncThroughput()
-			}
-		}
+		let handoff = HandoffState(
+			handoff: EthernetWiFiHandoff(
+				wifi: wifiController ?? SystemWiFiController(),
+				settings: resolvedSettings,
+				ownership: handoffOwnership ?? UserDefaultsHandoffOwnership()
+			),
+			settings: resolvedSettings
+		)
+		self.handoff = handoff
 
 		Task {
 			await usage.load()
@@ -163,30 +151,19 @@ final class NetworkMonitor {
 			}
 		}
 
-		monitor.setInterface(interfaceName)
-		// Publish the initial (zero) rates immediately.
-		self.downloadRate = monitor.downloadRate
-		self.uploadRate = monitor.uploadRate
-		self.rateHistory = monitor.rateHistory
 		// Sampling starts only once it is both wanted and connected.
-		applySamplingPolicy()
+		traffic.setInterface(interfaceName)
+		traffic.setConnected(isConnected == .connected)
+		usage.setConnected(isConnected == .connected)
 
-		terminateObserver = NotificationCenter.default.addObserver(
-			forName: NSApplication.willTerminateNotification,
-			object: nil,
-			queue: nil
-		) { [weak self] _ in
-			MainActor.assumeIsolated {
-				self?.prepareForTermination()
+		let settingsBridge = SettingsPolicyBridge(settings: resolvedSettings) { [weak self] change in
+			guard let self else {
+				return
 			}
+			self.applySettingsChange(change)
 		}
-	}
-
-	// The terminate observer is the one resource the facade owns.
-	deinit {
-		if let terminateObserver {
-			NotificationCenter.default.removeObserver(terminateObserver)
-		}
+		self.settingsBridge = settingsBridge
+		settingsBridge.start()
 	}
 
 	// MARK: - Path updates
@@ -250,15 +227,12 @@ final class NetworkMonitor {
 		previousStatus = newStatus
 
 		if newStatus == .disconnected {
-			throughput.resetRates()
-			syncThroughput()
+			traffic.resetRates()
 		}
 
 		if oldInterface != newInterfaceName {
-			throughput.setInterface(newInterfaceName)
-			throughput.resetRates()
-			syncThroughput()
-			usageRecorder.setInterface(newInterfaceName)
+			traffic.setInterface(newInterfaceName)
+			usage.setInterface(newInterfaceName)
 			// Forget the old link's baseline so the next reading can't
 			// trigger a false "speed downgraded" across interfaces.
 			previousSpeed = .unknown
@@ -268,8 +242,9 @@ final class NetworkMonitor {
 		isConnected = newStatus
 		connectionType = newConnectionType
 		interfaceName = newInterfaceName
-		// Sampling follows connectivity: off while offline, on when visible.
-		applySamplingPolicy()
+		// Both policies follow connectivity: off while offline.
+		traffic.setConnected(newStatus == .connected)
+		usage.setConnected(newStatus == .connected)
 
 		if oldInterface != newInterfaceName || oldStatus != newStatus {
 			lastMediaRefresh = .distantPast
@@ -280,47 +255,31 @@ final class NetworkMonitor {
 			await refreshEthernetTransport()
 		}
 
-		await wifiHandoff.linkDidChange(
+		await handoff.linkDidChange(
 			isConnected: newStatus == .connected,
 			isEthernet: newConnectionType == .ethernet
 		)
-		syncWiFiHandoffMessage()
 	}
 
-	// MARK: - Wi-Fi hand-off
+	// MARK: - Wi-Fi hand-off facade
 
-	/// Set when the hand-off could not do what it tried to do.
-	var wifiHandoffMessage: String?
+	var wifiHandoffMessage: String? {
+		handoff.message
+	}
 
 	/// Puts Wi-Fi back when the hand-off is switched off; when switched on,
 	/// applies it to the current link right away, so enabling it while already
 	/// docked works without waiting for the next plug event.
 	func wifiHandoffSettingChanged() async {
-		if settings.disableWiFiOnEthernet {
-			await wifiHandoff.linkDidChange(
-				isConnected: isConnected == .connected,
-				isEthernet: connectionType == .ethernet
-			)
-		} else {
-			await wifiHandoff.restoreIfNeeded()
-		}
-		syncWiFiHandoffMessage()
+		await handoff.settingChanged(
+			isConnected: isConnected == .connected,
+			isEthernet: connectionType == .ethernet
+		)
 	}
 
 	/// Last-resort cleanup before the process exits; no async work can finish.
 	func prepareForTermination() {
-		wifiHandoff.restoreSynchronouslyIfNeeded()
-		syncWiFiHandoffMessage()
-	}
-
-	private func syncWiFiHandoffMessage() {
-		wifiHandoffMessage = wifiHandoff.lastFailure
-	}
-
-	private func syncThroughput() {
-		downloadRate = throughput.downloadRate
-		uploadRate = throughput.uploadRate
-		rateHistory = throughput.rateHistory
+		handoff.prepareForTermination()
 	}
 
 	// MARK: - Address / media / gateway
@@ -414,91 +373,55 @@ final class NetworkMonitor {
 		ethernetTransport = result
 	}
 
-	// MARK: - Sampling policy
+	// MARK: - Settings changes
 
-	/// Rates are sampled only when visible and connected; the rest of the time
-	/// the timer (and its syscalls) stays off.
-	nonisolated static func shouldSampleRates(wantsRates: Bool, isConnected: Bool) -> Bool {
-		wantsRates && isConnected
+	/// Re-applies only what a defaults write changed; unrelated keys never reach here.
+	private func applySettingsChange(_ change: SettingsPolicyChange) {
+		if change.contains(.sampling) {
+			traffic.setGraphInterval(settings.graphInterval)
+		}
+		if change.contains(.usage) {
+			usage.policyChanged()
+		}
+		if change.contains(.wifiHandoff) {
+			Task {
+				await wifiHandoffSettingChanged()
+			}
+		}
 	}
+
+	// MARK: - Traffic facade
 
 	/// True while the throughput timer is scheduled.
 	var isSampling: Bool {
-		throughput.isRunning
+		traffic.isSampling
 	}
 
 	/// The menu-bar label shows live rates (metrics mode).
 	func setMenuBarNeedsRates(_ needsRates: Bool) {
-		menuBarNeedsRates = needsRates
-		applySamplingPolicy()
+		traffic.setMenuBarNeedsRates(needsRates)
 	}
 
 	/// The popover (and its graph) is open.
 	func setPopoverVisible(_ visible: Bool) {
-		popoverVisible = visible
-		applySamplingPolicy()
+		traffic.setPopoverVisible(visible)
 	}
-
-	private var wantsRates: Bool {
-		menuBarNeedsRates || popoverVisible
-	}
-
-	private func applySamplingPolicy() {
-		let shouldSample = Self.shouldSampleRates(
-			wantsRates: wantsRates,
-			isConnected: isConnected == .connected
-		)
-		if shouldSample {
-			throughput.start(interval: graphInterval, resetHistory: false)
-		} else {
-			throughput.stop(keepRates: true)
-		}
-		applyUsageTracking()
-	}
-
-	/// History sampling is independent of visibility: it runs whenever the
-	/// link is up and the user has left tracking on.
-	private func applyUsageTracking() {
-		let shouldTrack = settings.trackUsageHistory && isConnected == .connected
-		if shouldTrack {
-			usageRecorder.start(interval: settings.usageInterval)
-		} else {
-			usageRecorder.stop()
-		}
-	}
-
-	// MARK: - Usage recap facade
-
-	var isTrackingUsage: Bool {
-		usageRecorder.isRunning
-	}
-
-	/// Apply a change to the tracking toggle or interval immediately.
-	func usageTrackingSettingChanged() {
-		applyUsageTracking()
-	}
-
-	func clearUsageHistory() {
-		usageRecorder.clear()
-		syncUsageHistory()
-	}
-
-	private func syncUsageHistory() {
-		usageHistory = usageRecorder.history
-	}
-
-	// MARK: - Throughput facade
 
 	func setGraphInterval(_ interval: TimeInterval) {
-		graphInterval = interval
-		applySamplingPolicy()
+		traffic.setGraphInterval(interval)
 	}
 
 	func stopByteCounter(keepRates: Bool = false) {
-		throughput.stop(keepRates: keepRates)
-		if !keepRates {
-			rateHistory.removeAll()
-		}
-		syncThroughput()
+		traffic.stopByteCounter(keepRates: keepRates)
+	}
+
+	// MARK: - Usage facade
+
+	var isTrackingUsage: Bool {
+		usage.isTrackingUsage
+	}
+
+	func clearUsageHistory() {
+		usage.clear()
 	}
 }

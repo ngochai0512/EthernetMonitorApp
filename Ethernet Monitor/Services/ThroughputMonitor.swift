@@ -68,11 +68,28 @@ struct SystemInterfaceByteCountProvider: InterfaceByteCountProviding {
 	}
 }
 
+// MARK: - Sampling
+
+/// Sampling surface the facade depends on; tests and previews inject frozen doubles.
+@MainActor
+protocol ThroughputSampling: AnyObject {
+	var downloadRate: Double { get }
+	var uploadRate: Double { get }
+	var rateHistory: [RateSample] { get }
+	var isRunning: Bool { get }
+	var onUpdate: (() -> Void)? { get set }
+
+	func setInterface(_ name: String)
+	func resetRates()
+	func start(interval: TimeInterval?, resetHistory: Bool)
+	func stop(keepRates: Bool)
+}
+
 // MARK: - ThroughputMonitor
 
 /// Timer-driven byte deltas and rate history. MainActor-only.
 @MainActor
-final class ThroughputMonitor {
+final class ThroughputMonitor: ThroughputSampling {
 	struct Configuration {
 		var interval: TimeInterval
 		var maxSamples: Int {
