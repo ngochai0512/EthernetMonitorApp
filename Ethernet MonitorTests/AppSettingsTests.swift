@@ -20,6 +20,7 @@ struct AppSettingsTests {
 		#expect(!s.enableNotifications)
 		#expect(s.graphInterval == 0.5)
 		#expect(!s.shouldNotifyConnection)
+		#expect(AppSettingsDefaults.graphSampleCount == 120)
 	}
 
 	// Unset per-event keys must match the General pane's displayed defaults.

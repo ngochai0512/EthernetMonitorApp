@@ -1544,6 +1544,23 @@
         }
       }
     },
+    "Samples" : {
+      "comment" : "Graph detail picker: number of plotted points",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Samples"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Số mẫu"
+          }
+        }
+      }
+    },
     "Sampling…" : {
       "comment" : "Shown until the rate graph has two samples",
       "localizations" : {

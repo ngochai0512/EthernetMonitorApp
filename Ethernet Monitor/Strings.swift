@@ -186,6 +186,7 @@ enum Strings {
 	static var sectionGraph: String { String(localized: "Graph", bundle: bundle, comment: "Settings section") }
 	static var showLiveGraph: String { String(localized: "Show live graph", bundle: bundle) }
 	static var updateSpeed: String { String(localized: "Update speed", bundle: bundle) }
+	static var graphSamples: String { String(localized: "Samples", bundle: bundle, comment: "Graph detail picker: number of plotted points") }
 	static var updateSpeedUltraFast: String { String(localized: "Ultra-fast (0.25s)", bundle: bundle) }
 	static var updateSpeedFast: String { String(localized: "Fast (0.5s)", bundle: bundle) }
 	static var updateSpeedNormal: String { String(localized: "Normal (1s)", bundle: bundle) }

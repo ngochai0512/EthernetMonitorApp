@@ -12,10 +12,22 @@ import Charts
 
 struct RateGraphView: View {
 	@Environment(NetworkMonitor.self) private var monitor
+	@AppStorage(AppStorageKeys.graphSampleCount) private var sampleCount = AppSettingsDefaults.graphSampleCount
+
+	/// Only the picker's values are honoured; a stale or hand-edited default
+	/// falls back instead of asking the chart for a huge array.
+	private var sampleLimit: Int {
+		switch sampleCount {
+		case 60, 120, 240, 600:
+			return sampleCount
+		default:
+			return AppSettingsDefaults.graphSampleCount
+		}
+	}
 	
 	var body: some View {
 		// Bound the point count so the chart stays cheap at fast intervals.
-		let samples = RateHistory.downsampled(monitor.rateHistory, maxPoints: 120)
+		let samples = RateHistory.downsampled(monitor.rateHistory, maxPoints: sampleLimit)
 		// One shared Y-domain keeps both sparklines comparable.
 		let yMax = sharedMax(samples)
 		VStack(spacing: 10) {

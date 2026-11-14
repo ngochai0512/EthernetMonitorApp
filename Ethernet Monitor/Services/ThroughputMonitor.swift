@@ -33,9 +33,11 @@ protocol ThroughputSampling: AnyObject {
 @MainActor
 final class ThroughputMonitor: ThroughputSampling {
 	struct Configuration {
+		/// The graph picker offers up to 600 points, so history keeps that many.
+		static let sampleCapacity = 600
 		var interval: TimeInterval
 		var maxSamples: Int {
-			max(20, Int(60.0 / interval) + 10)
+			Self.sampleCapacity
 		}
 	}
 

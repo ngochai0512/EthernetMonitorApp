@@ -34,12 +34,12 @@ struct ThroughputMonitorTests {
 
 	// MARK: - Configuration
 
-	@Test func maxSamplesScalesWithInterval() {
-		#expect(ThroughputMonitor.Configuration(interval: 0.5).maxSamples == 130) // 60/0.5+10
-		#expect(ThroughputMonitor.Configuration(interval: 1.0).maxSamples == 70)
-		#expect(ThroughputMonitor.Configuration(interval: 2.0).maxSamples == 40)
-		#expect(ThroughputMonitor.Configuration(interval: 60.0).maxSamples == 20) // Floor of 20.
-		#expect(ThroughputMonitor.Configuration(interval: 0.25).maxSamples == 250)
+	@Test func historyKeepsEnoughForTheGraphPicker() {
+		// The Appearance picker offers 60/120/240/600; history must not cap
+		// below the largest choice or the selection would be a lie.
+		#expect(ThroughputMonitor.Configuration.sampleCapacity == 600)
+		#expect(ThroughputMonitor.Configuration(interval: 0.5).maxSamples == 600)
+		#expect(ThroughputMonitor.Configuration(interval: 2.0).maxSamples == 600)
 	}
 
 	// MARK: - State transitions (no timer)
@@ -227,14 +227,14 @@ struct ThroughputMonitorTests {
 	}
 
 	@Test func historyIsCappedAtConfiguration() {
-		let monitor = makeMonitor(interval: 60) // 20 samples.
+		let monitor = makeMonitor(interval: 60) // 600 samples retained.
 		monitor.ingest(reading(0, 0, at: 0))
-		for index in 1...30 {
+		for index in 1...610 {
 			let uptime = TimeInterval(index) * 60
 			monitor.ingest(reading(UInt64(index) * 1_000, 0, at: uptime))
 		}
 
-		#expect(monitor.rateHistory.count == 20)
+		#expect(monitor.rateHistory.count == 600)
 	}
 
 	@Test func onUpdateFiresPerSample() {

@@ -13,6 +13,9 @@ nonisolated enum AppSettingsDefaults {
 	static let graphInterval: TimeInterval = 0.5
 	static let usageInterval: TimeInterval = 60
 
+	// Graph detail: how many points the sparkline draws.
+	static let graphSampleCount = 120
+
 	// Toggles whose unset value is on
 	static let trackUsageHistory = true
 	static let notifyConnection = true

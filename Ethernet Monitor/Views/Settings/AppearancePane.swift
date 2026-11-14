@@ -17,6 +17,7 @@ struct AppearancePane: View {
 	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = AppSettingsDefaults.bandwidthUnit.rawValue
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 	@AppStorage(AppStorageKeys.graphInterval) private var graphInterval = AppSettingsDefaults.graphInterval
+	@AppStorage(AppStorageKeys.graphSampleCount) private var graphSampleCount = AppSettingsDefaults.graphSampleCount
 
 	private var currentMode: MenuBarMode {
 		MenuBarMode(rawValue: menuBarModeRaw) ?? AppSettingsDefaults.menuBarMode
@@ -148,6 +149,13 @@ struct AppearancePane: View {
 					Text(Strings.updateSpeedNormal).tag(1.0)
 					Text(Strings.updateSpeedPowerSaver).tag(2.0)
 				}
+				Picker(Strings.graphSamples, selection: $graphSampleCount) {
+					Text(verbatim: "60").tag(60)
+					Text(verbatim: "120").tag(120)
+					Text(verbatim: "240").tag(240)
+					Text(verbatim: "600").tag(600)
+				}
+				.disabled(!showRateGraph)
 				Text(Strings.graphFootnote)
 					.font(.caption)
 					.foregroundStyle(.secondary)
