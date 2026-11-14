@@ -22,6 +22,7 @@ struct GeneralPane: View {
 	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = AppSettingsDefaults.notifyHalfDuplex
 	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = AppSettingsDefaults.notifySpeedFallback
 	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = AppSettingsDefaults.disableWiFiOnEthernet
+	@AppStorage(AppStorageKeys.memoryWarningThresholdMB) private var memoryWarningThreshold = AppSettingsDefaults.memoryWarningThresholdMB
 	@State private var notificationError: String?
 	private let logger = Logger(subsystem: "EthernetMonitor", category: "General")
 	
@@ -89,6 +90,21 @@ struct GeneralPane: View {
 						Toggle(Strings.notifySpeedFallback,  isOn: $notifySpeedFallback)
 					}
 					.padding(.leading, 12)
+				}
+			}
+
+			Section(Strings.sectionPerformance) {
+				Picker(selection: $memoryWarningThreshold) {
+					Text(Strings.memoryWarningOff).tag(0)
+					Text(verbatim: "150 MB").tag(150)
+					Text(verbatim: "300 MB").tag(300)
+				} label: {
+					VStack(alignment: .leading, spacing: 2) {
+						Text(Strings.memoryWarningThreshold)
+						Text(Strings.memoryWarningThresholdDescription)
+							.font(.caption)
+							.foregroundStyle(.secondary)
+					}
 				}
 			}
 		}
