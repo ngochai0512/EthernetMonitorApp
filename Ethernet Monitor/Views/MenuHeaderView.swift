@@ -11,7 +11,8 @@ import SwiftUI
 import AppKit
 
 struct MenuHeaderView: View {
-	@Environment(\.openSettings) private var openSettings
+	/// Supplied by the app because Settings is no longer a SwiftUI scene.
+	var onOpenSettings: () -> Void = {}
 	@Environment(\.openWindow) private var openWindow
     var body: some View {
 		HStack {
@@ -19,7 +20,7 @@ struct MenuHeaderView: View {
 				.font(.headline)
 			Spacer()
 			Button {
-				openSettings()
+				onOpenSettings()
 			} label: {
 				Image(systemName: "gearshape")
 			}

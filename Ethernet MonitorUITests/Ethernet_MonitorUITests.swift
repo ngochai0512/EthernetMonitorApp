@@ -81,9 +81,8 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	private func openSettings() throws -> XCUIElement {
 		openPopover()
 		app.buttons["Open Settings"].click()
-		// NOTE: the Settings title follows the selected pane (see
-		// WindowActivation), so scope by the sidebar instead — only the
-		// Settings window hosts outline rows.
+		// NOTE: scope by the sidebar instead of the title — only the Settings
+		// window hosts outline rows, and the title is not a stable handle.
 		_ = expectation(
 			for: NSPredicate(format: "count > 0"),
 			evaluatedWith: app.outlineRows,

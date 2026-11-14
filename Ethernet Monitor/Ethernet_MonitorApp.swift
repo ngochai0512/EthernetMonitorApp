@@ -2,7 +2,7 @@
 //  Ethernet_MonitorApp.swift
 //  Ethernet Monitor
 //
-//  Menu-bar entry: popover content, menu label, About/Settings scenes.
+//  Menu-bar entry: popover content, menu label, About window.
 //
 //  Created by Ngọc Hải on 16/8/26.
 //
@@ -15,6 +15,7 @@ struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
 	@State private var updater: UpdateCoordinator
 	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
+	@State private var settingsWindow = SettingsWindowController()
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = AppSettingsDefaults.menuStyle.rawValue
 
 	init() {
@@ -30,9 +31,9 @@ struct Ethernet_MonitorApp: App {
 			let style = MenuBarStyle(rawValue: menuStyleRaw) ?? AppSettingsDefaults.menuStyle
 			Group {
 				if style == .bento {
-					MenuContentView()
+					MenuContentView(onOpenSettings: openSettings)
 				} else {
-					NetworkInfoView()
+					NetworkInfoView(onOpenSettings: openSettings)
 				}
 			}
 				.environment(networkMonitor)
@@ -44,26 +45,35 @@ struct Ethernet_MonitorApp: App {
 					dockIconPolicy.popoverDidClose()
 					networkMonitor.setPopoverVisible(false)
 				}
-				.onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { note in
-					if DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) {
-						dockIconPolicy.appMenuDidOpen()
-					}
-				}
-				.onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { note in
-					if DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) {
-						dockIconPolicy.appMenuDidClose()
-					}
-				}
-				.onReceive(NotificationCenter.default.publisher(for: .auxWindowDidOpen)) { _ in
-					dockIconPolicy.auxWindowDidOpen()
-				}
-				.onReceive(NotificationCenter.default.publisher(for: .auxWindowDidClose)) { _ in
-					dockIconPolicy.auxWindowDidClose()
-				}
 		} label: {
 			MenuBarLabelView(monitor: networkMonitor)
 		}
 		.menuBarExtraStyle(.window)
+		.commands {
+			CommandGroup(replacing: .appInfo) {
+				AboutCommandButton()
+			}
+			CommandGroup(after: .appInfo) {
+				Button(Strings.checkForUpdatesMenu) {
+					updater.checkForUpdates()
+				}
+				.disabled(!updater.canCheckForUpdates)
+
+				Divider()
+			}
+			// Settings lives here because there is no Settings scene to place
+			// the standard command; this group always renders.
+			CommandGroup(before: .appTermination) {
+				Button(Strings.settings) {
+					openSettings()
+				}
+				.keyboardShortcut(",", modifiers: .command)
+			}
+			CommandGroup(replacing: .appTermination) {
+				Button(Strings.quitApp) {
+					NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
+			}
+		}
 		Window(Strings.aboutWindow, id: "about") {
 			AboutView()
 				.onAppear {
@@ -76,30 +86,12 @@ struct Ethernet_MonitorApp: App {
 		.windowResizability(.contentSize)
 		.windowStyle(.hiddenTitleBar)
 		.defaultPosition(.center)
-		
-		Settings {
-			SettingsView()
-				.environment(networkMonitor)
-				.environment(updater)
-		}
-		.windowResizability(.contentSize)
-			.commands {
-				CommandGroup(replacing:.appInfo){
-					AboutCommandButton()
-				}
-				CommandGroup(after: .appInfo) {
-					Button(Strings.checkForUpdatesMenu) {
-						updater.checkForUpdates()
-					}
-					.disabled(!updater.canCheckForUpdates)
+	}
 
-					Divider()
-				}
-				CommandGroup(replacing:.appTermination){
-					Button(Strings.quitApp) {
-						NSApp.terminate(nil) }.keyboardShortcut("q")
-				}
-			}
+	/// Settings is an owned window rather than a `Settings` scene, so closing
+	/// it can release the panes; see `SettingsWindowController`.
+	private func openSettings() {
+		settingsWindow.show(networkMonitor: networkMonitor, updater: updater)
 	}
 
 	private static func makeUpdateController() -> any UpdateControlling {

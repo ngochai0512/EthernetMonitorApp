@@ -68,10 +68,74 @@ final class DockIconPolicy {
 	private var auxWindowCount = 0
 	private var appliedPolicy: NSApplication.ActivationPolicy = .accessory
 	private var pendingRevert: AnyObject?
+	private var observers: [NSObjectProtocol] = []
 
 	init(fronter: AppFronting, scheduler: RevertScheduler) {
 		self.fronter = fronter
 		self.scheduler = scheduler
+		installObservers()
+	}
+
+	deinit {
+		for observer in observers {
+			NotificationCenter.default.removeObserver(observer)
+		}
+	}
+
+	/// App-lifetime observers: the popover's views are not mounted while a
+	/// window is closing, so notifications can't be relayed from there.
+	private func installObservers() {
+		let center = NotificationCenter.default
+		observers.append(
+			center.addObserver(
+				forName: NSMenu.didBeginTrackingNotification,
+				object: nil,
+				queue: .main
+			) { [weak self] note in
+				MainActor.assumeIsolated {
+					guard DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) else {
+						return
+					}
+					self?.appMenuDidOpen()
+				}
+			}
+		)
+		observers.append(
+			center.addObserver(
+				forName: NSMenu.didEndTrackingNotification,
+				object: nil,
+				queue: .main
+			) { [weak self] note in
+				MainActor.assumeIsolated {
+					guard DockIconPolicy.isAppMenu(note.object as? NSMenu, root: NSApp.mainMenu) else {
+						return
+					}
+					self?.appMenuDidClose()
+				}
+			}
+		)
+		observers.append(
+			center.addObserver(
+				forName: .auxWindowDidOpen,
+				object: nil,
+				queue: .main
+			) { [weak self] _ in
+				MainActor.assumeIsolated {
+					self?.auxWindowDidOpen()
+				}
+			}
+		)
+		observers.append(
+			center.addObserver(
+				forName: .auxWindowDidClose,
+				object: nil,
+				queue: .main
+			) { [weak self] _ in
+				MainActor.assumeIsolated {
+					self?.auxWindowDidClose()
+				}
+			}
+		)
 	}
 
 	/// True when the menu belongs to the main menu hierarchy (walk the
