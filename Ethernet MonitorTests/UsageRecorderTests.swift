@@ -84,7 +84,7 @@ struct UsageRecorderTests {
 		#expect(!recorder.history.peak.hasValues)
 	}
 
-	@Test func counterWrapCountsTheNewValue() {
+	@Test func counterResetDropsTheDeltaAndRebaselines() {
 		let (recorder, _) = makeRecorder()
 		recorder.record(counts(9_000, 4_000), at: start, uptime: 0, interface: "en0")
 		recorder.record(
@@ -94,8 +94,16 @@ struct UsageRecorderTests {
 			interface: "en0"
 		)
 
-		#expect(recorder.history.days.first?.downloaded == 500)
-		#expect(recorder.history.days.first?.uploaded == 250)
+		#expect(recorder.history.isEmpty)
+
+		recorder.record(
+			counts(1_500, 750),
+			at: start.addingTimeInterval(120),
+			uptime: 120,
+			interface: "en0"
+		)
+		#expect(recorder.history.days.first?.downloaded == 1_000)
+		#expect(recorder.history.days.first?.uploaded == 500)
 	}
 
 	@Test func interfaceChangeResetsTheBaseline() {
