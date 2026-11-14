@@ -11,11 +11,12 @@ Live Ethernet status, rates, and link health for your Mac — as a menu bar app.
 - **Link health:** duplex mode + negotiated speed (10 Mbps → 10 Gbps), with downgrade detection
 - **Live graph:** per-interval throughput history (0.25s–2s, configurable)
 - **Usage recap:** a Reflect-style Settings pane with 1M/3M/6M/12M windows, daily volume and peak-speed charts, most active day, peak download/upload, and peak hour
+- **Memory guard:** optional restart prompt when the app passes 150 MB or 300 MB (150 MB by default, off available)
 - **Notifications:** connect/disconnect, half-duplex fallback, link-speed downgrade
 - **Ethernet hand-off:** optionally turn Wi-Fi off while Ethernet is connected, and back on when it goes (off by default)
 - **Languages:** English and Vietnamese, plus a System option that follows macOS and falls back to English for unsupported languages
 - **Updates:** automatic update checks, optional background downloads, signed updates, and an optional beta channel
-- **Settings:** General (launch at login, language, notifications, Ethernet hand-off), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
+- **Settings:** General (launch at login, language, notifications, Ethernet hand-off, memory warning), Appearance (icon, layout, graph), Usage (history and highlights), Updates, About
 
 ## Requirements
 
@@ -81,6 +82,8 @@ Ethernet Monitor/
 │   ├── HandoffOwnershipStore.swift # Persisted "we turned Wi-Fi off" flag
 │   ├── AppSettings.swift
 │   ├── SettingsPolicyBridge.swift # Applies defaults changes to sampling/usage/hand-off
+│   ├── MemoryFootprint.swift   # Physical footprint for the memory guard
+│   ├── MemoryGuard.swift       # Restart prompt policy (off / 150 / 300 MB)
 │   └── NotificationDispatcher.swift
 └── Views/
     ├── MenuContentView.swift / NetworkInfoView.swift
@@ -89,6 +92,7 @@ Ethernet Monitor/
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
     ├── WindowActivation.swift
     ├── SettingsWindowController.swift # Owns the Settings window and releases it on close
+    ├── MemoryAlertPresenter.swift # Restart prompt shown by the memory guard
     └── SettingsView.swift + Settings/ (General, Appearance, Usage, Updates, About)
 ```
 
@@ -120,13 +124,14 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 296 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults and policy bridging, traffic/usage/hand-off state policy, rate estimation and smoothing (measured elapsed, gaps, resets, decay), process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 303 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults and policy bridging, traffic/usage/hand-off state policy, rate estimation and smoothing (measured elapsed, gaps, resets, decay), memory guard thresholds and latching, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes (including Updates), About window.
 
 ## Notes
 
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
 - Settings is an owned `NSWindow`, not a SwiftUI `Settings` scene: closing it drops the hosting view so its panes, lists and charts are released instead of being cached for the process lifetime.
+- The memory guard checks the process footprint every 30 s and asks once per launch whether to restart, at 150 MB or 300 MB (Settings → General → Performance). It never fires again in the same session; "Turn Off Warnings" writes the off value.
 - Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
 - Stored keys live in `AppStorageKeys`; their defaults live in `AppSettingsDefaults`. Don't rename raw values (it would reset user prefs).
 - Live rates divide the counter delta by the *measured* elapsed time between reads, so a late timer or a skipped tick can't distort the number. Reads that span a stall, a sleep, or an interface reset re-baseline instead of reporting a spike; the menu-bar and popover text show a short window mean, while the graph keeps the raw samples.
