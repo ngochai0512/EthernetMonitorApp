@@ -55,10 +55,14 @@ Ethernet Monitor/
 │   ├── Usage/                  # UsageDay, UsageHour, UsagePeak, UsageHistory, UsageStatistics, UsagePeriod
 │   ├── Formatting/             # BandwidthUnit + BandwidthFormatter (bits/bytes, SI)
 │   ├── AppStorageKeys.swift    # All UserDefaults keys (single source of truth)
+│   ├── AppSettingsDefaults.swift # Defaults for those keys, shared by views and services
 │   ├── NetworkIcon.swift
 │   └── RateSample.swift
 ├── Services/
-│   ├── NetworkMonitor.swift    # @Observable facade composing the services below
+│   ├── NetworkMonitor.swift    # Link state + orchestration over the state owners
+│   ├── TrafficState.swift      # Live rates + sampling policy
+│   ├── UsageState.swift        # Usage recap + tracking policy
+│   ├── HandoffState.swift      # Wi-Fi hand-off state + failure message
 │   ├── UpdateController.swift  # Sparkle updater behind a testable protocol
 │   ├── UpdateCoordinator.swift # Observable updater state for views and commands
 │   ├── PathMonitorService.swift
@@ -74,6 +78,7 @@ Ethernet Monitor/
 │   ├── EthernetWiFiHandoff.swift
 │   ├── HandoffOwnershipStore.swift # Persisted "we turned Wi-Fi off" flag
 │   ├── AppSettings.swift
+│   ├── SettingsPolicyBridge.swift # Applies defaults changes to sampling/usage/hand-off
 │   └── NotificationDispatcher.swift
 └── Views/
     ├── MenuContentView.swift / NetworkInfoView.swift
@@ -112,14 +117,14 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Tests
 
-- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 244 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
+- **Unit** (`Ethernet MonitorTests/`, Swift Testing, 271 `@Test` declarations): media/gateway parsing, speed/duplex mapping, adapter transport classification and path speed, usage bucketing/peaks/retention/aggregation and file persistence, settings defaults and policy bridging, traffic/usage/hand-off state policy, process runner, address provider, throughput sampling, facade behavior (throttles, notifications, snapshot), menu-bar mode label tokens, language resolution/persistence, and updater channel/facade/error behavior.
 - **UI** (`Ethernet MonitorUITests/`, XCTest — UI bundles can't import Swift Testing): launch smoke, relaunch stability, Settings panes (including Updates), About window.
 
 ## Notes
 
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
 - Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
-- Stored keys live in `AppStorageKeys`; don't rename raw values (it would reset user prefs).
+- Stored keys live in `AppStorageKeys`; their defaults live in `AppSettingsDefaults`. Don't rename raw values (it would reset user prefs).
 - Previews are Debug-only: `PreviewMonitors` lives under `#if DEBUG`, so any
   `#Preview` block using it must be gated the same way or the Release archive fails.
 - Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`) with Hardened Runtime and `disable-library-validation` for Sparkle, so Gatekeeper warns on first launch — right-click → `Open` → `Open` once to approve.

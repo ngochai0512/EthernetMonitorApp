@@ -8,8 +8,8 @@ Read this before exploring; it saves a full README pass.
 
 - Menu-bar-only SwiftUI macOS app. No dock icon, no main window.
 - Entry point: `Ethernet Monitor/Ethernet_MonitorApp.swift` (`MenuBarExtra`, Settings/About scenes).
-- Layering: `Models/` (pure value types) → `Services/` (I/O + system calls behind protocols) → `Views/` (SwiftUI). `NetworkMonitor` is the `@Observable` facade composing services.
-- **Single source of truth** for persisted keys: `Models/AppStorageKeys.swift`. Never rename a raw value (see section 6).
+- Layering: `Models/` (pure value types) → `Services/` (I/O + system calls behind protocols) → `Views/` (SwiftUI). `NetworkMonitor` holds link state and orchestrates `TrafficState`, `UsageState`, and `HandoffState`.
+- **Single source of truth** for persisted keys: `Models/AppStorageKeys.swift`; their defaults: `Models/AppSettingsDefaults.swift`. Never rename a raw value (see section 6).
 - Services expose small protocols (`GatewayProviding`, `MediaInfoProviding`, …) with `System*` production impls and `Mock*` test doubles. `nil` in `NetworkMonitor.init` means "use system default".
 - Third-party dependencies: Sparkle 2.10.0 only, for in-app updates. Everything else is standard library or system frameworks.
 
@@ -88,7 +88,7 @@ Verify API availability against the macOS 26.0 floor (section 5) before using a 
 
 - New service → `Services/`; new view → `Views/`; new value type → `Models/<area>/`. Match the surrounding naming; one primary type per file named after it.
 - A service that does I/O or shells out ships as three pieces: a protocol, a `System*` production impl, and a `Mock*` double in `Ethernet MonitorTests/Mocks.swift`. Wire the production default in `NetworkMonitor.init` with a `nil → system default` parameter.
-- New persisted keys go in `AppStorageKeys.swift` (section 6), with a test in `AppSettingsTests`.
+- New persisted keys go in `AppStorageKeys.swift` and their default in `AppSettingsDefaults.swift` (section 6), with a test in `AppSettingsTests`.
 - Add a unit test suite `Ethernet MonitorTests/<Name>Tests.swift` (Swift Testing) for the new unit; UI-level behavior belongs in the XCTest UI target.
 
 ## 4. Dependencies
