@@ -2266,6 +2266,153 @@
           }
         }
       }
+    },
+    "Performance" : {
+      "comment" : "Settings section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Performance"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiệu năng"
+          }
+        }
+      }
+    },
+    "Memory warning" : {
+      "comment" : "Restart prompt threshold picker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory warning"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo bộ nhớ"
+          }
+        }
+      }
+    },
+    "Ask to restart when memory use goes above this." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask to restart when memory use goes above this."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi khởi động lại khi bộ nhớ vượt ngưỡng này."
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Memory warning threshold picker: no prompt",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt"
+          }
+        }
+      }
+    },
+    "Ethernet Monitor is using a lot of memory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet Monitor is using a lot of memory"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet Monitor đang dùng nhiều bộ nhớ"
+          }
+        }
+      }
+    },
+    "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng đang dùng %1$ld MB, vượt ngưỡng %2$ld MB. Khởi động lại sẽ giải phóng bộ nhớ của cửa sổ và đồ thị."
+          }
+        }
+      }
+    },
+    "Restart Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Now"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khởi động lại ngay"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để sau"
+          }
+        }
+      }
+    },
+    "Turn Off Warnings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off Warnings"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt cảnh báo"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -16,6 +16,7 @@ struct Ethernet_MonitorApp: App {
 	@State private var updater: UpdateCoordinator
 	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
 	@State private var settingsWindow = SettingsWindowController()
+	@State private var memoryGuard: MemoryGuard
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = AppSettingsDefaults.menuStyle.rawValue
 
 	init() {
@@ -24,6 +25,16 @@ struct Ethernet_MonitorApp: App {
 				controller: Self.makeUpdateController()
 			)
 		)
+
+		let guardInstance = MemoryGuard(settings: AppSettings())
+		let alert = MemoryAlertPresenter(memoryGuard: guardInstance)
+		guardInstance.onWarning = { warning in
+			alert.present(warning)
+		}
+		_memoryGuard = State(initialValue: guardInstance)
+		if !Self.isUITesting {
+			guardInstance.start()
+		}
 	}
 
 	var body: some Scene {
@@ -96,16 +107,22 @@ struct Ethernet_MonitorApp: App {
 
 	private static func makeUpdateController() -> any UpdateControlling {
 		#if DEBUG
-		let environment = ProcessInfo.processInfo.environment
-		let isTesting = ProcessInfo.processInfo.arguments.contains("-uiTesting")
-			|| environment["XCTestConfigurationFilePath"] != nil
-
-		if isTesting {
+		if isUITesting {
 			return PreviewUpdateController()
 		}
 		#endif
-
 		return SparkleUpdateController()
+	}
+
+	/// UI tests drive the real UI: no update dialogs, no memory prompt.
+	private static var isUITesting: Bool {
+		#if DEBUG
+		let environment = ProcessInfo.processInfo.environment
+		return ProcessInfo.processInfo.arguments.contains("-uiTesting")
+			|| environment["XCTestConfigurationFilePath"] != nil
+		#else
+		return false
+		#endif
 	}
 }
 private struct AboutCommandButton: View {

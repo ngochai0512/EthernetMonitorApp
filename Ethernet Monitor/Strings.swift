@@ -171,6 +171,24 @@ enum Strings {
 	static var notificationsDenied: String { String(localized: "Denied in System Settings → Notifications.", bundle: bundle) }
 	static var notificationPermissionFailed: String { String(localized: "Couldn't request notification permission. Check System Settings → Notifications.", bundle: bundle) }
 
+	// MARK: - Memory guard
+
+	static var sectionPerformance: String { String(localized: "Performance", bundle: bundle, comment: "Settings section") }
+	static var memoryWarningThreshold: String { String(localized: "Memory warning", bundle: bundle, comment: "Restart prompt threshold picker") }
+	static var memoryWarningThresholdDescription: String { String(localized: "Ask to restart when memory use goes above this.", bundle: bundle) }
+	static var memoryWarningOff: String { String(localized: "Off", bundle: bundle, comment: "Memory warning threshold picker: no prompt") }
+	static var memoryWarningTitle: String { String(localized: "Ethernet Monitor is using a lot of memory", bundle: bundle) }
+	static var restartNow: String { String(localized: "Restart Now", bundle: bundle) }
+	static var later: String { String(localized: "Later", bundle: bundle) }
+	static var turnOffMemoryWarnings: String { String(localized: "Turn Off Warnings", bundle: bundle) }
+	static func memoryWarningBody(usageMB: Int, thresholdMB: Int) -> String {
+		let format = String(
+			localized: "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts.",
+			bundle: bundle
+		)
+		return String(format: format, usageMB, thresholdMB)
+	}
+
 	// MARK: - Appearance settings
 
 	static var sectionMenuBar: String { String(localized: "Menu Bar", bundle: bundle, comment: "Settings section") }
