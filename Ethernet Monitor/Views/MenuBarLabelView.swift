@@ -85,7 +85,7 @@ struct MenuBarTokensView: View {
 	}
 }
 
-/// Live menu-bar label; owns the rate-smoothing state the app label once had.
+/// Live menu-bar label; rates come pre-smoothed from the sampler.
 struct MenuBarLabelView: View {
 	let monitor: NetworkMonitor
 
@@ -94,11 +94,6 @@ struct MenuBarLabelView: View {
 	@AppStorage(AppStorageKeys.rateStyle) private var rateStyleRaw = AppSettingsDefaults.rateStyle.rawValue
 	@AppStorage(AppStorageKeys.linkSpeedStyle) private var linkSpeedStyleRaw = AppSettingsDefaults.linkSpeedStyle.rawValue
 	@AppStorage(AppStorageKeys.bandwidthUnit) private var bandwidthUnitRaw = AppSettingsDefaults.bandwidthUnit.rawValue
-
-	@State private var shownDown: Double = 0
-	@State private var shownUp: Double = 0
-	@State private var lastNonZero: Date = .distantPast
-	@State private var lastCommit: Date = .distantPast
 
 	private var mode: MenuBarMode {
 		MenuBarMode(rawValue: modeRaw) ?? AppSettingsDefaults.menuBarMode
@@ -122,12 +117,6 @@ struct MenuBarLabelView: View {
 
 	var body: some View {
 		MenuBarTokensView(tokens: tokens, networkIcon: icon)
-			.onChange(of: monitor.downloadRate) { _, _ in
-				smoothRates()
-			}
-			.onChange(of: monitor.uploadRate) { _, _ in
-				smoothRates()
-			}
 			.onAppear {
 				monitor.setMenuBarNeedsRates(mode == .metrics)
 			}
@@ -141,8 +130,8 @@ struct MenuBarLabelView: View {
 	private var tokens: [MenuBarToken] {
 		MenuBarLabelBuilder.tokens(
 			mode: mode,
-			download: shownDown,
-			upload: shownUp,
+			download: monitor.downloadRate,
+			upload: monitor.uploadRate,
 			speed: monitor.negotiatedSpeed,
 			unit: unit,
 			rateStyle: rateStyle,
@@ -157,42 +146,11 @@ struct MenuBarLabelView: View {
 		case .icon:
 			return monitor.isConnected == .connected ? Strings.connected : Strings.disconnected
 		case .metrics:
-			let down = MenuBarLabelBuilder.rateText(shownDown, unit: unit, style: rateStyle)
-			let up = MenuBarLabelBuilder.rateText(shownUp, unit: unit, style: rateStyle)
+			let down = MenuBarLabelBuilder.rateText(monitor.downloadRate, unit: unit, style: rateStyle)
+			let up = MenuBarLabelBuilder.rateText(monitor.uploadRate, unit: unit, style: rateStyle)
 			return Strings.menuBarRates(download: down, upload: up)
 		case .linkSpeed:
 			return Strings.menuBarLinkSpeed(monitor.negotiatedSpeed.displayNegotiatingSpeed)
-		}
-	}
-
-	// Exponential smoothing with a 2s hold so the label doesn't flicker.
-	private func smoothRates() {
-		let down = monitor.downloadRate
-		let up = monitor.uploadRate
-		let now = Date()
-		let hasTraffic = (down * 8 >= 1_000) || (up * 8 >= 1_000)
-		if hasTraffic {
-			lastNonZero = now
-		}
-		if !hasTraffic, now.timeIntervalSince(lastNonZero) < 2.0 {
-			return
-		}
-		guard now.timeIntervalSince(lastCommit) >= 1.0 else {
-			return
-		}
-		lastCommit = now
-		if hasTraffic {
-			shownDown = shownDown * 0.6 + down * 0.4
-			shownUp = shownUp * 0.6 + up * 0.4
-		} else {
-			shownDown *= 0.8
-			shownUp *= 0.8
-			if shownDown * 8 < 1_000 {
-				shownDown = 0
-			}
-			if shownUp * 8 < 1_000 {
-				shownUp = 0
-			}
 		}
 	}
 }

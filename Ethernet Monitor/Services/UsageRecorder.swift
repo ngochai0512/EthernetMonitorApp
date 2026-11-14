@@ -27,19 +27,13 @@ protocol UsageTracking: AnyObject {
 @MainActor
 final class UsageRecorder: UsageTracking {
 	static nonisolated let defaultInterval: TimeInterval = AppSettingsDefaults.usageInterval
-	/// A read this much later than expected means a sleep or a stall, so the
-	/// delta is real traffic but not a real sustained rate.
-	static nonisolated let gapMultiplier: Double = 2.5
 
 	private let byteProvider: InterfaceByteCountProviding
 	private let store: UsageHistoryStoring
 	private var timer: Timer?
 	private var interval: TimeInterval
 	private var interfaceName = "-"
-	private var lastCounts: InterfaceByteCounts?
-	private var lastReadUptime: TimeInterval?
-	private var lastReadDate: Date?
-	private var sampleInFlight = false
+	private var estimator: RateEstimator
 	private var lastSavedHour: Date?
 	private var hasLoaded = false
 	private var generation = 0
@@ -58,6 +52,7 @@ final class UsageRecorder: UsageTracking {
 		store: UsageHistoryStoring? = nil
 	) {
 		self.interval = interval
+		self.estimator = RateEstimator(interval: interval)
 		self.byteProvider = byteProvider ?? SystemInterfaceByteCountProvider()
 		self.store = store ?? FileUsageHistoryStore()
 		installLifecycleObservers()
@@ -112,9 +107,7 @@ final class UsageRecorder: UsageTracking {
 		generation += 1
 		hasLoaded = true
 		history = UsageHistory()
-		lastCounts = nil
-		lastReadUptime = nil
-		lastReadDate = nil
+		estimator.reset()
 		lastSavedHour = nil
 		onChange?()
 		flush()
@@ -131,7 +124,7 @@ final class UsageRecorder: UsageTracking {
 			return
 		}
 		interfaceName = name
-		resetBaseline()
+		estimator.reset()
 	}
 
 	func start(interval: TimeInterval? = nil) {
@@ -141,6 +134,9 @@ final class UsageRecorder: UsageTracking {
 		}
 		stop(flush: false)
 		self.interval = next
+		// A cadence change must not divide one interval's bytes by the other.
+		estimator.interval = next
+		estimator.reset()
 
 		let timer = Timer.scheduledTimer(withTimeInterval: next, repeats: true) { [weak self] _ in
 			MainActor.assumeIsolated {
@@ -167,21 +163,10 @@ final class UsageRecorder: UsageTracking {
 	// MARK: - Sampling
 
 	private func tick() {
-		guard interfaceName != "-", !interfaceName.isEmpty, !sampleInFlight else {
+		guard interfaceName != "-", !interfaceName.isEmpty else {
 			return
 		}
-		sampleInFlight = true
-		let name = interfaceName
-		let date = Date()
-		let uptime = ProcessInfo.processInfo.systemUptime
-		Task { [weak self] in
-			guard let self else {
-				return
-			}
-			let counts = await self.byteProvider.counts(for: name)
-			self.sampleInFlight = false
-			self.record(counts, at: date, uptime: uptime, interface: name)
-		}
+		ingest(byteProvider.counts(for: interfaceName))
 	}
 
 	/// Internal so tests can drive the aggregation without a timer.
@@ -194,52 +179,41 @@ final class UsageRecorder: UsageTracking {
 		guard interface == interfaceName else {
 			return
 		}
+		ingest(
+			ByteCounterReading(
+				counts: counts,
+				date: date,
+				uptime: uptime
+			)
+		)
+	}
 
-		let previous = lastCounts
-		let previousUptime = lastReadUptime
-		let previousDate = lastReadDate
-		lastCounts = counts
-		lastReadUptime = uptime
-		lastReadDate = date
-
-		guard let previous, let previousUptime, let previousDate else {
+	private func ingest(_ reading: ByteCounterReading?) {
+		guard let reading else {
 			return
 		}
-
-		let downloaded = counts.received >= previous.received
-			? counts.received - previous.received
-			: counts.received
-		let uploaded = counts.sent >= previous.sent
-			? counts.sent - previous.sent
-			: counts.sent
-		guard downloaded > 0 || uploaded > 0 else {
+		guard let result = estimator.consume(reading) else {
 			return
 		}
-
-		let elapsed = uptime - previousUptime
-		let wallElapsed = date.timeIntervalSince(previousDate)
-		let isGap = elapsed <= 0
-			|| elapsed > interval * Self.gapMultiplier
-			|| wallElapsed > interval * Self.gapMultiplier
+		guard case .sample(let delta) = result else {
+			return
+		}
+		guard delta.downloaded > 0 || delta.uploaded > 0 else {
+			return
+		}
 
 		history.record(
-			downloaded: downloaded,
-			uploaded: uploaded,
-			downloadRate: isGap ? nil : Double(downloaded) / elapsed,
-			uploadRate: isGap ? nil : Double(uploaded) / elapsed,
-			at: date
+			downloaded: delta.downloaded,
+			uploaded: delta.uploaded,
+			downloadRate: delta.downloadRate,
+			uploadRate: delta.uploadRate,
+			at: reading.date
 		)
 		onChange?()
-		saveIfHourChanged(at: date)
+		saveIfHourChanged(at: reading.date)
 	}
 
 	// MARK: - Helpers
-
-	private func resetBaseline() {
-		lastCounts = nil
-		lastReadUptime = nil
-		lastReadDate = nil
-	}
 
 	/// Flushes on the first sample of a new hour, which is as often as the
 	/// hourly buckets can change.

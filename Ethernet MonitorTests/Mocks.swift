@@ -54,7 +54,13 @@ final class FixedByteProvider: InterfaceByteCountProviding, @unchecked Sendable 
 	init(received: UInt64 = 0, sent: UInt64 = 0) {
 		self.counts = InterfaceByteCounts(received: received, sent: sent)
 	}
-	func counts(for interface: String) async -> InterfaceByteCounts { counts }
+	func counts(for interface: String) -> ByteCounterReading? {
+		ByteCounterReading(
+			counts: counts,
+			date: Date(),
+			uptime: ProcessInfo.processInfo.systemUptime
+		)
+	}
 }
 
 /// Mutable box for @Sendable stub closures.
@@ -216,22 +222,6 @@ final class MockHandoffOwnership: HandoffOwnershipStoring, @unchecked Sendable {
 		lock.withLock {
 			owned = value
 		}
-	}
-}
-
-final class IncrementingByteProvider: InterfaceByteCountProviding, @unchecked Sendable {
-	var received: UInt64
-	var sent: UInt64
-	let step: UInt64
-	init(received: UInt64 = 0, sent: UInt64 = 0, step: UInt64 = 1000) {
-		self.received = received
-		self.sent = sent
-		self.step = step
-	}
-	func counts(for interface: String) async -> InterfaceByteCounts {
-		received += step
-		sent += step / 2
-		return InterfaceByteCounts(received: received, sent: sent)
 	}
 }
 

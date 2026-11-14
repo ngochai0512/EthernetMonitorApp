@@ -133,8 +133,12 @@ struct PreviewSettings: AppSettingsProviding {
 
 /// Frozen byte counters; a preview never touches the kernel.
 struct PreviewByteCountProvider: InterfaceByteCountProviding {
-	func counts(for interface: String) async -> InterfaceByteCounts {
-		InterfaceByteCounts(received: 1_000_000, sent: 250_000)
+	func counts(for interface: String) -> ByteCounterReading? {
+		ByteCounterReading(
+			counts: InterfaceByteCounts(received: 1_000_000, sent: 250_000),
+			date: Date(),
+			uptime: ProcessInfo.processInfo.systemUptime
+		)
 	}
 }
 

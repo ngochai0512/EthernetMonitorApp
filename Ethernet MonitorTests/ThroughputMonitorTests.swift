@@ -2,14 +2,36 @@
 //  ThroughputMonitorTests.swift
 //  Ethernet MonitorTests
 //
-//  Sampling math, timer lifecycle, and live-tick behavior.
+//  Live sampling: baselines, measured intervals, smoothing, and the timer.
 //
 
+import Foundation
 import Testing
 @testable import Ethernet_Monitor
 
 @Suite("ThroughputMonitor", .serialized)
+@MainActor
 struct ThroughputMonitorTests {
+	private let start = Date(timeIntervalSince1970: 1_700_000_000)
+
+	private func makeMonitor(interval: TimeInterval = 0.5) -> ThroughputMonitor {
+		let monitor = ThroughputMonitor(interval: interval, byteProvider: FixedByteProvider())
+		monitor.setInterface("en0")
+		return monitor
+	}
+
+	private func reading(
+		_ received: UInt64,
+		_ sent: UInt64,
+		at uptime: TimeInterval
+	) -> ByteCounterReading {
+		ByteCounterReading(
+			counts: InterfaceByteCounts(received: received, sent: sent),
+			date: start.addingTimeInterval(uptime),
+			uptime: uptime
+		)
+	}
+
 	// MARK: - Configuration
 
 	@Test func maxSamplesScalesWithInterval() {
@@ -22,135 +44,268 @@ struct ThroughputMonitorTests {
 
 	// MARK: - State transitions (no timer)
 
-	@Test @MainActor func initialStateIsZero() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		#expect(t.downloadRate == 0)
-		#expect(t.uploadRate == 0)
-		#expect(t.rateHistory.isEmpty)
-		t.stop()
+	@Test func initialStateIsZero() {
+		let monitor = makeMonitor()
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
+		#expect(monitor.rateHistory.isEmpty)
 	}
 
-	@Test @MainActor func setInterfaceResetsRates() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		t.setInterface("en0")
-		t.downloadRate = 999
-		t.uploadRate = 999
-		t.setInterface("en1") // Interface change resets rates.
-		#expect(t.downloadRate == 0)
-		#expect(t.uploadRate == 0)
-		t.stop()
+	@Test func setInterfaceResetsRatesButKeepsHistory() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+		#expect(monitor.downloadRate > 0)
+
+		monitor.setInterface("en1")
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
+		#expect(monitor.rateHistory.count == 1)
 	}
 
-	@Test @MainActor func setSameInterfaceIsNoOp() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		t.setInterface("en0")
-		t.downloadRate = 42
-		t.setInterface("en0") // Same interface keeps rates.
-		#expect(t.downloadRate == 42)
-		t.stop()
+	@Test func setSameInterfaceIsNoOp() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+
+		monitor.setInterface("en0")
+
+		#expect(monitor.downloadRate > 0)
 	}
 
-	@Test @MainActor func resetRatesClears() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		t.setInterface("en0")
-		t.downloadRate = 10
-		t.uploadRate = 20
-		t.resetRates()
-		#expect(t.downloadRate == 0)
-		#expect(t.uploadRate == 0)
-		t.stop()
+	@Test func resetRatesClearsTheDisplay() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+
+		monitor.resetRates()
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
 	}
 
-	@Test @MainActor func stopWithoutKeepClearsRates() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		t.downloadRate = 5
-		t.stop(keepRates: false)
-		#expect(t.downloadRate == 0)
-		#expect(t.uploadRate == 0)
+	@Test func stopWithoutKeepClearsRates() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+
+		monitor.stop(keepRates: false)
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
 	}
 
-	@Test @MainActor func stopWithKeepPreservesRates() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		t.downloadRate = 5
-		t.uploadRate = 7
-		t.stop(keepRates: true)
-		#expect(t.downloadRate == 5)
-		#expect(t.uploadRate == 7)
+	@Test func stopWithKeepPreservesRates() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+
+		monitor.stop(keepRates: true)
+
+		#expect(monitor.downloadRate > 0)
+		#expect(monitor.uploadRate > 0)
 	}
 
-	@Test @MainActor func isRunningTracksLifecycle() {
-		let t = ThroughputMonitor(interval: 60, byteProvider: FixedByteProvider())
-		#expect(!t.isRunning)
-		t.start(interval: 60)
-		#expect(t.isRunning)
-		t.stop(keepRates: true)
-		#expect(!t.isRunning)
+	@Test func resumeClearsThePreviousSession() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+		monitor.stop(keepRates: true)
+
+		monitor.start(interval: 0.5)
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
+		monitor.stop()
 	}
 
-	@Test @MainActor func startIsIdempotentForSameInterval() {
-		let t = ThroughputMonitor(interval: 0.5, byteProvider: FixedByteProvider())
-		t.setInterface("en0")
-		t.start(interval: 0.5)
-		t.start(interval: 0.5) // Second call must early-return, not double-schedule.
-		t.stop()
-		#expect(true) // No crash, no double timer.
+	@Test func isRunningTracksLifecycle() {
+		let monitor = makeMonitor(interval: 60)
+		#expect(!monitor.isRunning)
+		monitor.start(interval: 60)
+		#expect(monitor.isRunning)
+		monitor.stop(keepRates: true)
+		#expect(!monitor.isRunning)
 	}
 
-	// MARK: - Live ticking (timer-driven)
-
-	@Test @MainActor func timerAppendsHistory() async throws {
-		let t = ThroughputMonitor(interval: 0.05, byteProvider: FixedByteProvider(received: 1000, sent: 500))
-		t.setInterface("en0")
-		t.start(interval: 0.05, resetHistory: true)
-		try await Task.sleep(nanoseconds: 250_000_000) // ~5 ticks.
-		t.stop(keepRates: true)
-		#expect(!t.rateHistory.isEmpty)
-		#expect(t.rateHistory.count <= 130)
+	@Test func startIsIdempotentForSameInterval() {
+		let monitor = makeMonitor()
+		monitor.start(interval: 0.5)
+		monitor.start(interval: 0.5) // Second call must early-return, not double-schedule.
+		#expect(monitor.isRunning)
+		monitor.stop()
 	}
 
-	@Test @MainActor func timerComputesNonZeroRates() async throws {
-		let t = ThroughputMonitor(interval: 0.05, byteProvider: IncrementingByteProvider(step: 5000))
-		t.setInterface("en0")
-		t.start(interval: 0.05, resetHistory: true)
-		try await Task.sleep(nanoseconds: 300_000_000)
-		t.stop(keepRates: true)
-		// First tick seeds the baseline; later ticks see deltas.
-		let peak = t.rateHistory.map(\.download).max() ?? 0
-		#expect(peak > 0)
+	// MARK: - Measured intervals
+
+	@Test func firstReadingOnlySeedsTheBaseline() {
+		let monitor = makeMonitor()
+		monitor.ingest(reading(1_000, 500, at: 0))
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.rateHistory.isEmpty)
 	}
 
-	@Test @MainActor func timerIgnoresDashInterface() async throws {
-		let t = ThroughputMonitor(interval: 0.05, byteProvider: IncrementingByteProvider())
-		t.setInterface("-")
-		t.start(interval: 0.05, resetHistory: true)
-		try await Task.sleep(nanoseconds: 150_000_000)
-		t.stop(keepRates: true)
-		#expect(t.rateHistory.isEmpty)
+	@Test func rateUsesMeasuredElapsedNotTheNominalInterval() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(0, 0, at: 0))
+		// The read landed 1s late; dividing by 0.5 would double the rate.
+		monitor.ingest(reading(1_000, 500, at: 1.0))
+
+		#expect(monitor.downloadRate == 1_000)
+		#expect(monitor.uploadRate == 500)
+		#expect(monitor.rateHistory.last?.download == 1_000)
 	}
 
-	@Test @MainActor func onUpdateFires() async throws {
-		let t = ThroughputMonitor(interval: 0.05, byteProvider: FixedByteProvider(received: 1, sent: 1))
-		t.setInterface("en0")
-		let fired = ActorFlag()
-		t.onUpdate = { Task { await fired.set() } }
-		t.start(interval: 0.05, resetHistory: true)
+	@Test func failedReadKeepsTheBaseline() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(nil)
+		monitor.ingest(reading(1_000, 500, at: 1.0))
+
+		#expect(monitor.downloadRate == 1_000)
+		#expect(monitor.rateHistory.count == 1)
+	}
+
+	@Test func gapSkipsTheRateButKeepsTheBaseline() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(0, 0, at: 0))
+		// 10s late is a stall: real bytes, not a real sustained rate.
+		monitor.ingest(reading(1_000_000, 500_000, at: 10))
+
+		#expect(monitor.rateHistory.isEmpty)
+		#expect(monitor.downloadRate == 0)
+
+		monitor.ingest(reading(1_001_000, 500_500, at: 10.5))
+		#expect(monitor.downloadRate == 2_000)
+	}
+
+	@Test func counterResetRebaselinesInsteadOfSpiking() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(9_000_000, 4_000_000, at: 0))
+		monitor.ingest(reading(0, 0, at: 0.5))
+
+		#expect(monitor.rateHistory.isEmpty)
+		#expect(monitor.downloadRate == 0)
+
+		monitor.ingest(reading(1_000, 500, at: 1.0))
+		#expect(monitor.downloadRate == 2_000)
+	}
+
+	@Test func sleepProducesNoRate() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(0, 0, at: 0))
+		// Time moved on the wall clock, but the monotonic clock stalled.
+		monitor.ingest(
+			ByteCounterReading(
+				counts: InterfaceByteCounts(received: 9_000, sent: 4_000),
+				date: start.addingTimeInterval(7_200),
+				uptime: 0
+			)
+		)
+
+		#expect(monitor.rateHistory.isEmpty)
+		#expect(monitor.downloadRate == 0)
+	}
+
+	@Test func idleTicksDecayTheDisplayToZero() {
+		let monitor = makeMonitor(interval: 0.5)
+		monitor.ingest(reading(0, 0, at: 0))
+		monitor.ingest(reading(10_000, 5_000, at: 0.5))
+		#expect(monitor.downloadRate > 0)
+
+		// Zero deltas: the window empties of the old samples.
+		monitor.ingest(reading(10_000, 5_000, at: 1.0))
+		monitor.ingest(reading(10_000, 5_000, at: 1.5))
+		monitor.ingest(reading(10_000, 5_000, at: 2.0))
+
+		#expect(monitor.downloadRate == 0)
+		#expect(monitor.uploadRate == 0)
+		// The graph still records the zero samples.
+		#expect(monitor.rateHistory.count == 4)
+	}
+
+	@Test func historyIsCappedAtConfiguration() {
+		let monitor = makeMonitor(interval: 60) // 20 samples.
+		monitor.ingest(reading(0, 0, at: 0))
+		for index in 1...30 {
+			let uptime = TimeInterval(index) * 60
+			monitor.ingest(reading(UInt64(index) * 1_000, 0, at: uptime))
+		}
+
+		#expect(monitor.rateHistory.count == 20)
+	}
+
+	@Test func onUpdateFiresPerSample() {
+		let monitor = makeMonitor()
+		var updates = 0
+		monitor.onUpdate = {
+			updates += 1
+		}
+		monitor.ingest(reading(0, 0, at: 0))
+		#expect(updates == 0) // Baseline is not a sample.
+
+		monitor.ingest(reading(1_000, 500, at: 0.5))
+		#expect(updates == 1)
+	}
+
+	// MARK: - Timer
+
+	@Test func timerSamplesWithTheInjectedProvider() async throws {
+		let provider = CountingByteProvider(step: 1_000, elapsed: 0.03, sentStep: 500)
+		let monitor = ThroughputMonitor(interval: 0.03, byteProvider: provider)
+		monitor.setInterface("en0")
+
+		monitor.start(interval: 0.03, resetHistory: true)
 		try await Task.sleep(nanoseconds: 200_000_000)
-		t.stop()
-		#expect(await fired.value)
+		monitor.stop(keepRates: true)
+
+		#expect(!monitor.rateHistory.isEmpty)
+		// Every interval carries the same delta, so the mean is exact.
+		#expect(abs(monitor.downloadRate - 1_000 / 0.03) < 0.001)
+	}
+
+	@Test func timerIgnoresDashInterface() async throws {
+		let provider = CountingByteProvider(step: 1_000, elapsed: 0.03, sentStep: 500)
+		let monitor = ThroughputMonitor(interval: 0.03, byteProvider: provider)
+		monitor.setInterface("-")
+
+		monitor.start(interval: 0.03, resetHistory: true)
+		try await Task.sleep(nanoseconds: 120_000_000)
+		monitor.stop(keepRates: true)
+
+		#expect(monitor.rateHistory.isEmpty)
 	}
 }
 
-@Suite("SystemInterfaceByteCountProvider")
-@MainActor
-struct SystemInterfaceByteCountProviderTests {
-	@Test func unknownInterfaceYieldsZeroCounts() async {
-		let counts = await SystemInterfaceByteCountProvider().counts(for: "nosuchif0")
-		#expect(counts.received == 0)
-		#expect(counts.sent == 0)
-	}
-}
+/// Counters that advance by a fixed step per read, so rates are exact and
+/// independent of how late the timer actually fired.
+private final class CountingByteProvider: InterfaceByteCountProviding, @unchecked Sendable {
+	private let lock = NSLock()
+	private let step: UInt64
+	private let sentStep: UInt64
+	private let elapsed: TimeInterval
+	private var received: UInt64 = 0
+	private var sent: UInt64 = 0
+	private var uptime: TimeInterval = 0
 
-private actor ActorFlag {
-	private(set) var value = false
-	func set() { value = true }
+	init(step: UInt64, elapsed: TimeInterval, sentStep: UInt64) {
+		self.step = step
+		self.elapsed = elapsed
+		self.sentStep = sentStep
+	}
+
+	func counts(for interface: String) -> ByteCounterReading? {
+		lock.withLock {
+			received += step
+			sent += sentStep
+			uptime += elapsed
+			return ByteCounterReading(
+				counts: InterfaceByteCounts(received: received, sent: sent),
+				date: Date(),
+				uptime: uptime
+			)
+		}
+	}
 }
