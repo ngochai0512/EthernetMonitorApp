@@ -113,16 +113,6 @@ final class Ethernet_MonitorUITests: XCTestCase {
 		app.activate()
 	}
 
-	/// Wait until an element is hittable before clicking it. AX can report a
-	/// menu-bar item with a zero-size frame while the bar is still laying
-	/// out, and clicking then fires a stray event instead of opening the menu.
-	@MainActor
-	private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 10) {
-		let hittable = NSPredicate(format: "exists == true AND isHittable == true")
-		_ = expectation(for: hittable, evaluatedWith: element, handler: nil)
-		waitForExpectations(timeout: timeout, handler: nil)
-	}
-
 	@MainActor
 	func testSettingsSidebarListsAllPanes() throws {
 		let settings = try openSettings()
@@ -213,24 +203,86 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testAboutOpensViaAppMenuDropdown() throws {
 		openPopover()
-		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
-		XCTAssertTrue(appMenu.waitForExistence(timeout: 20), "App menu never appeared while popover open")
-		// The bar item is reported as not hittable while the popover is open,
-		// so press its centre directly; element click() never opens the menu.
-		// The first press can be consumed dismissing the popover, so retry
-		// only if the dropdown never appeared.
-		let menuPoint = appMenu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-		menuPoint.press(forDuration: 0.2)
-		let aboutItem = appMenu.menus.menuItems["About Ethernet Monitor"]
-		if !waitForHittable(aboutItem, timeout: 0.8) {
-			menuPoint.press(forDuration: 0.2)
-		}
-		waitUntilHittable(aboutItem)
+		let aboutItem = openAppMenuDropdown()
 		aboutItem.click()
 
 		let about = app.windows["About Ethernet Monitor"]
 		XCTAssertTrue(about.waitForExistence(timeout: 20))
 		XCTAssertTrue(about.staticTexts["Ethernet Monitor"].waitForExistence(timeout: 10))
+	}
+
+	/// Opens the app menu after the popover has escalated the app to regular.
+	///
+	/// Two quirks make a naive press unreliable: while the popover is open the
+	/// menu bar item exposes no usable frame, and an app that is not frontmost
+	/// shows the runner's menu bar instead of ours. Close the popover first,
+	/// make sure we are frontmost, then click inside `DockIconPolicy`'s revert
+	/// grace — which is why the app re-opens the popover between attempts.
+	@MainActor
+	private func openAppMenuDropdown(maxAttempts: Int = 3) -> XCUIElement {
+		let appMenu = app.menuBars.menuBarItems["Ethernet Monitor"]
+		let aboutItem = appMenu.menus.menuItems["About Ethernet Monitor"]
+		for _ in 0..<maxAttempts {
+			closePopover()
+			waitForForeground()
+			guard appMenu.waitForExistence(timeout: 2) else {
+				openPopoverFromStatusItem()
+				continue
+			}
+			if appMenu.isHittable {
+				appMenu.click()
+			} else {
+				appMenu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+					.press(forDuration: 0.2)
+			}
+			if waitForHittable(aboutItem, timeout: 2) {
+				return aboutItem
+			}
+			openPopoverFromStatusItem()
+		}
+		XCTFail(
+			"App menu dropdown never opened"
+				+ " (state: \(app.state.rawValue)"
+				+ ", bar item exists: \(appMenu.exists)"
+				+ ", hittable: \(appMenu.isHittable)"
+				+ ", about item exists: \(aboutItem.exists))"
+		)
+		return aboutItem
+	}
+
+	/// Closes the popover through the status item, the same click users make.
+	@MainActor
+	private func closePopover() {
+		guard app.buttons["Open Settings"].exists else {
+			return
+		}
+		app.statusItems.firstMatch.click()
+		_ = app.buttons["Open Settings"].waitForNonExistence(timeout: 5)
+	}
+
+	@MainActor
+	private func waitForForeground() {
+		app.activate()
+		let deadline = Date().addingTimeInterval(5)
+		while app.state != .runningForeground && Date() < deadline {
+			RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+		}
+	}
+
+	/// Brings the popover back after a failed menu attempt, re-escalating the
+	/// app so the menu bar carries our name again.
+	@MainActor
+	private func openPopoverFromStatusItem() {
+		if app.buttons["Open Settings"].waitForExistence(timeout: 1) {
+			return
+		}
+		let statusItem = app.statusItems.firstMatch
+		XCTAssertTrue(statusItem.waitForExistence(timeout: 20), "Menu-bar status item never appeared")
+		statusItem.click()
+		if !app.buttons["Open Settings"].waitForExistence(timeout: 15) {
+			statusItem.click()
+		}
+		XCTAssertTrue(app.buttons["Open Settings"].waitForExistence(timeout: 15), "Menu-bar popover never reopened")
 	}
 
 	/// Non-failing wait, used only to decide whether a retry is needed.

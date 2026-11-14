@@ -56,8 +56,10 @@ struct MainQueueScheduler: RevertScheduler {
 /// leaves the policy stuck.
 @MainActor
 final class DockIconPolicy {
-	/// Grace before reverting; menu tracking always arrives inside it.
-	static let revertGrace: TimeInterval = 1.0
+	/// Grace before reverting; menu tracking always arrives inside it. Two
+	/// seconds leaves room for an accessibility-driven click, which is slower
+	/// than a human one.
+	static let revertGrace: TimeInterval = 2.0
 
 	private let fronter: AppFronting
 	private let scheduler: RevertScheduler
