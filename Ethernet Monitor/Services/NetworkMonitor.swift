@@ -407,6 +407,11 @@ final class NetworkMonitor {
 		traffic.setPopoverVisible(visible)
 	}
 
+	/// True while the popover is open, so views can avoid building off-screen work.
+	var isPopoverVisible: Bool {
+		traffic.isPopoverVisible
+	}
+
 	func setGraphInterval(_ interval: TimeInterval) {
 		traffic.setGraphInterval(interval)
 	}

@@ -11,11 +11,13 @@ import SwiftUI
 
 struct NetworkInfoView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
+	/// Supplied by the app because Settings is no longer a SwiftUI scene.
+	var onOpenSettings: () -> Void = {}
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 	
 	var body: some View {
 		VStack {
-			MenuHeaderView()
+			MenuHeaderView(onOpenSettings: onOpenSettings)
 			// Swap content (don't dim + overlay) so hidden rows leave the
 			// accessibility tree and focus order, like MenuContentView.
 			if networkMonitor.isConnected == .connected {
@@ -96,7 +98,7 @@ struct NetworkInfoView: View {
 				}
 			}
 
-			if showRateGraph {
+			if showRateGraph && networkMonitor.isPopoverVisible {
 				Divider()
 				RateGraphView()
 					.frame(maxWidth: .infinity, alignment: .leading)

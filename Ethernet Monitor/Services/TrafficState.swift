@@ -15,8 +15,10 @@ final class TrafficState {
 
 	@ObservationIgnored private var graphInterval: TimeInterval
 	@ObservationIgnored private var menuBarNeedsRates = true
-	@ObservationIgnored private var popoverVisible = false
 	@ObservationIgnored private var isConnected = false
+
+	/// Observed by the popover so the graph can be built only while visible.
+	private(set) var isPopoverVisible = false
 
 	var downloadRate: Double = 0
 	var uploadRate: Double = 0
@@ -61,7 +63,7 @@ final class TrafficState {
 
 	/// The popover (and its graph) is open.
 	func setPopoverVisible(_ visible: Bool) {
-		popoverVisible = visible
+		isPopoverVisible = visible
 		applyPolicy()
 	}
 
@@ -90,7 +92,7 @@ final class TrafficState {
 	}
 
 	private var wantsRates: Bool {
-		menuBarNeedsRates || popoverVisible
+		menuBarNeedsRates || isPopoverVisible
 	}
 
 	private func applyPolicy() {

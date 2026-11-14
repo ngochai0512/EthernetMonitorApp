@@ -484,8 +484,10 @@ struct NetworkMonitorTests {
 		#expect(!m.isSampling)
 		m.setPopoverVisible(true)
 		#expect(m.isSampling)
+		#expect(m.isPopoverVisible)
 		m.setPopoverVisible(false)
 		#expect(!m.isSampling)
+		#expect(!m.isPopoverVisible)
 		m.stopByteCounter()
 	}
 

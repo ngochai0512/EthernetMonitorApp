@@ -38,6 +38,10 @@ struct TrafficStateTests {
 
 		state.setPopoverVisible(true)
 		#expect(state.isSampling)
+		#expect(state.isPopoverVisible)
+
+		state.setPopoverVisible(false)
+		#expect(!state.isPopoverVisible)
 	}
 
 	@Test func intervalChangeRestartsWithTheNewInterval() {

@@ -11,11 +11,13 @@ import SwiftUI
 
 struct MenuContentView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
+	/// Supplied by the app because Settings is no longer a SwiftUI scene.
+	var onOpenSettings: () -> Void = {}
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 	
     var body: some View {
 		VStack {
-			MenuHeaderView()
+			MenuHeaderView(onOpenSettings: onOpenSettings)
 			if networkMonitor.isConnected == .connected {
 				bento
 			} else {
@@ -41,7 +43,11 @@ struct MenuContentView: View {
 			if showRateGraph {
 				GridRow {
 					BentoCard(title: Strings.cardLiveRate) {
-						RateGraphView()
+						// Built only while the popover is up: a retained off-screen
+						// chart keeps its rendering caches alive for nothing.
+						if networkMonitor.isPopoverVisible {
+							RateGraphView()
+						}
 					}
 					.gridCellColumns(2)
 				}
