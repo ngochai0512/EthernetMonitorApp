@@ -7,7 +7,7 @@ This file instructs AI coding agents working in this repo. Humans: `README.md` i
 Read this before exploring; it saves a full README pass.
 
 - Menu-bar-only SwiftUI macOS app. No dock icon, no main window.
-- Entry point: `Ethernet Monitor/Ethernet_MonitorApp.swift` (`MenuBarExtra`, Settings/About scenes).
+- Entry point: `Ethernet Monitor/Ethernet_MonitorApp.swift` (`MenuBarExtra`, About window, owned Settings window).
 - Layering: `Models/` (pure value types) → `Services/` (I/O + system calls behind protocols) → `Views/` (SwiftUI). `NetworkMonitor` holds link state and orchestrates `TrafficState`, `UsageState`, and `HandoffState`.
 - Sampling path: `SystemInterfaceByteCountProvider` reads counters, `RateEstimator` turns two reads into a delta, `RateSmoother` averages what text shows. Both samplers share all three; views never do rate math.
 - **Single source of truth** for persisted keys: `Models/AppStorageKeys.swift`; their defaults: `Models/AppSettingsDefaults.swift`. Never rename a raw value (see section 6).

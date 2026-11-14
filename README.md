@@ -44,7 +44,7 @@ Or open `Ethernet Monitor.xcodeproj` in Xcode and press `⌘R` (run) / `⌘U` (t
 
 ```
 Ethernet Monitor/
-├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, Settings/About scenes
+├── Ethernet_MonitorApp.swift   # MenuBarExtra entry, menu-bar label, About window
 ├── Info.plist                  # Sparkle feed URL and EdDSA public key
 ├── Strings.swift               # Every user-facing string, resolved for the selected language
 ├── Localizable.xcstrings       # English source + Vietnamese translations
@@ -88,6 +88,7 @@ Ethernet Monitor/
     ├── MenuBarLabelView.swift   # Menu-bar modes + half-duplex badge
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
     ├── WindowActivation.swift
+    ├── SettingsWindowController.swift # Owns the Settings window and releases it on close
     └── SettingsView.swift + Settings/ (General, Appearance, Usage, Updates, About)
 ```
 
@@ -96,8 +97,8 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ## How It Works
 
 - `NWPathMonitor` tracks connectivity; interface priority is wired Ethernet → cellular.
-- Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Counter reads and address lookups run off the main thread.
-- Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph caps its rendered points so fast intervals stay cheap.
+- Throughput is sampled from 64-bit `if_data64` byte counters (`sysctl` `NET_RT_IFLIST2`) on a timer; deltas per interval give bytes/sec. Address lookups run off the main thread; a counter read is a 10 KB kernel copy, so it runs inline.
+- Sampling runs only while it is visible (rates mode, or the popover graph is open) and pauses while offline, so idle wakeups stay near zero. The graph's point count is selectable (60–600) in Appearance and its sparkline is only built while the popover is open.
 - The Usage recap samples the same counters on a slower, always-on timer (30s/1m/2m, on by default) and rolls deltas into local day and hour buckets, so totals keep accruing while the popover is closed. Rates use the real elapsed time; a sleep-sized gap still counts its bytes but is ignored for peak-rate purposes. History is written to `~/Library/Application Support/Ethernet Monitor/usage-history.json`, pruned to 12 months, and never leaves the Mac.
 - Media info comes from `/usr/sbin/networksetup -getmedia`; gateway from `/sbin/route -n get default` — both run off-main with throttling.
 - The Adapter row names the hardware port that `networksetup` reports, and classifies how the link is attached by walking the NIC's IORegistry ancestors (USB vendor/product, hub, Thunderbolt) — off-main and once per interface. The same walk reads each USB node's `Device Speed`, and the row shows the slowest one, which is the ceiling the path imposes: a gigabit adapter behind a USB 2.0 hub reads `USB 2.0 (480 Mbps)`, so a sub-gigabit link can be traced to the hub rather than the adapter.
@@ -125,6 +126,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ## Notes
 
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
+- Settings is an owned `NSWindow`, not a SwiftUI `Settings` scene: closing it drops the hosting view so its panes, lists and charts are released instead of being cached for the process lifetime.
 - Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
 - Stored keys live in `AppStorageKeys`; their defaults live in `AppSettingsDefaults`. Don't rename raw values (it would reset user prefs).
 - Live rates divide the counter delta by the *measured* elapsed time between reads, so a late timer or a skipped tick can't distort the number. Reads that span a stall, a sleep, or an interface reset re-baseline instead of reporting a spike; the menu-bar and popover text show a short window mean, while the graph keeps the raw samples.
