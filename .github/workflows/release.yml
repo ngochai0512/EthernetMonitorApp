@@ -17,7 +17,9 @@ jobs:
     runs-on: macos-latest
     env:
       SPARKLE_VERSION: "2.10.0"
-      # Public repository that hosts only the release archives and appcast.
+      # Optional public repository that hosts the release archives and appcast.
+      # When empty, the workflow publishes a normal GitHub Release on the
+      # source repository only (no Sparkle feed).
       UPDATES_REPO: ${{ vars.UPDATES_REPO }}
 
     steps:
@@ -32,8 +34,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if [[ -z "${UPDATES_REPO}" ]]; then
-            echo "Set the UPDATES_REPO repository variable to the public releases repository (owner/name)."
-            exit 1
+            echo "has_updates=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::UPDATES_REPO is not set; publishing a source-only GitHub Release without a Sparkle feed."
+          else
+            echo "has_updates=true" >> "$GITHUB_OUTPUT"
           fi
 
           if [[ "$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')" == "false" ]]; then
@@ -43,6 +47,7 @@ jobs:
           fi
 
       - name: Verify updates repository
+        if: steps.feeds.outputs.has_updates == 'true'
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
@@ -125,6 +130,7 @@ jobs:
           ls -lh build/*.dmg
 
       - name: Download Sparkle tools
+        if: steps.feeds.outputs.has_updates == 'true' || steps.feeds.outputs.source_public == 'true'
         run: |
           curl -fsSL -o build/Sparkle.tar.xz \
             "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
@@ -147,6 +153,7 @@ jobs:
           generate_release_notes: true
 
       - name: Publish to the updates repository
+        if: steps.feeds.outputs.has_updates == 'true'
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
@@ -172,8 +179,10 @@ jobs:
             --clobber
 
       - name: Build appcasts
+        if: steps.feeds.outputs.has_updates == 'true' || steps.feeds.outputs.source_public == 'true'
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          HAS_UPDATES: ${{ steps.feeds.outputs.has_updates }}
           SOURCE_PUBLIC: ${{ steps.feeds.outputs.source_public }}
           SOURCE_FEED: https://github.com/${{ github.repository }}/releases/download/appcast/appcast.xml
           UPDATES_FEED: https://github.com/${{ vars.UPDATES_REPO }}/releases/download/appcast/appcast.xml
@@ -210,9 +219,11 @@ jobs:
             python3 -c "import xml.etree.ElementTree as ET; ET.parse('$DIR/appcast.xml')"
           }
 
-          build_feed updates \
-            "https://github.com/${UPDATES_REPO}/releases/download/${GITHUB_REF_NAME}/" \
-            "$UPDATES_FEED"
+          if [[ "$HAS_UPDATES" == "true" ]]; then
+            build_feed updates \
+              "https://github.com/${UPDATES_REPO}/releases/download/${GITHUB_REF_NAME}/" \
+              "$UPDATES_FEED"
+          fi
 
           # While the source repository is public, keep its feed current so
           # installs from before the split still find this release.
@@ -223,6 +234,7 @@ jobs:
           fi
 
       - name: Publish the updates appcast
+        if: steps.feeds.outputs.has_updates == 'true'
         env:
           GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
@@ -250,3 +262,8 @@ jobs:
           fi
 
           gh release upload appcast build/appcast-source/appcast.xml --clobber
+
+      - name: Summarize source-only release
+        if: steps.feeds.outputs.has_updates != 'true'
+        run: |
+          echo "::notice::Published source-only GitHub Release for ${GITHUB_REF_NAME}. Set the UPDATES_REPO repository variable to enable the Sparkle feed."

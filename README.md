@@ -126,7 +126,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ### Setting up the updates repository
 
 - Create a **public** repository — the checked-in feed assumes `ngochai0512/EthernetMonitorApp-releases` — with an initial commit, because GitHub Releases need a commit to tag.
-- Add the `UPDATES_REPO` repository variable and the `UPDATES_TOKEN` secret (fine-grained PAT with *Contents: read and write* on that repository).
+- Add the `UPDATES_REPO` repository variable and the `UPDATES_TOKEN` secret (fine-grained PAT with *Contents: read and write* on that repository). `UPDATES_REPO` is optional: when empty the workflow publishes a normal GitHub Release on the source repository only, with no Sparkle feed (in-app updates stay disabled).
 - Keep `Info.plist`'s `SUFeedURL` in sync with the chosen repository; it points at `<UPDATES_REPO>/releases/download/appcast/appcast.xml`.
 - The source repository may stay private. Only the updates repository has to be public.
 
