@@ -113,14 +113,22 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 
 ## Updates
 
-- Sparkle checks `https://github.com/ngochai0512/EthernetMonitorApp/releases/download/appcast/appcast.xml`.
-- The feed and update archives are GitHub Release assets, so the repository must remain public. A private repository makes Sparkle receive 404 responses.
+- Sparkle checks `https://github.com/ngochai0512/EthernetMonitorApp-releases/releases/download/appcast/appcast.xml`.
+- The feed and update archives live in a small **public** releases repository (`UPDATES_REPO`), so the source repository can stay private. Sparkle has no credentials of its own: pointing `SUFeedURL` at a private repository makes it receive 404 responses.
+- The release workflow publishes the `.zip`/`.dmg` and appcast to that repository with the `UPDATES_TOKEN` secret. While the source repository is public it also refreshes the old source feed, so installs from before the split can move over in-app; if the source goes private first, those builds need one manual install.
 - Existing users on a build that predates the release-asset feed (including 1.0) must install the next build manually once. After that, updates arrive in-app.
 - **Settings → Updates** has automatic check, automatic download/install, Check now, live status, last-checked time, and beta updates.
 - Updates are EdDSA signed. The private key lives only in the `SPARKLE_PRIVATE_KEY` GitHub Actions secret.
 - Beta updates are off by default and are published as pre-releases on the `beta` channel.
 - Release builds are ad-hoc signed with Hardened Runtime and `com.apple.security.cs.disable-library-validation` so Sparkle can load. Gatekeeper still warns on the first manual install: right-click → Open → Open.
 - Do not delete the `appcast` release, its `appcast.xml` asset, or published version tags; they back the update feed.
+
+### Setting up the updates repository
+
+- Create a **public** repository — the checked-in feed assumes `ngochai0512/EthernetMonitorApp-releases` — with an initial commit, because GitHub Releases need a commit to tag.
+- Add the `UPDATES_REPO` repository variable and the `UPDATES_TOKEN` secret (fine-grained PAT with *Contents: read and write* on that repository).
+- Keep `Info.plist`'s `SUFeedURL` in sync with the chosen repository; it points at `<UPDATES_REPO>/releases/download/appcast/appcast.xml`.
+- The source repository may stay private. Only the updates repository has to be public.
 
 ## Tests
 

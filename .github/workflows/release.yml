@@ -17,6 +17,8 @@ jobs:
     runs-on: macos-latest
     env:
       SPARKLE_VERSION: "2.10.0"
+      # Public repository that hosts only the release archives and appcast.
+      UPDATES_REPO: ${{ vars.UPDATES_REPO }}
 
     steps:
       - name: Checkout
@@ -24,12 +26,38 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify repository is public
+      - name: Resolve update distribution
+        id: feeds
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [[ "$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')" != "false" ]]; then
-            echo "Repository must be public for Sparkle update downloads."
+          if [[ -z "${UPDATES_REPO}" ]]; then
+            echo "Set the UPDATES_REPO repository variable to the public releases repository (owner/name)."
+            exit 1
+          fi
+
+          if [[ "$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')" == "false" ]]; then
+            echo "source_public=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "source_public=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify updates repository
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "Set the UPDATES_TOKEN secret with write access to ${UPDATES_REPO}."
+            exit 1
+          fi
+
+          if ! gh api "repos/${UPDATES_REPO}" >/dev/null 2>&1; then
+            echo "Cannot read ${UPDATES_REPO}. Check the UPDATES_REPO variable and UPDATES_TOKEN scope."
+            exit 1
+          fi
+
+          if [[ "$(gh api "repos/${UPDATES_REPO}" --jq '.private')" != "false" ]]; then
+            echo "${UPDATES_REPO} must be public for Sparkle update downloads."
             exit 1
           fi
 
@@ -118,36 +146,98 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'beta') }}
           generate_release_notes: true
 
-      - name: Build appcast
+      - name: Publish to the updates repository
         env:
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
         run: |
-          mkdir -p build/appcast build/appcast-publish
-          cp "build/EthernetMonitor-${GITHUB_REF_NAME}.zip" build/appcast/
+          set -euo pipefail
 
-          FEED_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/appcast/appcast.xml"
-          PAGES_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/gh-pages/appcast.xml"
-
-          curl -fsSL "$FEED_URL" -o build/appcast/appcast.xml \
-            || curl -fsSL "$PAGES_URL" -o build/appcast/appcast.xml \
-            || rm -f build/appcast/appcast.xml
-
-          CHANNEL_ARGS=()
+          PREVIEW=""
           if [[ "$GITHUB_REF_NAME" == *beta* ]]; then
-            CHANNEL_ARGS=(--channel beta)
+            PREVIEW="--prerelease"
           fi
 
-          printf '%s' "$SPARKLE_PRIVATE_KEY" |
-            "$SPARKLE_BIN/generate_appcast" build/appcast \
-              --download-url-prefix "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/" \
-              --link "https://github.com/${GITHUB_REPOSITORY}" \
-              --ed-key-file - \
-              "${CHANNEL_ARGS[@]}"
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$UPDATES_REPO" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" \
+              --repo "$UPDATES_REPO" \
+              --title "Ethernet Monitor $GITHUB_REF_NAME" \
+              --notes "Release $GITHUB_REF_NAME" \
+              $PREVIEW
+          fi
 
-          cp build/appcast/appcast.xml build/appcast-publish/appcast.xml
-          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("build/appcast-publish/appcast.xml")'
+          gh release upload "$GITHUB_REF_NAME" \
+            "build/EthernetMonitor-${GITHUB_REF_NAME}.zip" \
+            "build/EthernetMonitor-${GITHUB_REF_NAME}.dmg" \
+            --repo "$UPDATES_REPO" \
+            --clobber
 
-      - name: Publish appcast to GitHub Releases
+      - name: Build appcasts
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SOURCE_PUBLIC: ${{ steps.feeds.outputs.source_public }}
+          SOURCE_FEED: https://github.com/${{ github.repository }}/releases/download/appcast/appcast.xml
+          UPDATES_FEED: https://github.com/${{ vars.UPDATES_REPO }}/releases/download/appcast/appcast.xml
+        run: |
+          set -euo pipefail
+
+          ZIP="build/EthernetMonitor-${GITHUB_REF_NAME}.zip"
+          CHANNEL=""
+          if [[ "$GITHUB_REF_NAME" == *beta* ]]; then
+            CHANNEL="--channel beta"
+          fi
+
+          build_feed() {
+            FEED_NAME="$1"
+            PREFIX="$2"
+            PREVIOUS="$3"
+            DIR="build/appcast-${FEED_NAME}"
+
+            rm -rf "$DIR"
+            mkdir -p "$DIR"
+            cp "$ZIP" "$DIR/"
+
+            if [[ -n "$PREVIOUS" ]]; then
+              curl -fsSL "$PREVIOUS" -o "$DIR/appcast.xml" || rm -f "$DIR/appcast.xml"
+            fi
+
+            printf '%s' "$SPARKLE_PRIVATE_KEY" |
+              "$SPARKLE_BIN/generate_appcast" "$DIR" \
+                --download-url-prefix "$PREFIX" \
+                --link "https://github.com/${GITHUB_REPOSITORY}" \
+                --ed-key-file - \
+                $CHANNEL
+
+            python3 -c "import xml.etree.ElementTree as ET; ET.parse('$DIR/appcast.xml')"
+          }
+
+          build_feed updates \
+            "https://github.com/${UPDATES_REPO}/releases/download/${GITHUB_REF_NAME}/" \
+            "$UPDATES_FEED"
+
+          # While the source repository is public, keep its feed current so
+          # installs from before the split still find this release.
+          if [[ "$SOURCE_PUBLIC" == "true" ]]; then
+            build_feed source \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/" \
+              "$SOURCE_FEED"
+          fi
+
+      - name: Publish the updates appcast
+        env:
+          GH_TOKEN: ${{ secrets.UPDATES_TOKEN }}
+        run: |
+          if ! gh release view appcast --repo "$UPDATES_REPO" >/dev/null 2>&1; then
+            gh release create appcast \
+              --repo "$UPDATES_REPO" \
+              --title "Sparkle appcast" \
+              --notes "Stable Sparkle update feed." \
+              --prerelease
+          fi
+
+          gh release upload appcast build/appcast-updates/appcast.xml --repo "$UPDATES_REPO" --clobber
+
+      - name: Publish the source appcast
+        if: steps.feeds.outputs.source_public == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -159,4 +249,4 @@ jobs:
               --prerelease
           fi
 
-          gh release upload appcast build/appcast-publish/appcast.xml --clobber
+          gh release upload appcast build/appcast-source/appcast.xml --clobber

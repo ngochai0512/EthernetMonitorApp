@@ -217,22 +217,22 @@ omitting or hiding it.
 ## 12. CI, Release & Versioning
 
 - **CI build** (`.github/workflows/objective-c-xcode.yml`): push/PR to `main`, builds + analyzes on `macos-latest`. It does **not** run tests or pin Xcode — treat it as a compile gate only; the full test suite is your job locally.
-- **Release** (`.github/workflows/release.yml`): tag-only (`v*`); there is no manual dispatch. It requires a public repository, checks out full history, pins Xcode 26.6, archives Release, ad-hoc signs (`CODE_SIGN_IDENTITY="-"`), verifies Sparkle/entitlement/code signature, publishes `.zip` + `.dmg`, generates a signed appcast, and updates the `appcast` GitHub Release asset.
+- **Release** (`.github/workflows/release.yml`): tag-only (`v*`); there is no manual dispatch. It checks out full history, pins Xcode 26.6, archives Release, ad-hoc signs (`CODE_SIGN_IDENTITY="-"`), verifies Sparkle/entitlement/code signature, publishes `.zip` + `.dmg`, generates signed appcasts, and updates the `appcast` GitHub Release asset in the updates repository.
 - Version comes from the tag: `MARKETING_VERSION` = tag minus `v` and any `-beta.N` suffix; `CURRENT_PROJECT_VERSION` = `git rev-list --count HEAD`. Checkout must use `fetch-depth: 0`; a shallow clone makes every build `1`.
 - Tag from a commit newer than the previous release. Never tag stable and beta from the same commit; they would share `CFBundleVersion`.
 - Beta tags contain `beta`: the workflow adds `sparkle:channel>beta`, marks the GitHub Release pre-release, and keeps it out of the default channel.
-- The feed is `releases/download/appcast/appcast.xml`; the `appcast` release is a public pre-release container. Never delete it, rename the asset, or mark it draft. The workflow seeds it from `gh-pages` on the first run.
+- The feed is `releases/download/appcast/appcast.xml` **in the public updates repository** (`UPDATES_REPO`). Never delete that release, rename the asset, or mark it draft. While the source repository is public the workflow also refreshes its own appcast, so builds from before the split can still update.
 - `SPARKLE_PRIVATE_KEY` is the EdDSA private key in GitHub Actions secrets. Never commit it. Losing it breaks updates for existing users.
-- The repository must stay public. The workflow fails early if the repo is private, because Sparkle cannot authenticate to release assets.
+- `UPDATES_REPO` (repository variable) must be a public repository that hosts only the release archives and appcast; `UPDATES_TOKEN` must be a fine-grained PAT with contents write on it. The source repository may be private. Sparkle cannot authenticate to release assets, so `Info.plist`'s `SUFeedURL` must always point at `UPDATES_REPO`, never at the source; keep the two in sync.
 - Never move, re-tag, or delete a published version tag; cut a new one instead. Never delete a release that appears in the appcast.
 - Existing builds that predate the release-asset feed (including 1.0) must install the next build manually once. Release builds remain ad-hoc signed, so Gatekeeper requires right-click → Open on that first install; `disable-library-validation` is required for Sparkle under Hardened Runtime.
 - Keep the README's `Xcode` / deployment-target line in sync with what the workflows actually pin.
 
 ### Release Runbook
 
-1. Confirm `SPARKLE_PRIVATE_KEY` exists and the repository is public.
+1. Confirm `SPARKLE_PRIVATE_KEY`, `UPDATES_REPO` and `UPDATES_TOKEN` exist; the updates repository must be public and have at least one commit.
 2. Merge to `main`; working tree clean.
 3. Tag `vX.Y.Z` or `vX.Y.Z-beta.N` on a commit newer than the last release; push the tag.
 4. Watch the Release workflow; do not create a GitHub Release manually.
-5. Verify `releases/download/appcast/appcast.xml` returns 200 and contains the new item, signature, and beta channel when applicable.
+5. Verify `https://github.com/<UPDATES_REPO>/releases/download/appcast/appcast.xml` returns 200 and contains the new item, signature, and beta channel when applicable.
 6. If coming from a build that predates the release-asset feed, install the next build manually once; test the following tag as an in-app update.
