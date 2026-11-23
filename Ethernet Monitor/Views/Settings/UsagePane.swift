@@ -145,7 +145,6 @@ struct UsagePane: View {
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Strings.paneUsage)
 		.confirmationDialog(
 			Strings.clearUsageHistoryQuestion,
 			isPresented: $confirmClear

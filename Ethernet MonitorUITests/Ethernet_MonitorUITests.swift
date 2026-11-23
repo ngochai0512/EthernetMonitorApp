@@ -81,23 +81,44 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	private func openSettings() throws -> XCUIElement {
 		openPopover()
 		app.buttons["Open Settings"].click()
-		// NOTE: scope by the sidebar instead of the title — only the Settings
-		// window hosts outline rows, and the title is not a stable handle.
-		_ = expectation(
-			for: NSPredicate(format: "count > 0"),
-			evaluatedWith: app.outlineRows,
-			handler: nil
-		)
-		waitForExpectations(timeout: 20, handler: nil)
-		XCTAssertGreaterThan(app.outlineRows.count, 0, "Settings sidebar never appeared")
-		for index in 0..<app.windows.count {
-			let window = app.windows.element(boundBy: index)
-			if window.outlineRows.count > 0 {
-				return window
+		// Scope by the pane tabs instead of the title: only the Settings
+		// window hosts them, and the title is not a stable handle.
+		let deadline = Date().addingTimeInterval(20)
+		while Date() < deadline {
+			for index in 0..<app.windows.count {
+				let window = app.windows.element(boundBy: index)
+				if settingsTab(named: "General", in: window) != nil {
+					return window
+				}
 			}
+			RunLoop.main.run(until: Date().addingTimeInterval(0.2))
 		}
 		XCTFail("Settings window never appeared")
 		return app.windows.firstMatch
+	}
+
+	/// Settings is a tabbed window; the tabs live in the window toolbar but
+	/// expose as buttons in some macOS versions and radio buttons in others.
+	@MainActor
+	private func settingsTab(named title: String, in window: XCUIElement) -> XCUIElement? {
+		let queries = [window.toolbars.buttons, window.buttons, window.radioButtons]
+		for query in queries {
+			let tab = query[title]
+			if tab.exists {
+				return tab
+			}
+		}
+		return nil
+	}
+
+	@MainActor
+	private func selectSettingsTab(_ title: String, in window: XCUIElement) {
+		guard let tab = settingsTab(named: title, in: window) else {
+			XCTFail("Missing Settings tab: \(title)")
+			return
+		}
+		XCTAssertTrue(tab.waitForExistence(timeout: 10))
+		tab.click()
 	}
 
 	/// Launch and settle: wait until the process is alive before driving
@@ -113,12 +134,12 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	}
 
 	@MainActor
-	func testSettingsSidebarListsAllPanes() throws {
+	func testSettingsTabsListAllPanes() throws {
 		let settings = try openSettings()
 		for pane in ["General", "Appearance", "Usage", "Updates", "About"] {
-			XCTAssertTrue(
-				settings.staticTexts[pane].waitForExistence(timeout: 10),
-				"Missing sidebar pane: \(pane)"
+			XCTAssertNotNil(
+				settingsTab(named: pane, in: settings),
+				"Missing Settings tab: \(pane)"
 			)
 		}
 	}
@@ -126,8 +147,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testGeneralPaneContent() throws {
 		let settings = try openSettings()
-		// Scope to the sidebar: the detail title duplicates the name.
-		settings.outlineRows.staticTexts["General"].click()
+		selectSettingsTab("General", in: settings)
 		XCTAssertTrue(settings.staticTexts["Start at login"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Enable notifications"].waitForExistence(timeout: 10))
 	}
@@ -135,7 +155,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testAppearancePaneContent() throws {
 		let settings = try openSettings()
-		settings.outlineRows.staticTexts["Appearance"].click()
+		selectSettingsTab("Appearance", in: settings)
 		XCTAssertTrue(settings.staticTexts["Menu Bar"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Status Symbols"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["Menu Layout"].waitForExistence(timeout: 10))
@@ -145,7 +165,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testUsagePaneContent() throws {
 		let settings = try openSettings()
-		settings.outlineRows.staticTexts["Usage"].click()
+		selectSettingsTab("Usage", in: settings)
 		XCTAssertTrue(settings.staticTexts["Period"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["MOST ACTIVE DAY"].waitForExistence(timeout: 10))
 		XCTAssertTrue(settings.staticTexts["YOUR DATA USAGE"].waitForExistence(timeout: 10))
@@ -156,7 +176,7 @@ final class Ethernet_MonitorUITests: XCTestCase {
 	@MainActor
 	func testUpdatesPaneContent() throws {
 		let settings = try openSettings()
-		settings.outlineRows.staticTexts["Updates"].click()
+		selectSettingsTab("Updates", in: settings)
 
 		XCTAssertTrue(settings.staticTexts["Automatic Updates"].waitForExistence(timeout: 10))
 		XCTAssertTrue(

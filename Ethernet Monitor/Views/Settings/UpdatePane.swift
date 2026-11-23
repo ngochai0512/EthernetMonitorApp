@@ -80,7 +80,6 @@ struct UpdatePane: View {
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Strings.paneUpdates)
 		.alert(Strings.betaConfirmTitle, isPresented: $isConfirmingBeta) {
 			Button(Strings.cancel, role: .cancel) {}
 				.keyboardShortcut(.defaultAction)

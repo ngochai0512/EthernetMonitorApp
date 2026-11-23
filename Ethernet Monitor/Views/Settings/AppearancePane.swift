@@ -162,7 +162,6 @@ struct AppearancePane: View {
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Strings.paneAppearance)
 	}
 }
 #Preview{

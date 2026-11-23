@@ -214,6 +214,22 @@
         }
       }
     },
+    "Ask to restart when memory use goes above this." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask to restart when memory use goes above this."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hỏi khởi động lại khi bộ nhớ vượt ngưỡng này."
+          }
+        }
+      }
+    },
     "Automatic Updates" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -259,22 +275,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tự động tải và cài đặt bản cập nhật"
-          }
-        }
-      }
-    },
-    "Downloads in the background and installs when you quit." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloads in the background and installs when you quit."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tải trong nền và cài đặt khi bạn thoát ứng dụng."
           }
         }
       }
@@ -327,6 +327,22 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiểm tra cập nhật…"
+          }
+        }
+      }
+    },
     "Check now" : {
       "localizations" : {
         "en" : {
@@ -339,6 +355,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kiểm tra ngay"
+          }
+        }
+      }
+    },
+    "Checking for updates…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking for updates…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang kiểm tra cập nhật…"
           }
         }
       }
@@ -452,6 +484,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã kết nối"
+          }
+        }
+      }
+    },
+    "Couldn't check for updates." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't check for updates."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể kiểm tra cập nhật."
           }
         }
       }
@@ -701,6 +749,38 @@
         }
       }
     },
+    "Downloading %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading %@…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang tải %@…"
+          }
+        }
+      }
+    },
+    "Downloads in the background and installs when you quit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloads in the background and installs when you quit."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải trong nền và cài đặt khi bạn thoát ứng dụng."
+          }
+        }
+      }
+    },
     "Duplex Mode" : {
       "comment" : "Menu row label for the link duplex",
       "localizations" : {
@@ -764,6 +844,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ethernet Monitor"
+          }
+        }
+      }
+    },
+    "Ethernet Monitor is using a lot of memory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet Monitor is using a lot of memory"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ethernet Monitor đang dùng nhiều bộ nhớ"
           }
         }
       }
@@ -850,6 +946,23 @@
         }
       }
     },
+    "GitHub" : {
+      "comment" : "Link to the project's GitHub page; keep untranslated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub"
+          }
+        }
+      }
+    },
     "Graph" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -895,6 +1008,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Xem trước biểu tượng"
+          }
+        }
+      }
+    },
+    "Installing %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installing %@…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang cài đặt %@…"
           }
         }
       }
@@ -984,6 +1113,22 @@
         }
       }
     },
+    "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng đang dùng %1$ld MB, vượt ngưỡng %2$ld MB. Khởi động lại sẽ giải phóng bộ nhớ của cửa sổ và đồ thị."
+          }
+        }
+      }
+    },
     "Language" : {
       "comment" : "Language picker label",
       "localizations" : {
@@ -1013,6 +1158,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kiểm tra lần cuối: %@"
+          }
+        }
+      }
+    },
+    "Later" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để sau"
           }
         }
       }
@@ -1148,6 +1309,23 @@
         }
       }
     },
+    "Memory warning" : {
+      "comment" : "Restart prompt threshold picker",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory warning"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cảnh báo bộ nhớ"
+          }
+        }
+      }
+    },
     "Menu Bar" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -1264,6 +1442,22 @@
         }
       }
     },
+    "Not checked yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not checked yet"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa kiểm tra"
+          }
+        }
+      }
+    },
     "Notifications" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -1293,6 +1487,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã kết nối qua %@ (%@)."
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Memory warning threshold picker: no prompt",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt"
           }
         }
       }
@@ -1391,6 +1602,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đỉnh tải lên %@ · %@"
+          }
+        }
+      }
+    },
+    "Performance" : {
+      "comment" : "Settings section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Performance"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiệu năng"
           }
         }
       }
@@ -1528,6 +1756,22 @@
         }
       }
     },
+    "Restart Now" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart Now"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khởi động lại ngay"
+          }
+        }
+      }
+    },
     "Sample every" : {
       "localizations" : {
         "en" : {
@@ -1580,6 +1824,7 @@
     },
     "Select a category" : {
       "comment" : "Empty settings detail",
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1842,6 +2087,22 @@
         }
       }
     },
+    "Turn Off Warnings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off Warnings"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt cảnh báo"
+          }
+        }
+      }
+    },
     "Turn off Wi-Fi when Ethernet is connected" : {
       "localizations" : {
         "en" : {
@@ -1968,6 +2229,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đã cập nhật"
+          }
+        }
+      }
+    },
+    "Update available: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update available: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có bản cập nhật: %@"
           }
         }
       }
@@ -2134,282 +2411,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MỨC SỬ DỤNG DỮ LIỆU"
-          }
-        }
-      }
-    },
-    "Not checked yet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not checked yet"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chưa kiểm tra"
-          }
-        }
-      }
-    },
-    "Checking for updates…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checking for updates…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang kiểm tra cập nhật…"
-          }
-        }
-      }
-    },
-    "Update available: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update available: %@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Có bản cập nhật: %@"
-          }
-        }
-      }
-    },
-    "Downloading %@…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Downloading %@…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang tải %@…"
-          }
-        }
-      }
-    },
-    "Installing %@…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installing %@…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Đang cài đặt %@…"
-          }
-        }
-      }
-    },
-    "Couldn't check for updates." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn't check for updates."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Không thể kiểm tra cập nhật."
-          }
-        }
-      }
-    },
-    "Check for Updates…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check for Updates…"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kiểm tra cập nhật…"
-          }
-        }
-      }
-    },
-    "GitHub" : {
-      "comment" : "Link to the project's GitHub page; keep untranslated",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub"
-          }
-        }
-      }
-    },
-    "Performance" : {
-      "comment" : "Settings section",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Performance"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiệu năng"
-          }
-        }
-      }
-    },
-    "Memory warning" : {
-      "comment" : "Restart prompt threshold picker",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Memory warning"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cảnh báo bộ nhớ"
-          }
-        }
-      }
-    },
-    "Ask to restart when memory use goes above this." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask to restart when memory use goes above this."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hỏi khởi động lại khi bộ nhớ vượt ngưỡng này."
-          }
-        }
-      }
-    },
-    "Off" : {
-      "comment" : "Memory warning threshold picker: no prompt",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tắt"
-          }
-        }
-      }
-    },
-    "Ethernet Monitor is using a lot of memory" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ethernet Monitor is using a lot of memory"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ethernet Monitor đang dùng nhiều bộ nhớ"
-          }
-        }
-      }
-    },
-    "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It is using %1$ld MB, above the %2$ld MB limit. Restarting frees the memory held by windows and charts."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ứng dụng đang dùng %1$ld MB, vượt ngưỡng %2$ld MB. Khởi động lại sẽ giải phóng bộ nhớ của cửa sổ và đồ thị."
-          }
-        }
-      }
-    },
-    "Restart Now" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restart Now"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Khởi động lại ngay"
-          }
-        }
-      }
-    },
-    "Later" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Later"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Để sau"
-          }
-        }
-      }
-    },
-    "Turn Off Warnings" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn Off Warnings"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tắt cảnh báo"
           }
         }
       }

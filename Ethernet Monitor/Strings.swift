@@ -149,7 +149,6 @@ enum Strings {
 	static var paneAppearance: String { String(localized: "Appearance", bundle: bundle, comment: "Settings category and window title") }
 	static var paneUsage: String { String(localized: "Usage", bundle: bundle, comment: "Settings category and window title") }
 	static var paneUpdates: String { String(localized: "Updates", bundle: bundle, comment: "Settings category and window title") }
-	static var selectCategory: String { String(localized: "Select a category", bundle: bundle, comment: "Empty settings detail") }
 
 	// MARK: - General settings
 

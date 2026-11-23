@@ -2,7 +2,7 @@
 //  Ethernet_MonitorApp.swift
 //  Ethernet Monitor
 //
-//  Menu-bar entry: popover content, menu label, About window.
+//  Menu-bar entry: popover content, menu label, Settings and About scenes.
 //
 //  Created by Ngọc Hải on 16/8/26.
 //
@@ -15,7 +15,6 @@ struct Ethernet_MonitorApp: App {
 	@State private var networkMonitor = NetworkMonitor()
 	@State private var updater: UpdateCoordinator
 	@State private var dockIconPolicy = DockIconPolicy(fronter: SystemAppFronter(), scheduler: MainQueueScheduler())
-	@State private var settingsWindow = SettingsWindowController()
 	@State private var memoryGuard: MemoryGuard
 	@AppStorage(AppStorageKeys.menuStyle) private var menuStyleRaw = AppSettingsDefaults.menuStyle.rawValue
 
@@ -42,9 +41,9 @@ struct Ethernet_MonitorApp: App {
 			let style = MenuBarStyle(rawValue: menuStyleRaw) ?? AppSettingsDefaults.menuStyle
 			Group {
 				if style == .bento {
-					MenuContentView(onOpenSettings: openSettings)
+					MenuContentView()
 				} else {
-					NetworkInfoView(onOpenSettings: openSettings)
+					NetworkInfoView()
 				}
 			}
 				.environment(networkMonitor)
@@ -72,14 +71,6 @@ struct Ethernet_MonitorApp: App {
 
 				Divider()
 			}
-			// Settings lives here because there is no Settings scene to place
-			// the standard command; this group always renders.
-			CommandGroup(before: .appTermination) {
-				Button(Strings.settings) {
-					openSettings()
-				}
-				.keyboardShortcut(",", modifiers: .command)
-			}
 			CommandGroup(replacing: .appTermination) {
 				Button(Strings.quitApp) {
 					NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
@@ -97,12 +88,13 @@ struct Ethernet_MonitorApp: App {
 		.windowResizability(.contentSize)
 		.windowStyle(.hiddenTitleBar)
 		.defaultPosition(.center)
-	}
 
-	/// Settings is an owned window rather than a `Settings` scene, so closing
-	/// it can release the panes; see `SettingsWindowController`.
-	private func openSettings() {
-		settingsWindow.show(networkMonitor: networkMonitor, updater: updater)
+		Settings {
+			SettingsView()
+				.environment(networkMonitor)
+				.environment(updater)
+		}
+		.windowResizability(.contentSize)
 	}
 
 	private static func makeUpdateController() -> any UpdateControlling {

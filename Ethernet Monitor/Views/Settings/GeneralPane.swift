@@ -109,7 +109,6 @@ struct GeneralPane: View {
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Strings.paneGeneral)
 		.onAppear {
 			if SMAppService.mainApp.status == .enabled {
 				launchAtLogin = true

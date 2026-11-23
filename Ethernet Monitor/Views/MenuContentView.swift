@@ -11,13 +11,11 @@ import SwiftUI
 
 struct MenuContentView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
-	/// Supplied by the app because Settings is no longer a SwiftUI scene.
-	var onOpenSettings: () -> Void = {}
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 	
     var body: some View {
 		VStack {
-			MenuHeaderView(onOpenSettings: onOpenSettings)
+			MenuHeaderView()
 			if networkMonitor.isConnected == .connected {
 				bento
 			} else {

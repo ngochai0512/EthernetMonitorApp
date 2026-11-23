@@ -2,12 +2,13 @@
 //  SettingsView.swift
 //  Ethernet Monitor
 //
-//  Settings window: sidebar navigation across the app's panes.
+//  Settings scene: one tab per pane, each keeping its grouped form.
 //
 //  Created by Ngọc Hải on 25/8/26.
 //
 
 import SwiftUI
+import AppKit
 
 enum SettingsPane: String, CaseIterable, Identifiable {
 	case general, appearance, usage, updates, about
@@ -43,31 +44,55 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 }
 
 struct SettingsView: View {
-	@State private var selected: SettingsPane? = .general
-	
-    var body: some View {
-		NavigationSplitView {
-			List(SettingsPane.allCases, id: \.self, selection: $selected) { p in
-				Label(p.title, systemImage: p.icon).tag(p)
-			}
-			.navigationSplitViewColumnWidth(min: 160, ideal: 180)
-			.listStyle(.sidebar)
-			.toolbar(removing: .sidebarToggle)
-		} detail: {
-			Group {
-				switch selected {
-				case .general: GeneralPane()
-				case .appearance: AppearancePane()
-				case .usage: UsagePane()
-				case .updates: UpdatePane()
-				case .about: AboutView()
-				case .none: ContentUnavailableView(Strings.selectCategory, systemImage: "sidebar.left")
+	@State private var selected: SettingsPane = .general
+
+	var body: some View {
+		TabView(selection: $selected) {
+			GeneralPane()
+				.tabItem {
+					Label(SettingsPane.general.title, systemImage: SettingsPane.general.icon)
 				}
-			}
-			.toolbarTitleDisplayMode(.inline)
+				.tag(SettingsPane.general)
+
+			AppearancePane()
+				.tabItem {
+					Label(SettingsPane.appearance.title, systemImage: SettingsPane.appearance.icon)
+				}
+				.tag(SettingsPane.appearance)
+
+			UsagePane()
+				.tabItem {
+					Label(SettingsPane.usage.title, systemImage: SettingsPane.usage.icon)
+				}
+				.tag(SettingsPane.usage)
+
+			UpdatePane()
+				.tabItem {
+					Label(SettingsPane.updates.title, systemImage: SettingsPane.updates.icon)
+				}
+				.tag(SettingsPane.updates)
+
+			AboutView()
+				.tabItem {
+					Label(SettingsPane.about.title, systemImage: SettingsPane.about.icon)
+				}
+				.tag(SettingsPane.about)
 		}
-		.frame(minWidth: 640, idealWidth: 640, minHeight: 480, idealHeight: 480)
-		.navigationSplitViewStyle(.balanced)
+		.frame(width: 640, height: 480)
+		.onAppear {
+			// Hold the Dock icon while Settings is open; the policy owns
+			// the revert once this window closes.
+			NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
+			// Keep Settings on top; matched by identifier since the title
+			// follows the selected pane.
+			DispatchQueue.main.async {
+				NSApp.activate()
+				WindowActivation.bringSettingsFront()
+			}
+		}
+		.onDisappear {
+			NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
+		}
 	}
 }
 
