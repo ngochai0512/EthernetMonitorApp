@@ -147,9 +147,12 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
   `#Preview` block using it must be gated the same way or the Release archive fails.
 - Release builds are ad-hoc signed (`CODE_SIGN_IDENTITY="-"`) with Hardened Runtime and `disable-library-validation` for Sparkle, so Gatekeeper warns on first launch — right-click → `Open` → `Open` once to approve.
 
-## Some thoughts from developer
+## Some thoughts from the developer
 - I made this app because I want to practice the use of Swift, SwiftUI, Xcode, and some AI tools. It is my first app.
 - I chose this project because it is a small enough to build in a short amount of time. I think I can improve/add more features beside Apple's solutions. 
 - I think this app may be useful for people who use Ethernet a lot and I hope that you like it. 
+
+## Contributions
+- The app icon and some menubar icons are from [SVG Repo](https://www.svgrepo.com) 
 
 © 2026 Ngoc Hari — developed by a Hanoian student.
