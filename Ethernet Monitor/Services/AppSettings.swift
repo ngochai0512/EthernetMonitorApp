@@ -3,23 +3,21 @@
 //  Ethernet Monitor
 //
 //  Injectable UserDefaults access plus a fixed mock for tests.
+//
 
 import Foundation
 
-/// Thin wrapper around UserDefaults for injectability and testability.
+/// The policy surface services read; per-event keys stay an implementation
+/// detail of the master-switch gating.
 protocol AppSettingsProviding: Sendable {
-	var enableNotifications: Bool { get }
-	var notifyConnection: Bool { get }
-	var notifyHalfDuplex: Bool { get }
-	var notifySpeedFallback: Bool { get }
-	var shouldNotifyConnection: Bool { get }
-	var shouldNotifyHalfDuplex: Bool { get }
-	var shouldNotifySpeedFallback: Bool { get }
 	var graphInterval: TimeInterval { get }
 	var disableWiFiOnEthernet: Bool { get }
 	var trackUsageHistory: Bool { get }
 	var usageInterval: TimeInterval { get }
 	var memoryWarningThresholdMB: Int { get }
+	var shouldNotifyConnection: Bool { get }
+	var shouldNotifyHalfDuplex: Bool { get }
+	var shouldNotifySpeedFallback: Bool { get }
 }
 
 struct AppSettings: AppSettingsProviding {
@@ -27,27 +25,6 @@ struct AppSettings: AppSettingsProviding {
 
 	init(defaults: UserDefaults = .standard) {
 		self.defaults = defaults
-	}
-
-	var enableNotifications: Bool {
-		flag(AppStorageKeys.enableNotifications, default: AppSettingsDefaults.enableNotifications)
-	}
-
-	var notifyConnection: Bool {
-		flag(AppStorageKeys.notifyConnection, default: AppSettingsDefaults.notifyConnection)
-	}
-
-	var notifyHalfDuplex: Bool {
-		flag(AppStorageKeys.notifyHalfDuplex, default: AppSettingsDefaults.notifyHalfDuplex)
-	}
-
-	var notifySpeedFallback: Bool {
-		flag(AppStorageKeys.notifySpeedFallback, default: AppSettingsDefaults.notifySpeedFallback)
-	}
-
-	// An unset key must read as its declared default; @AppStorage doesn't write one.
-	private func flag(_ key: String, default defaultValue: Bool) -> Bool {
-		defaults.object(forKey: key) as? Bool ?? defaultValue
 	}
 
 	var graphInterval: TimeInterval {
@@ -82,14 +59,25 @@ struct AppSettings: AppSettingsProviding {
 	}
 
 	var shouldNotifyConnection: Bool {
-		enableNotifications && notifyConnection
+		shouldNotify(AppStorageKeys.notifyConnection, default: AppSettingsDefaults.notifyConnection)
 	}
-	
+
 	var shouldNotifyHalfDuplex: Bool {
-		enableNotifications && notifyHalfDuplex
+		shouldNotify(AppStorageKeys.notifyHalfDuplex, default: AppSettingsDefaults.notifyHalfDuplex)
 	}
-	
+
 	var shouldNotifySpeedFallback: Bool {
-		enableNotifications && notifySpeedFallback
+		shouldNotify(AppStorageKeys.notifySpeedFallback, default: AppSettingsDefaults.notifySpeedFallback)
+	}
+
+	/// A per-event toggle only fires while the master switch is on.
+	private func shouldNotify(_ key: String, default defaultValue: Bool) -> Bool {
+		flag(AppStorageKeys.enableNotifications, default: AppSettingsDefaults.enableNotifications)
+			&& flag(key, default: defaultValue)
+	}
+
+	// An unset key must read as its declared default; @AppStorage doesn't write one.
+	private func flag(_ key: String, default defaultValue: Bool) -> Bool {
+		defaults.object(forKey: key) as? Bool ?? defaultValue
 	}
 }

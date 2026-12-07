@@ -117,10 +117,6 @@ struct PreviewGatewayProvider: GatewayProviding {
 
 /// Frozen settings; a preview never reads UserDefaults.
 struct PreviewSettings: AppSettingsProviding {
-	var enableNotifications = false
-	var notifyConnection = false
-	var notifyHalfDuplex = false
-	var notifySpeedFallback = false
 	var graphInterval: TimeInterval = 0.5
 	var disableWiFiOnEthernet = false
 	var trackUsageHistory = false

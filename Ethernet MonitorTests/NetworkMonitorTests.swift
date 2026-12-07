@@ -127,12 +127,7 @@ struct NetworkMonitorTests {
 		let notifier = MockNotifier()
 		let (m, _, _) = makeMonitor(
 			media: MockMediaInfoProvider(speed: .hundredBaseTX, duplex: .half),
-			settings: MockAppSettings(
-				enableNotifications: true,
-				notifyConnection: false,
-				notifyHalfDuplex: true,
-				notifySpeedFallback: false
-			),
+			settings: MockAppSettings(shouldNotifyHalfDuplex: true),
 			notifier: notifier
 		)
 		m.interfaceName = "en7"
@@ -297,7 +292,7 @@ struct NetworkMonitorTests {
 	@Test @MainActor func initialPathReadingDoesNotNotify() async {
 		let notifier = MockNotifier()
 		let (m, _, _) = makeMonitor(
-			settings: MockAppSettings(enableNotifications: true, notifyConnection: true),
+			settings: MockAppSettings(shouldNotifyConnection: true),
 			notifier: notifier
 		)
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
@@ -308,7 +303,7 @@ struct NetworkMonitorTests {
 	@Test @MainActor func disconnectAfterConnectNotifies() async {
 		let notifier = MockNotifier()
 		let (m, _, _) = makeMonitor(
-			settings: MockAppSettings(enableNotifications: true, notifyConnection: true),
+			settings: MockAppSettings(shouldNotifyConnection: true),
 			notifier: notifier
 		)
 		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
