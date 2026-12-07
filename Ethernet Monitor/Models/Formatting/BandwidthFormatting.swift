@@ -19,69 +19,71 @@ enum BandwidthUnit: String, CaseIterable, Identifiable {
 	}
 }
 
+/// One SI ladder of display strings, from whole units up to the largest prefix.
+private struct UnitLadder {
+	struct Rung {
+		let divisor: Double
+		let format: String
+		/// Compact sub-unit values truncate, so 999.9 reads as 999, not 1000.
+		var truncates = false
+	}
+
+	let rungs: [Rung]
+
+	func text(for value: Double) -> String {
+		let rung = rungs.last { value >= $0.divisor } ?? rungs[0]
+		let scaled = rung.truncates ? Double(Int(value / rung.divisor)) : value / rung.divisor
+		return String(format: rung.format, scaled)
+	}
+
+	static let bitsFull = UnitLadder(rungs: [
+		Rung(divisor: 1, format: "%.0f bps"),
+		Rung(divisor: 1_000, format: "%.1f Kbps"),
+		Rung(divisor: 1_000_000, format: "%.1f Mbps"),
+		Rung(divisor: 1_000_000_000, format: "%.2f Gbps"),
+	])
+
+	static let bitsCompact = UnitLadder(rungs: [
+		Rung(divisor: 1, format: "%.0fb", truncates: true),
+		Rung(divisor: 1_000, format: "%.0fK"),
+		Rung(divisor: 1_000_000, format: "%.0fM"),
+		Rung(divisor: 1_000_000_000, format: "%.1fG"),
+	])
+
+	static let bytesFull = UnitLadder(rungs: [
+		Rung(divisor: 1, format: "%.0f B/s"),
+		Rung(divisor: 1_000, format: "%.1f KB/s"),
+		Rung(divisor: 1_000_000, format: "%.1f MB/s"),
+		Rung(divisor: 1_000_000_000, format: "%.2f GB/s"),
+	])
+
+	static let bytesCompact = UnitLadder(rungs: [
+		Rung(divisor: 1, format: "%.0fB", truncates: true),
+		Rung(divisor: 1_000, format: "%.0fKB"),
+		Rung(divisor: 1_000_000, format: "%.0fMB"),
+		Rung(divisor: 1_000_000_000, format: "%.1fGB"),
+	])
+
+	static let dataVolume = UnitLadder(rungs: [
+		Rung(divisor: 1, format: "%.0f B"),
+		Rung(divisor: 1_000, format: "%.1f KB"),
+		Rung(divisor: 1_000_000, format: "%.1f MB"),
+		Rung(divisor: 1_000_000_000, format: "%.2f GB"),
+		Rung(divisor: 1_000_000_000_000, format: "%.2f TB"),
+	])
+}
+
 /// One place for every throughput string, across unit and format.
 enum BandwidthFormatter {
 	/// Bytes/sec rendered in `unit` and `style`.
 	static func text(bytesPerSecond: Double, unit: BandwidthUnit, style: RateStyle) -> String {
 		switch unit {
 		case .bits:
-			return bitsText(bitsPerSecond: bytesPerSecond * 8, style: style)
+			let ladder = style == .full ? UnitLadder.bitsFull : UnitLadder.bitsCompact
+			return ladder.text(for: bytesPerSecond * 8)
 		case .bytes:
-			return bytesText(bytesPerSecond: bytesPerSecond, style: style)
-		}
-	}
-
-	private static func bitsText(bitsPerSecond bps: Double, style: RateStyle) -> String {
-		switch style {
-		case .full:
-			switch bps {
-			case ..<1_000:
-				return String(format: "%.0f bps", bps)
-			case ..<1_000_000:
-				return String(format: "%.1f Kbps", bps / 1_000)
-			case ..<1_000_000_000:
-				return String(format: "%.1f Mbps", bps / 1_000_000)
-			default:
-				return String(format: "%.2f Gbps", bps / 1_000_000_000)
-			}
-		case .compact:
-			switch bps {
-			case ..<1_000:
-				return "\(Int(bps))b"
-			case ..<1_000_000:
-				return String(format: "%.0fK", bps / 1_000)
-			case ..<1_000_000_000:
-				return String(format: "%.0fM", bps / 1_000_000)
-			default:
-				return String(format: "%.1fG", bps / 1_000_000_000)
-			}
-		}
-	}
-
-	private static func bytesText(bytesPerSecond bs: Double, style: RateStyle) -> String {
-		switch style {
-		case .full:
-			switch bs {
-			case ..<1_000:
-				return String(format: "%.0f B/s", bs)
-			case ..<1_000_000:
-				return String(format: "%.1f KB/s", bs / 1_000)
-			case ..<1_000_000_000:
-				return String(format: "%.1f MB/s", bs / 1_000_000)
-			default:
-				return String(format: "%.2f GB/s", bs / 1_000_000_000)
-			}
-		case .compact:
-			switch bs {
-			case ..<1_000:
-				return "\(Int(bs))B"
-			case ..<1_000_000:
-				return String(format: "%.0fKB", bs / 1_000)
-			case ..<1_000_000_000:
-				return String(format: "%.0fMB", bs / 1_000_000)
-			default:
-				return String(format: "%.1fGB", bs / 1_000_000_000)
-			}
+			let ladder = style == .full ? UnitLadder.bytesFull : UnitLadder.bytesCompact
+			return ladder.text(for: bytesPerSecond)
 		}
 	}
 }
@@ -89,19 +91,7 @@ enum BandwidthFormatter {
 /// Transferred totals rendered as data volumes; SI prefixes to match rates.
 enum DataVolumeFormatter {
 	static func text(bytes: UInt64) -> String {
-		let value = Double(bytes)
-		switch value {
-		case ..<1_000:
-			return String(format: "%.0f B", value)
-		case ..<1_000_000:
-			return String(format: "%.1f KB", value / 1_000)
-		case ..<1_000_000_000:
-			return String(format: "%.1f MB", value / 1_000_000)
-		case ..<1_000_000_000_000:
-			return String(format: "%.2f GB", value / 1_000_000_000)
-		default:
-			return String(format: "%.2f TB", value / 1_000_000_000_000)
-		}
+		UnitLadder.dataVolume.text(for: Double(bytes))
 	}
 }
 
