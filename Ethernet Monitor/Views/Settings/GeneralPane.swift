@@ -25,117 +25,113 @@ struct GeneralPane: View {
 	@AppStorage(AppStorageKeys.memoryWarningThresholdMB) private var memoryWarningThreshold = AppSettingsDefaults.memoryWarningThresholdMB
 	@State private var notificationError: String?
 	private let logger = Logger(subsystem: "EthernetMonitor", category: "General")
-	
+
 	var body: some View {
 		Form {
-			Section(Strings.sectionSystem) {
-				Toggle(Strings.startAtLogin, isOn: $launchAtLogin)
-					.toggleStyle(.switch)
-				Picker(Strings.language, selection: languageSelection) {
-					ForEach(AppLanguage.allCases) { language in
-						Text(title(for: language)).tag(language)
-					}
-				}
-				if let loginError {
-					Text(loginError)
-						.font(.caption)
-						.foregroundStyle(.red)
-				}
-			}
-			
-			Section(Strings.sectionEthernet) {
-				Toggle(isOn: $disableWiFiOnEthernet) {
-					VStack(alignment: .leading, spacing: 2) {
-						Text(Strings.turnOffWiFi)
-						Text(Strings.turnOffWiFiDescription)
-							.font(.caption)
-							.foregroundStyle(.secondary)
-					}
-				}
-				.toggleStyle(.switch)
-				if let message = monitor.wifiHandoffMessage {
-					Text(message)
-						.font(.caption)
-						.foregroundStyle(.red)
-				}
-			}
-			
-			Section(Strings.sectionNotifications) {
-				Toggle(isOn: $enableNotifications) {
-					VStack(alignment: .leading, spacing: 2) {
-						Text(Strings.enableNotifications)
-						Text(Strings.enableNotificationsDescription)
-							.font(.caption)
-							.foregroundStyle(.secondary)
-					}
-				}
-				.toggleStyle(.switch)
-				.onChange(of: enableNotifications) { _, on in
-					if on {
-						Task {
-							await requestAuthentication()
-						}
-					}
-				}
-				if let notificationError {
-					Text(notificationError)
-						.font(.caption)
-						.foregroundStyle(.red)
-				}
-				
-				if enableNotifications {
-					Group {
-						Toggle(Strings.notifyConnection, isOn: $notifyConnection)
-						Toggle(Strings.notifyHalfDuplex, isOn: $notifyHalfDuplex)
-						Toggle(Strings.notifySpeedFallback,  isOn: $notifySpeedFallback)
-					}
-					.padding(.leading, 12)
-				}
-			}
-
-			Section(Strings.sectionPerformance) {
-				Picker(selection: $memoryWarningThreshold) {
-					Text(Strings.memoryWarningOff).tag(0)
-					Text(verbatim: "150 MB").tag(150)
-					Text(verbatim: "300 MB").tag(300)
-				} label: {
-					VStack(alignment: .leading, spacing: 2) {
-						Text(Strings.memoryWarningThreshold)
-						Text(Strings.memoryWarningThresholdDescription)
-							.font(.caption)
-							.foregroundStyle(.secondary)
-					}
-				}
-			}
+			systemSection
+			ethernetSection
+			notificationsSection
+			performanceSection
 		}
 		.formStyle(.grouped)
 		.onAppear {
-			if SMAppService.mainApp.status == .enabled {
-				launchAtLogin = true
-			} else {
-				launchAtLogin = false
-			}
+			launchAtLogin = SMAppService.mainApp.status == .enabled
 		}
 		.onChange(of: launchAtLogin) { _, on in
-			do {
-				if on {
-					try SMAppService.mainApp.register()
+			changeLoginItem(on)
+		}
+	}
+
+	// MARK: - Sections
+
+	private var systemSection: some View {
+		Section(Strings.sectionSystem) {
+			Toggle(Strings.startAtLogin, isOn: $launchAtLogin)
+				.toggleStyle(.switch)
+			Picker(Strings.language, selection: languageSelection) {
+				ForEach(AppLanguage.allCases) { language in
+					Text(title(for: language)).tag(language)
 				}
-				else {
-					try SMAppService.mainApp.unregister()
-				}
-				loginError = nil
-			} catch {
-				let action = on ? "enable" : "disable"
-				logger.error("Failed to \(action, privacy: .public) start at login: \(error.localizedDescription, privacy: .public)")
-				loginError = on
-					? Strings.loginEnableFailed
-					: Strings.loginDisableFailed
-				launchAtLogin = SMAppService.mainApp.status == .enabled
+			}
+			if let loginError {
+				Text(loginError)
+					.font(.caption)
+					.foregroundStyle(.red)
 			}
 		}
 	}
-	
+
+	private var ethernetSection: some View {
+		Section(Strings.sectionEthernet) {
+			Toggle(isOn: $disableWiFiOnEthernet) {
+				VStack(alignment: .leading, spacing: 2) {
+					Text(Strings.turnOffWiFi)
+					Text(Strings.turnOffWiFiDescription)
+						.font(.caption)
+						.foregroundStyle(.secondary)
+				}
+			}
+			.toggleStyle(.switch)
+			if let message = monitor.wifiHandoffMessage {
+				Text(message)
+					.font(.caption)
+					.foregroundStyle(.red)
+			}
+		}
+	}
+
+	private var notificationsSection: some View {
+		Section(Strings.sectionNotifications) {
+			Toggle(isOn: $enableNotifications) {
+				VStack(alignment: .leading, spacing: 2) {
+					Text(Strings.enableNotifications)
+					Text(Strings.enableNotificationsDescription)
+						.font(.caption)
+						.foregroundStyle(.secondary)
+				}
+			}
+			.toggleStyle(.switch)
+			.onChange(of: enableNotifications) { _, on in
+				if on {
+					Task {
+						await requestAuthentication()
+					}
+				}
+			}
+			if let notificationError {
+				Text(notificationError)
+					.font(.caption)
+					.foregroundStyle(.red)
+			}
+
+			if enableNotifications {
+				Group {
+					Toggle(Strings.notifyConnection, isOn: $notifyConnection)
+					Toggle(Strings.notifyHalfDuplex, isOn: $notifyHalfDuplex)
+					Toggle(Strings.notifySpeedFallback, isOn: $notifySpeedFallback)
+				}
+				.padding(.leading, 12)
+			}
+		}
+	}
+
+	private var performanceSection: some View {
+		Section(Strings.sectionPerformance) {
+			Picker(selection: $memoryWarningThreshold) {
+				Text(Strings.memoryWarningOff).tag(0)
+				Text(verbatim: "150 MB").tag(150)
+				Text(verbatim: "300 MB").tag(300)
+			} label: {
+				VStack(alignment: .leading, spacing: 2) {
+					Text(Strings.memoryWarningThreshold)
+					Text(Strings.memoryWarningThresholdDescription)
+						.font(.caption)
+						.foregroundStyle(.secondary)
+				}
+			}
+		}
+	}
+
 	// MARK: - Language
 
 	private var languageSelection: Binding<AppLanguage> {
@@ -156,6 +152,28 @@ struct GeneralPane: View {
 			return "Tiếng Việt"
 		}
 	}
+
+	// MARK: - Login item
+
+	private func changeLoginItem(_ on: Bool) {
+		do {
+			if on {
+				try SMAppService.mainApp.register()
+			} else {
+				try SMAppService.mainApp.unregister()
+			}
+			loginError = nil
+		} catch {
+			let action = on ? "enable" : "disable"
+			logger.error("Failed to \(action, privacy: .public) start at login: \(error.localizedDescription, privacy: .public)")
+			loginError = on
+				? Strings.loginEnableFailed
+				: Strings.loginDisableFailed
+			launchAtLogin = SMAppService.mainApp.status == .enabled
+		}
+	}
+
+	// MARK: - Notifications
 
 	private func requestAuthentication() async {
 		do {

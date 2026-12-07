@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+
 struct AppearancePane: View {
 	@AppStorage(AppStorageKeys.menuBarMode) private var menuBarModeRaw = AppSettingsDefaults.menuBarMode.rawValue
 	@AppStorage(AppStorageKeys.networkIcon) private var networkIconRaw = AppSettingsDefaults.networkIcon.rawValue
@@ -27,6 +28,22 @@ struct AppearancePane: View {
 		currentMode == .icon
 	}
 
+	private var selectedIcon: NetworkIcon {
+		NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
+	}
+
+	private var selectedUnit: BandwidthUnit {
+		BandwidthUnit(rawValue: bandwidthUnitRaw) ?? AppSettingsDefaults.bandwidthUnit
+	}
+
+	private var selectedRateStyle: RateStyle {
+		RateStyle(rawValue: rateStyleRaw) ?? AppSettingsDefaults.rateStyle
+	}
+
+	private var selectedLinkSpeedStyle: LinkSpeedStyle {
+		LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? AppSettingsDefaults.linkSpeedStyle
+	}
+
 	// Frozen preview input: 1_550_000 B/s = 12.4 Mbps, 375_000 B/s = 3.0 Mbps.
 	private var previewTokens: [MenuBarToken] {
 		MenuBarLabelBuilder.tokens(
@@ -34,9 +51,9 @@ struct AppearancePane: View {
 			download: 1_550_000,
 			upload: 375_000,
 			speed: .thousandBaseT,
-			unit: BandwidthUnit(rawValue: bandwidthUnitRaw) ?? AppSettingsDefaults.bandwidthUnit,
-			rateStyle: RateStyle(rawValue: rateStyleRaw) ?? AppSettingsDefaults.rateStyle,
-			linkSpeedStyle: LinkSpeedStyle(rawValue: linkSpeedStyleRaw) ?? AppSettingsDefaults.linkSpeedStyle,
+			unit: selectedUnit,
+			rateStyle: selectedRateStyle,
+			linkSpeedStyle: selectedLinkSpeedStyle,
 			isConnected: true,
 			isDegraded: false
 		)
@@ -44,126 +61,154 @@ struct AppearancePane: View {
 
 	var body: some View {
 		Form {
-			Section(Strings.sectionMenuBar) {
-				Picker(Strings.mode, selection: $menuBarModeRaw) {
-					ForEach(MenuBarMode.allCases) { mode in
-						Text(mode.title).tag(mode.rawValue)
-					}
-				}
-				.pickerStyle(.segmented)
-
-				if currentMode == .metrics {
-					Picker(Strings.rateFormat, selection: $rateStyleRaw) {
-						ForEach(RateStyle.allCases) { style in
-							Text(style.title).tag(style.rawValue)
-						}
-					}
-					Picker(Strings.units, selection: $bandwidthUnitRaw) {
-						ForEach(BandwidthUnit.allCases) { unit in
-							Text(unit.title).tag(unit.rawValue)
-						}
-					}
-				}
-
-				if currentMode == .linkSpeed {
-					Picker(Strings.linkSpeedFormat, selection: $linkSpeedStyleRaw) {
-						ForEach(LinkSpeedStyle.allCases) { style in
-							Text(style.title).tag(style.rawValue)
-						}
-					}
-				}
-
-				HStack {
-					Text(Strings.preview)
-					Spacer()
-					MenuBarTokensView(
-						tokens: previewTokens,
-						networkIcon: NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
-					)
-					.padding(.horizontal, 8)
-					.padding(.vertical, 4)
-					.background(RoundedRectangle(cornerRadius: 8).fill(.quinary))
-				}
-			}
-			Section(Strings.sectionStatusSymbols) {
-				ScrollView(.horizontal, showsIndicators:false) {
-					LazyHStack(spacing:8) {
-						ForEach(NetworkIcon.allCases) { icon in
-							Button {
-								networkIconRaw=icon.rawValue
-							} label: {
-								VStack(spacing:4) {
-									icon.image(for:true)
-										.resizable()
-										.aspectRatio(contentMode:.fit)
-										.frame(width:22,height:22)
-								Text(icon.displayLabel)
-									.font(.caption2)
-									.lineLimit(1)
-								}
-								.frame(width:76,height:60)
-								.contentShape(RoundedRectangle(cornerRadius:10))
-						}
-							.buttonStyle(.plain)
-							.padding(6)
-							.accessibilityLabel(icon.displayLabel)
-							.accessibilityAddTraits(networkIconRaw == icon.rawValue ? .isSelected : [])
-							.background(RoundedRectangle(cornerRadius:10)
-								.fill(networkIconRaw==icon.rawValue ? Color.accentColor.opacity(0.15):Color.clear))
-							.overlay(RoundedRectangle(cornerRadius:10)
-								.stroke(networkIconRaw==icon.rawValue ? Color.accentColor:Color.secondary.opacity(0.2),lineWidth: networkIconRaw==icon.rawValue ? 2:1))
-						}
-					}
-					.padding(.vertical,2)
-				}
-				.scrollTargetBehavior(.viewAligned)
-				.disabled(!isIconMode)
-				.opacity(isIconMode ? 1 : 0.4)
-				.frame(minHeight:76)
-				.font(.title3)
-				.foregroundStyle(.secondary)
-
-				HStack{
-					Text(Strings.iconPreview)
-					Spacer()
-					let icon = NetworkIcon(rawValue: networkIconRaw) ?? AppSettingsDefaults.networkIcon
-					icon.image(for:true)
-					icon.image(for:false)
-				}
-			}
-
-			Section(Strings.sectionMenuLayout) {
-				Picker(Strings.style, selection: $menuStyleRaw) {
-					ForEach(MenuBarStyle.allCases){ m in
-						Text(m.title).tag(m.rawValue)
-					}
-				}
-			}
-
-			Section(Strings.sectionGraph) {
-				Toggle(Strings.showLiveGraph, isOn: $showRateGraph)
-					.toggleStyle(.switch)
-				Picker(Strings.updateSpeed, selection: $graphInterval) {
-					Text(Strings.updateSpeedUltraFast).tag(0.25)
-					Text(Strings.updateSpeedFast).tag(0.5)
-					Text(Strings.updateSpeedNormal).tag(1.0)
-					Text(Strings.updateSpeedPowerSaver).tag(2.0)
-				}
-				Picker(Strings.graphSamples, selection: $graphSampleCount) {
-					Text(verbatim: "60").tag(60)
-					Text(verbatim: "120").tag(120)
-					Text(verbatim: "240").tag(240)
-					Text(verbatim: "600").tag(600)
-				}
-				.disabled(!showRateGraph)
-				Text(Strings.graphFootnote)
-					.font(.caption)
-					.foregroundStyle(.secondary)
-			}
+			menuBarSection
+			iconSection
+			menuLayoutSection
+			graphSection
 		}
 		.formStyle(.grouped)
 	}
+
+	// MARK: - Menu bar
+
+	private var menuBarSection: some View {
+		Section(Strings.sectionMenuBar) {
+			Picker(Strings.mode, selection: $menuBarModeRaw) {
+				ForEach(MenuBarMode.allCases) { mode in
+					Text(mode.title).tag(mode.rawValue)
+				}
+			}
+			.pickerStyle(.segmented)
+
+			if currentMode == .metrics {
+				Picker(Strings.rateFormat, selection: $rateStyleRaw) {
+					ForEach(RateStyle.allCases) { style in
+						Text(style.title).tag(style.rawValue)
+					}
+				}
+				Picker(Strings.units, selection: $bandwidthUnitRaw) {
+					ForEach(BandwidthUnit.allCases) { unit in
+						Text(unit.title).tag(unit.rawValue)
+					}
+				}
+			}
+
+			if currentMode == .linkSpeed {
+				Picker(Strings.linkSpeedFormat, selection: $linkSpeedStyleRaw) {
+					ForEach(LinkSpeedStyle.allCases) { style in
+						Text(style.title).tag(style.rawValue)
+					}
+				}
+			}
+
+			HStack {
+				Text(Strings.preview)
+				Spacer()
+				MenuBarTokensView(tokens: previewTokens, networkIcon: selectedIcon)
+					.padding(.horizontal, 8)
+					.padding(.vertical, 4)
+					.background(RoundedRectangle(cornerRadius: 8).fill(.quinary))
+			}
+		}
+	}
+
+	// MARK: - Icon
+
+	private var iconSection: some View {
+		Section(Strings.sectionStatusSymbols) {
+			ScrollView(.horizontal, showsIndicators: false) {
+				LazyHStack(spacing: 8) {
+					ForEach(NetworkIcon.allCases) { icon in
+						iconButton(icon)
+					}
+				}
+				.padding(.vertical, 2)
+			}
+			.scrollTargetBehavior(.viewAligned)
+			.disabled(!isIconMode)
+			.opacity(isIconMode ? 1 : 0.4)
+			.frame(minHeight: 76)
+			.font(.title3)
+			.foregroundStyle(.secondary)
+
+			HStack {
+				Text(Strings.iconPreview)
+				Spacer()
+				selectedIcon.image(for: true)
+				selectedIcon.image(for: false)
+			}
+		}
+	}
+
+	private func iconButton(_ icon: NetworkIcon) -> some View {
+		let isSelected = networkIconRaw == icon.rawValue
+		return Button {
+			networkIconRaw = icon.rawValue
+		} label: {
+			VStack(spacing: 4) {
+				icon.image(for: true)
+					.resizable()
+					.aspectRatio(contentMode: .fit)
+					.frame(width: 22, height: 22)
+				Text(icon.displayLabel)
+					.font(.caption2)
+					.lineLimit(1)
+			}
+			.frame(width: 76, height: 60)
+			.contentShape(RoundedRectangle(cornerRadius: 10))
+		}
+		.buttonStyle(.plain)
+		.padding(6)
+		.accessibilityLabel(icon.displayLabel)
+		.accessibilityAddTraits(isSelected ? .isSelected : [])
+		.background(
+			RoundedRectangle(cornerRadius: 10)
+				.fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear))
+		.overlay(
+			RoundedRectangle(cornerRadius: 10)
+				.stroke(
+					isSelected ? Color.accentColor : Color.secondary.opacity(0.2),
+					lineWidth: isSelected ? 2 : 1))
+	}
+
+	// MARK: - Layout
+
+	private var menuLayoutSection: some View {
+		Section(Strings.sectionMenuLayout) {
+			Picker(Strings.style, selection: $menuStyleRaw) {
+				ForEach(MenuBarStyle.allCases) { style in
+					Text(style.title).tag(style.rawValue)
+				}
+			}
+		}
+	}
+
+	// MARK: - Graph
+
+	private var graphSection: some View {
+		Section(Strings.sectionGraph) {
+			Toggle(Strings.showLiveGraph, isOn: $showRateGraph)
+				.toggleStyle(.switch)
+			Picker(Strings.updateSpeed, selection: $graphInterval) {
+				Text(Strings.updateSpeedUltraFast).tag(0.25)
+				Text(Strings.updateSpeedFast).tag(0.5)
+				Text(Strings.updateSpeedNormal).tag(1.0)
+				Text(Strings.updateSpeedPowerSaver).tag(2.0)
+			}
+			Picker(Strings.graphSamples, selection: $graphSampleCount) {
+				Text(verbatim: "60").tag(60)
+				Text(verbatim: "120").tag(120)
+				Text(verbatim: "240").tag(240)
+				Text(verbatim: "600").tag(600)
+			}
+			.disabled(!showRateGraph)
+			Text(Strings.graphFootnote)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+		}
+	}
 }
-#Preview{
+
+#Preview {
 	AppearancePane()
 }
