@@ -55,7 +55,7 @@ nonisolated enum NegotiatingSpeed: CaseIterable {
 			return 0
 		}
 	}
-	
+
 	var compactMenuBarText: String {
 		switch self {
 		case .tenBaseT:

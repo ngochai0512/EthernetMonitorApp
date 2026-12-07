@@ -12,8 +12,8 @@ import SwiftUI
 struct MenuContentView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
-	
-    var body: some View {
+
+	var body: some View {
 		VStack {
 			MenuHeaderView()
 			if networkMonitor.isConnected == .connected {
@@ -23,8 +23,8 @@ struct MenuContentView: View {
 			}
 		}
 		.padding()
-    }
-	
+	}
+
 	private var bento: some View {
 		// Explicit 8-point gutters and top-leading cells: a value that wraps
 		// pushes its own card, never its neighbours' labels.
@@ -37,7 +37,7 @@ struct MenuContentView: View {
 					ConnectionTypeValue(type: networkMonitor.connectionType)
 				}
 			}
-			
+
 			if showRateGraph {
 				GridRow {
 					BentoCard(title: Strings.cardLiveRate) {
@@ -60,7 +60,7 @@ struct MenuContentView: View {
 					}
 				}
 			}
-			
+
 			GridRow {
 				BentoCard(title: Strings.cardInterface) {
 					Text(networkMonitor.interfaceName)
@@ -98,14 +98,14 @@ struct MenuContentView: View {
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}
-			
+
 		}
 	}
 }
 
 #if DEBUG
 #Preview("Connected") {
-    MenuContentView()
+	MenuContentView()
 		.environment(PreviewMonitors.connected())
 		.frame(width: 600, height: 600)
 }

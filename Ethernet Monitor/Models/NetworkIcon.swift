@@ -17,13 +17,13 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 	case globe = "globe"
 	case server = "server"
 	case cable = "cable"
-	
+
 	var id: String { rawValue }
-	
+
 	var isSystemSymbol: Bool {
 		self == .cable
 	}
-	
+
 	func systemName(for connected: Bool) -> String {
 		switch self {
 		case .cable:
@@ -32,7 +32,7 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 			return "network"
 		}
 	}
-	
+
 	func assetName(for connected: Bool) -> String {
 		switch self {
 		case .server:
@@ -47,22 +47,22 @@ enum NetworkIcon: String, CaseIterable, Identifiable {
 			return connected ? "cable.connector" : "cable.connector.slash"
 		}
 	}
-	
+
 	var displayLabel: String {
 		switch self {
-			case .cloud: 
-				return "Cloud"
-			case .device:
-				return "Device"
-			case .globe:
-				return "Globe"
-			case .server:
-				return "Server"
-			case .cable:
-				return "Cable"
+		case .cloud:
+			return "Cloud"
+		case .device:
+			return "Device"
+		case .globe:
+			return "Globe"
+		case .server:
+			return "Server"
+		case .cable:
+			return "Cable"
 		}
 	}
-	
+
 	// Template asset when available, system symbol otherwise.
 	func image(for connected: Bool) -> Image {
 		if isSystemSymbol {

@@ -73,7 +73,9 @@ struct Ethernet_MonitorApp: App {
 			}
 			CommandGroup(replacing: .appTermination) {
 				Button(Strings.quitApp) {
-					NSApp.terminate(nil) }.keyboardShortcut("q", modifiers: .command)
+					NSApp.terminate(nil)
+				}
+				.keyboardShortcut("q", modifiers: .command)
 			}
 		}
 		Window(Strings.aboutWindow, id: "about") {

@@ -12,7 +12,7 @@ import SwiftUI
 struct NetworkInfoView: View {
 	@Environment(NetworkMonitor.self) private var networkMonitor
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
-	
+
 	var body: some View {
 		VStack {
 			MenuHeaderView()
@@ -27,7 +27,7 @@ struct NetworkInfoView: View {
 		.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
 		.padding()
 	}
-	
+
 	private var connectionDetails: some View {
 		VStack {
 			// Baseline-aligned columns, so a value that wraps still starts on
@@ -115,7 +115,7 @@ struct NetworkInfoView: View {
 
 #if DEBUG
 #Preview("Connected") {
-    NetworkInfoView()
+	NetworkInfoView()
 		.environment(PreviewMonitors.connected())
 }
 

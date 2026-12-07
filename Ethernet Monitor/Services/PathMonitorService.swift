@@ -44,11 +44,11 @@ enum PathMonitorHelpers {
 		if path.usesInterfaceType(.wiredEthernet) {
 			return .ethernet
 		}
-		
+
 		if path.usesInterfaceType(.cellular) {
 			return .cellular
 		}
-		
+
 		return (path.status == .satisfied) ? .other : .disconnected
 	}
 

@@ -24,7 +24,7 @@ struct RateGraphView: View {
 			return AppSettingsDefaults.graphSampleCount
 		}
 	}
-	
+
 	var body: some View {
 		// Bound the point count so the chart stays cheap at fast intervals.
 		let samples = RateHistory.downsampled(monitor.rateHistory, maxPoints: sampleLimit)
@@ -61,7 +61,7 @@ struct RateGraphView: View {
 			.accessibilityElement(children: .combine)
 			.accessibilityLabel(Strings.rateAccessibilityLabel(title))
 			.accessibilityValue(current.bandwidthText)
-			
+
 			if samples.count < 2 {
 				Text(Strings.sampling)
 					.font(.caption2)
@@ -75,7 +75,7 @@ struct RateGraphView: View {
 					)
 					.foregroundStyle(tint.opacity(0.18))
 					.interpolationMethod(.monotone)
-					
+
 					LineMark(
 						x: .value(Strings.chartAxisTime, sample.date),
 						y: .value(Strings.chartAxisRate, sample[keyPath: keyPath])
@@ -90,12 +90,12 @@ struct RateGraphView: View {
 			}
 		}
 	}
-	
+
 	private func sharedMax(_ samples: [RateSample]) -> Double {
 		let peak = samples.map {
 			max($0.download, $0.upload)
 		}.max() ?? 0
-		
+
 		return max(peak, 1_000)
 	}
 }

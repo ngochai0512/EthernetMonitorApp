@@ -38,7 +38,7 @@ enum MenuBarMode: String, CaseIterable, Identifiable {
 enum RateStyle: String, CaseIterable, Identifiable {
 	case full = "full"       // 12.4 Mbps
 	case compact = "compact" // 12M
-	
+
 	var id: String { rawValue }
 	var title: String {
 		self == .full ? "Full (12.4 Mbps)" : "Compact (12M)"

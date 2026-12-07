@@ -14,7 +14,7 @@ struct AboutView: View {
 	var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Strings.placeholder }
 	var buildNumber: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? Strings.placeholder }
 	@State private var thumb: NSImage? // Small cached thumbnail; the full icon is far larger.
-	
+
 	var body: some View {
 		HStack(alignment: .top, spacing: 20) {
 			Group {
@@ -34,38 +34,37 @@ struct AboutView: View {
 			.task {
 				thumb = Self.makeThumb(named: "EthernetApp", maxPixel: 256)
 			}
-			
+
 			VStack(alignment: .leading, spacing: 4) {
 				Text(Strings.appName)
 					.font(.system(size: 26, weight: .bold))
-				
+
 				Text(Strings.aboutVersion(version, build: buildNumber))
 					.font(.system(size: 13))
 					.foregroundStyle(.secondary)
-				
+
 				Spacer()
 					.frame(height: 12)
-				
+
 				Text(Strings.aboutTagline)
 					.font(.system(size: 12))
 					.foregroundStyle(.secondary)
-				
+
 				Spacer()
 					.frame(height: 12)
-				
-				
+
 				if let githubURL = URL(string: "https://github.com/ngochai0512") {
 					Link(Strings.github, destination: githubURL)
 						.font(.system(size: 12))
 				}
-				
+
 				Spacer()
 					.frame(height: 8)
-				
+
 				Text(Strings.copyright)
 					.font(.system(size: 11))
 					.foregroundStyle(.tertiary)
-				
+
 				Text(Strings.credit)
 					.font(.system(size: 11))
 					.foregroundStyle(.secondary)
@@ -74,20 +73,20 @@ struct AboutView: View {
 		.padding(24)
 		.frame(width: 420, alignment: .leading)
 	}
-	
+
 	// Downsampled thumbnail: ~0.25MB instead of ~4MB at full size.
 	static func makeThumb(named: String, maxPixel: Int) -> NSImage? {
 		guard let url = Bundle.main.url(forResource: named, withExtension: nil) else {
 			guard let img = NSImage(named: named), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
 				return nil
 			}
-			
+
 			return NSImage(cgImage: cg, size: NSSize(width: maxPixel, height: maxPixel))
 		}
 		guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else {
 			return nil
 		}
-		
+
 		let opts: [CFString: Any] = [
 			kCGImageSourceCreateThumbnailFromImageIfAbsent: true,
 			kCGImageSourceThumbnailMaxPixelSize: maxPixel,
@@ -96,11 +95,11 @@ struct AboutView: View {
 		guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else {
 			return nil
 		}
-		
+
 		return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
 	}
 }
 #Preview {
-    AboutView()
+	AboutView()
 		.frame(width: 400, height: 400)
 }

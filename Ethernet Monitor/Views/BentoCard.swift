@@ -15,10 +15,10 @@ struct BentoCard<Content: View>: View {
 	var systemImage: String? = nil
 	var tint: Color = .accentColor
 	var allowsWrap: Bool = false
-	
+
 	@ViewBuilder let content: Content
-	
-    var body: some View {
+
+	var body: some View {
 		VStack(alignment: .leading, spacing: 4) {
 			header
 				.font(.subheadline.weight(.medium))

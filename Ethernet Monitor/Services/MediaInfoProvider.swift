@@ -54,7 +54,7 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 			let value = line.dropFirst("Active:".count).trimmingCharacters(in: .whitespaces)
 
 			// No <flags>: "autoselect", "none", or error text.
-		guard let open = value.firstIndex(of: "<"),
+			guard let open = value.firstIndex(of: "<"),
 				  let close = value.firstIndex(of: ">") else {
 				return (speed: nil, duplex: nil, hardwarePort: hardwarePort)
 			}
@@ -62,7 +62,7 @@ struct SystemMediaInfoProvider: MediaInfoProviding {
 			let speed = value[value.startIndex..<open].trimmingCharacters(in: .whitespaces)
 			let flags = value[value.index(after: open)..<close] // e.g. "full-duplex, flow-control"
 			let duplex = flags.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) }
-			
+
 			return (speed: String(speed), duplex: duplex.map { String($0) }, hardwarePort: hardwarePort)
 		}
 		return (speed: nil, duplex: nil, hardwarePort: hardwarePort)

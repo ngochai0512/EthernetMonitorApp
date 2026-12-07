@@ -13,7 +13,7 @@ import AppKit
 struct MenuHeaderView: View {
 	@Environment(\.openSettings) private var openSettings
 	@Environment(\.openWindow) private var openWindow
-    var body: some View {
+	var body: some View {
 		HStack {
 			Text(Strings.appName)
 				.font(.headline)
@@ -45,10 +45,10 @@ struct MenuHeaderView: View {
 		// The horizontal inset comes from the menu's own margin, so the title
 		// lines up with the cards below it instead of sitting twice as far in.
 		.padding(.vertical, 10)
-    }
+	}
 }
 
 #Preview {
-    MenuHeaderView()
+	MenuHeaderView()
 		.frame(width: 200)
 }
