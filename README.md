@@ -69,7 +69,8 @@ Ethernet Monitor/
 │   ├── UpdateCoordinator.swift # Observable updater state for views and commands
 │   ├── PathMonitorService.swift
 │   ├── ByteCounterProvider.swift # sysctl NET_RT_IFLIST2 counter reads
-│   ├── ThroughputMonitor.swift # Live sampling: ticker + estimator + smoother
+│   ├── SamplingEngine.swift    # Interface, baseline, and timer shared by both samplers
+│   ├── ThroughputMonitor.swift # Live sampling: timer + estimator + smoother
 │   ├── UsageRecorder.swift     # Background sampling into the usage recap
 │   ├── UsageHistoryStore.swift # Local JSON persistence for the recap
 │   ├── MediaInfoProvider.swift # networksetup -getmedia parsing

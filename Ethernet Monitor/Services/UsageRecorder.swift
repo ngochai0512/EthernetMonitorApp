@@ -28,12 +28,9 @@ protocol UsageTracking: AnyObject {
 final class UsageRecorder: UsageTracking {
 	static nonisolated let defaultInterval: TimeInterval = AppSettingsDefaults.usageInterval
 
-	private let byteProvider: InterfaceByteCountProviding
 	private let store: UsageHistoryStoring
-	private var timer: Timer?
+	private let engine: SamplingEngine
 	private var interval: TimeInterval
-	private var interfaceName = "-"
-	private var estimator: RateEstimator
 	private var lastSavedHour: Date?
 	private var hasLoaded = false
 	private var generation = 0
@@ -52,14 +49,18 @@ final class UsageRecorder: UsageTracking {
 		store: UsageHistoryStoring? = nil
 	) {
 		self.interval = interval
-		self.estimator = RateEstimator(interval: interval)
-		self.byteProvider = byteProvider ?? SystemInterfaceByteCountProvider()
 		self.store = store ?? FileUsageHistoryStore()
+		self.engine = SamplingEngine(byteProvider: byteProvider, interval: interval)
+
+		engine.onDelta = { [weak self] delta in
+			MainActor.assumeIsolated {
+				self?.apply(delta)
+			}
+		}
 		installLifecycleObservers()
 	}
 
 	deinit {
-		timer?.invalidate()
 		if let sleepObserver {
 			NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver)
 		}
@@ -107,7 +108,7 @@ final class UsageRecorder: UsageTracking {
 		generation += 1
 		hasLoaded = true
 		history = UsageHistory()
-		estimator.reset()
+		engine.resetBaseline()
 		lastSavedHour = nil
 		onChange?()
 		flush()
@@ -116,58 +117,34 @@ final class UsageRecorder: UsageTracking {
 	// MARK: - Lifecycle
 
 	var isRunning: Bool {
-		timer != nil
+		engine.isRunning
 	}
 
 	func setInterface(_ name: String) {
-		guard name != interfaceName else {
-			return
-		}
-		interfaceName = name
-		estimator.reset()
+		engine.setInterface(name)
 	}
 
 	func start(interval: TimeInterval? = nil) {
 		let next = interval ?? self.interval
-		if timer != nil, next == self.interval {
+		if engine.isRunning, next == self.interval {
 			return
 		}
 		stop(flush: false)
 		self.interval = next
-		// A cadence change must not divide one interval's bytes by the other.
-		estimator.interval = next
-		estimator.reset()
-
-		let timer = Timer.scheduledTimer(withTimeInterval: next, repeats: true) { [weak self] _ in
-			MainActor.assumeIsolated {
-				self?.tick()
-			}
-		}
-		// Let the kernel coalesce this timer with others to cut wakeups.
-		timer.tolerance = max(1, next * 0.1)
-		self.timer = timer
-		tick()
+		engine.start(interval: next, toleranceFloor: 1)
 	}
 
 	func stop(flush: Bool = true) {
-		guard timer != nil else {
+		guard engine.isRunning else {
 			return
 		}
-		timer?.invalidate()
-		timer = nil
+		engine.stop()
 		if flush {
 			self.flush()
 		}
 	}
 
 	// MARK: - Sampling
-
-	private func tick() {
-		guard interfaceName != "-", !interfaceName.isEmpty else {
-			return
-		}
-		ingest(byteProvider.counts(for: interfaceName))
-	}
 
 	/// Internal so tests can drive the aggregation without a timer.
 	func record(
@@ -176,10 +153,10 @@ final class UsageRecorder: UsageTracking {
 		uptime: TimeInterval,
 		interface: String
 	) {
-		guard interface == interfaceName else {
+		guard interface == engine.interfaceName else {
 			return
 		}
-		ingest(
+		engine.feed(
 			ByteCounterReading(
 				counts: counts,
 				date: date,
@@ -188,16 +165,7 @@ final class UsageRecorder: UsageTracking {
 		)
 	}
 
-	private func ingest(_ reading: ByteCounterReading?) {
-		guard let reading else {
-			return
-		}
-		guard let result = estimator.consume(reading) else {
-			return
-		}
-		guard case .sample(let delta) = result else {
-			return
-		}
+	private func apply(_ delta: CounterDelta) {
 		guard delta.downloaded > 0 || delta.uploaded > 0 else {
 			return
 		}
@@ -207,10 +175,10 @@ final class UsageRecorder: UsageTracking {
 			uploaded: delta.uploaded,
 			downloadRate: delta.downloadRate,
 			uploadRate: delta.uploadRate,
-			at: reading.date
+			at: delta.date
 		)
 		onChange?()
-		saveIfHourChanged(at: reading.date)
+		saveIfHourChanged(at: delta.date)
 	}
 
 	// MARK: - Helpers
