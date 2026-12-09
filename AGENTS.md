@@ -18,6 +18,29 @@ Read this before exploring; it saves a full README pass.
 
 Before saying "done": build, run the narrowest suite then the full suite, confirm zero new warnings, and update `README.md` if user-visible behavior changed. Full checklist in section 9.
 
+### Codebase Knowledge Graph (if present)
+
+If `graphify-out/` exists in this repo, a Graphify knowledge graph (`graph.json`, `GRAPH_REPORT.md`) is available; `graph.html` is a human visualization — use the CLI queries instead. If it does not exist, ignore this section.
+
+**When to use it.** Use the graph first for structural questions: architecture, dependencies ("what calls/uses/imports X?"), and impact analysis before changing a shared component. Use plain grep or direct file reads for exact strings or a single known file.
+
+**How to query.**
+- `graphify query "<question>"` for a scoped subgraph
+- `graphify explain "<symbol>"` for one node and its connections
+- `graphify path "<A>" "<B>"` for how two things connect
+- Read `graphify-out/GRAPH_REPORT.md` only for a broad overview at the start of a task. Don't load `graph.json` directly.
+
+**Trust and verification.**
+- Edges tagged `EXTRACTED` come directly from the source.
+- Edges tagged `INFERRED` are resolved guesses. Verify them in the actual code before relying on them.
+- A missing edge does not prove two components are unrelated (dynamic calls, runtime wiring).
+- Use the graph to find where to look, then read those files before editing.
+
+**Keeping it fresh.**
+- If you edited code, or pulled or checked out changes, since the graph was built, run `graphify update .` before querying it.
+- If a query returns results that contradict the current code, run `graphify update .` and retry.
+- For a full rebuild, run `/graphify .`
+
 ### Reference Docs
 
 Primary sources for anything unfamiliar. Where a rule below is stricter than a doc, the rule below wins.
@@ -58,9 +81,11 @@ Verify API availability against the macOS 26.0 floor (section 5) before using a 
 
   While iterating, run the narrowest suite that covers the change; run the full suite before declaring done.
 - If a check fails, investigate the failure itself — don't "fix" it by weakening the test, unless the test is provably wrong (then say so explicitly).
+- If a build fails because a nested sandbox blocks SwiftPM's manifest or the compiler's macro plugin server (`sandbox_apply: Operation not permitted`, `swift-plugin-server produced malformed response`), stop and report it — do not add sandbox-bypass flags such as `-disable-sandbox` (section 2).
 
 ## 2. Small, Reversible Steps
 
+- **Do not commit or push until the user says so.** Implement, verify, and stop with the working tree dirty. Committing, amending, rebasing, tagging, stashing and pushing all require an explicit instruction in the turn that asks for them; a request to build, fix or refactor something is not permission to commit. When the work is ready, report it and say what the commit would contain — then wait.
 - One idea per change. Refactors stay behavior-identical; features stay minimal; never mix the two in one diff.
 - Pure moves before behavior edits: relocate code first (build green), then change it (build green again).
 - Never commit secrets, credentials, or local-only config. Respect `.gitignore`.
@@ -104,13 +129,15 @@ Verify API availability against the macOS 26.0 floor (section 5) before using a 
 
 - Swift version: 5.0 or later
 - Minimum deployment target: macOS 26.0 or later. If APIs are newer than this floor, you have to ask me first.
+- Keep `MACOSX_DEPLOYMENT_TARGET` at the literal `26.0`: Xcode's "recommended" upgrade rewrites it to `$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)`, which is the SDK's floor, not the app's floor.
 - Xcode version: match CI's pinned version; if local Xcode differs, note it in the report rather than silently building against a mismatched SDK.
 
 ## 6. Conventions
 
 - **Persistence keys, URLs, magic strings:** single source of truth (one constants module). Never rename a stored/persisted value — it silently resets user data.
+- **Magic numbers:** name them in the relevant constants/defaults (`Models/AppSettingsDefaults.swift` or the owning model) or enum. A literal is acceptable only where the surrounding expression is the definition.
 - **Comments:** one line, one idea. File headers are filename → purpose. Explain *why*, never restate *what* the code says. No process markers (`NEW`, `TODO` without an owner, `FIXME` without a condition).
-- **Previews/mocks:** previews and stories use frozen fakes — never live services, timers, or network in a preview.
+- **Previews/mocks:** previews and stories use frozen fakes — never live services, timers, or network in a preview. New SwiftUI views should include a `#Preview` using frozen `Mock*` doubles where the view is previewable; if a view cannot be previewed meaningfully, say why in the report instead of forcing a live preview.
 - **Accessibility:** icon-only controls get labels; selection state is exposed; dynamic type and localization must not clip (prefer minimum sizes over fixed frames).
 - **UI text:** user-facing copy is product copy — don't "improve" wording unprompted; flag inaccuracies instead.
 - **API currency:** do not use deprecated or soon-to-be-deprecated methods/APIs. Always prefer up-to-date alternatives. Reference list in "Reference Docs" above.
@@ -162,12 +189,56 @@ Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRe
   - Subscript or optional-chaining access, e.g. `Bundle.main.infoDictionary?["CFBundleShortVersionString"]`.
   - Everything else — chains of modifiers, multiple statements, any closure with a real body — follows the multi-line rule above.
 
+- **Style for conditional statements with more than 3 conditions:** one condition per line:
+
+```
+if condition1,
+	condition2,
+	condition3,
+	condition4 {
+	// ...
+} else {
+	// ...
+}
+```
+
+- **Style for enum cases:** one case per line.
+
+Good:
+```
+	case cloud
+	case device
+	case globe
+	case server
+	case cable
+```
+
+Bad:
+```
+	case cloud, device, globe, server, cable
+```
+
+- **Style for switch:** one case per line; cases that return the same value may share a comma-grouped case line:
+
+```
+var typeCheck: Bool {
+	switch kind {
+	case .first, .second:
+		return true
+	case .third:
+		return false
+	}
+}
+```
+
 ## 7. Error Handling
 
 - Never swallow errors silently. `try?` and empty `catch {}` blocks require a one-line comment explaining why the error is safe to ignore.
 - Errors that reach a user-facing surface get a human-readable message — no raw `Error.localizedDescription` dumped into UI without review.
 - Propagate errors up to the layer that can meaningfully act on them (retry, show UI, log) rather than handling them at the point of failure by default.
 - Logged errors include enough context (what operation, what input) to reproduce — not just the error type.
+- No force-unwraps (`!`) or `try!` in `Models/` or other pure logic. `!` is acceptable only where the invariant is local and obvious within a few lines.
+- **Decoding tolerates missing new fields:** never add a non-optional `Codable` persisted property without a default; that turns every previously saved payload into a decode error. When a change cannot be additive, bump the stored version/schema and add a migration step, with a test decoding an old payload that lacks the new key.
 
 ## 8. Testing Rules
 
@@ -176,6 +247,7 @@ Image(nsImage: img).resizable().frame(width: 96, height: 96).clipShape(RoundedRe
 - Swift Concurrency: respect `@MainActor` isolation in tests rather than working around it with `Task { }` + sleeps; a lot of UI test flakiness traces back to actor-hopping races, not the thing under test.
 - UI/E2E tests assert structure and state, never performance or pixel data. Known-flaky patterns (async queries, overlapping instances, animation races) get explicit waits and teardown guards — document each workaround with a one-line comment at the site.
 - If the harness forbids something (e.g. a test target that can't import a framework), respect it and note the constraint in a comment — don't fight the build system.
+- Compare floating-point results (rates, durations, totals) with a tolerance matching the threshold already used in the code under test; never assert exact equality on a computed `Double`.
 
 ## 9. Definition of Done
 
@@ -187,6 +259,7 @@ Before reporting a change as finished, confirm all of the following:
 - [ ] No new dependency added without approval (see section 4).
 - [ ] No deprecated API introduced (see section 6 → API currency).
 - [ ] README/docs updated if user-visible behavior or setup changed.
+- [ ] Nothing committed, amended, tagged or pushed unless the user asked for it in this turn (section 2).
 - [ ] Commit message follows the Conventional style in section 11.
 
 If any box can't be checked, say so explicitly in the report rather than
@@ -208,6 +281,8 @@ omitting or hiding it.
 
 ## 11. Commits & PRs
 
+- Nothing here happens until the user asks. Prepare the change, leave it uncommitted, and offer the message (section 2).
+- Suggesting is not committing. When the user says 'suggest commit message', it means suggesting.
 - Conventional style: `type(scope): imperative summary` — e.g. `refactor(server): extract Hub for presence and send ordering`. Types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 - Body (when non-trivial): what moved, why, verification line. Pure refactors state "no behavior change" explicitly.
 - One logical change per commit — don't bundle a refactor and a feature into one commit, and don't spread a single logical change across several unrelated commits either.
