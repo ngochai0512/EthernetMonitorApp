@@ -214,6 +214,7 @@ enum PreviewMonitors {
 		monitor.traffic.downloadRate = 1_250_000
 		monitor.traffic.uploadRate = 320_000
 		monitor.traffic.rateHistory = history()
+		monitor.setPopoverVisible(true) // Popover content only builds while visible.
 		return monitor
 	}
 
@@ -233,6 +234,7 @@ enum PreviewMonitors {
 			handoffOwnership: PreviewHandoffOwnership()
 		)
 		monitor.stopByteCounter()
+		monitor.setPopoverVisible(true) // Popover content only builds while visible.
 		return monitor
 	}
 

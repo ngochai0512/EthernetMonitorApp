@@ -14,15 +14,20 @@ struct MenuContentView: View {
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 
 	var body: some View {
-		VStack {
-			MenuHeaderView()
-			if networkMonitor.isConnected == .connected {
-				bento
-			} else {
-				DisconnectedView()
+		// The MenuBarExtra window stays alive while hidden, so tear the
+		// whole content down on close instead of retaining its views
+		// and rendering caches until the next open.
+		if networkMonitor.isPopoverVisible {
+			VStack {
+				MenuHeaderView()
+				if networkMonitor.isConnected == .connected {
+					bento
+				} else {
+					DisconnectedView()
+				}
 			}
+			.padding()
 		}
-		.padding()
 	}
 
 	private var bento: some View {

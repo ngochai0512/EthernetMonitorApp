@@ -14,18 +14,23 @@ struct NetworkInfoView: View {
 	@AppStorage(AppStorageKeys.showRateGraph) private var showRateGraph = AppSettingsDefaults.showRateGraph
 
 	var body: some View {
-		VStack {
-			MenuHeaderView()
-			// Swap content (don't dim + overlay) so hidden rows leave the
-			// accessibility tree and focus order, like MenuContentView.
-			if networkMonitor.isConnected == .connected {
-				connectionDetails
-			} else {
-				DisconnectedView()
+		// The MenuBarExtra window stays alive while hidden, so tear the
+		// whole content down on close instead of retaining its views
+		// and rendering caches until the next open.
+		if networkMonitor.isPopoverVisible {
+			VStack {
+				MenuHeaderView()
+				// Swap content (don't dim + overlay) so hidden rows leave the
+				// accessibility tree and focus order, like MenuContentView.
+				if networkMonitor.isConnected == .connected {
+					connectionDetails
+				} else {
+					DisconnectedView()
+				}
 			}
+			.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
+			.padding()
 		}
-		.animation(.easeInOut(duration: 0.25), value: networkMonitor.isConnected)
-		.padding()
 	}
 
 	private var connectionDetails: some View {
