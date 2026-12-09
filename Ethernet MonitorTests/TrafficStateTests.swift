@@ -2,7 +2,7 @@
 //  TrafficStateTests.swift
 //  Ethernet MonitorTests
 //
-//  Sampling policy and rate mirroring.
+//  Sampling policy and rate forwarding.
 //
 
 import Foundation
@@ -60,7 +60,7 @@ struct TrafficStateTests {
 		#expect(!state.isSampling)
 	}
 
-	@Test func samplerUpdatesAreMirrored() {
+	@Test func samplerUpdatesAreForwarded() {
 		let (state, sampler) = makeState()
 		sampler.downloadRate = 10
 		sampler.uploadRate = 2

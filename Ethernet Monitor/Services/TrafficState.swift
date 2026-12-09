@@ -22,7 +22,14 @@ final class TrafficState {
 
 	var downloadRate: Double = 0
 	var uploadRate: Double = 0
-	var rateHistory: [RateSample] = []
+
+	/// Forwarded, not mirrored: holding a second reference to the sampler's
+	/// array would copy-on-write its buffer on every tick. The graph also
+	/// reads `downloadRate`, so ticks still invalidate it.
+	var rateHistory: [RateSample] {
+		get { throughput.rateHistory }
+		set { throughput.rateHistory = newValue }
+	}
 
 	init(throughput: any ThroughputSampling, interval: TimeInterval) {
 		self.throughput = throughput
@@ -110,6 +117,5 @@ final class TrafficState {
 	private func sync() {
 		downloadRate = throughput.downloadRate
 		uploadRate = throughput.uploadRate
-		rateHistory = throughput.rateHistory
 	}
 }

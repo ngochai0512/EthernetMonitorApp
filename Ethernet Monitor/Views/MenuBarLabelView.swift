@@ -30,14 +30,18 @@ enum MenuBarLabelBuilder {
 		case .icon:
 			return [.icon(connected: isConnected, degraded: isDegraded)]
 		case .metrics:
-			// One text token so the menu-bar item sizes to the whole readout
-			// and never clips the upload half.
 			let down = rateText(download, unit: unit, style: rateStyle)
 			let up = rateText(upload, unit: unit, style: rateStyle)
-			return [.text("↓\(down) ↑\(up)")]
+			return [.text(metricsText(down: down, up: up))]
 		case .linkSpeed:
 			return [.text(speed.menuBarText(style: linkSpeedStyle))]
 		}
+	}
+
+	/// Both rates in one token, so the menu-bar item sizes to the whole
+	/// readout and never clips the upload half.
+	static func metricsText(down: String, up: String) -> String {
+		"↓\(down) ↑\(up)"
 	}
 
 	/// Below 1 kbps reads as idle; matches the pre-composer label.
@@ -116,7 +120,8 @@ struct MenuBarLabelView: View {
 	}
 
 	var body: some View {
-		MenuBarTokensView(tokens: tokens, networkIcon: icon)
+		let label = labelContent
+		MenuBarTokensView(tokens: label.tokens, networkIcon: icon)
 			.onAppear {
 				monitor.setMenuBarNeedsRates(mode == .metrics)
 			}
@@ -124,33 +129,32 @@ struct MenuBarLabelView: View {
 				monitor.setMenuBarNeedsRates(newMode == .metrics)
 			}
 			.accessibilityElement(children: .ignore)
-			.accessibilityLabel(accessibilitySummary)
+			.accessibilityLabel(label.accessibilityLabel)
 	}
 
-	private var tokens: [MenuBarToken] {
-		MenuBarLabelBuilder.tokens(
-			mode: mode,
-			download: monitor.downloadRate,
-			upload: monitor.uploadRate,
-			speed: monitor.negotiatedSpeed,
-			unit: unit,
-			rateStyle: rateStyle,
-			linkSpeedStyle: linkSpeedStyle,
-			isConnected: monitor.isConnected == .connected,
-			isDegraded: monitor.isLinkDegraded
-		)
-	}
-
-	private var accessibilitySummary: String {
+	/// Rates are read only in metrics mode, so icon and link-speed labels
+	/// never subscribe to every sampling tick. One pass feeds both the
+	/// tokens and the accessibility label, formatting each rate once.
+	private var labelContent: (tokens: [MenuBarToken], accessibilityLabel: String) {
 		switch mode {
 		case .icon:
-			return monitor.isConnected == .connected ? Strings.connected : Strings.disconnected
+			let connected = monitor.isConnected == .connected
+			return (
+				[.icon(connected: connected, degraded: monitor.isLinkDegraded)],
+				connected ? Strings.connected : Strings.disconnected
+			)
 		case .metrics:
 			let down = MenuBarLabelBuilder.rateText(monitor.downloadRate, unit: unit, style: rateStyle)
 			let up = MenuBarLabelBuilder.rateText(monitor.uploadRate, unit: unit, style: rateStyle)
-			return Strings.menuBarRates(download: down, upload: up)
+			return (
+				[.text(MenuBarLabelBuilder.metricsText(down: down, up: up))],
+				Strings.menuBarRates(download: down, upload: up)
+			)
 		case .linkSpeed:
-			return Strings.menuBarLinkSpeed(monitor.negotiatedSpeed.displayNegotiatingSpeed)
+			return (
+				[.text(monitor.negotiatedSpeed.menuBarText(style: linkSpeedStyle))],
+				Strings.menuBarLinkSpeed(monitor.negotiatedSpeed.displayNegotiatingSpeed)
+			)
 		}
 	}
 }

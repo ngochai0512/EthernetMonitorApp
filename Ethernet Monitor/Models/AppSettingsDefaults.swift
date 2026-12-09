@@ -10,7 +10,7 @@ import Foundation
 /// Defaults live beside the keys, so `@AppStorage` and `AppSettings` can't drift.
 nonisolated enum AppSettingsDefaults {
 	// Timing
-	static let graphInterval: TimeInterval = 0.5
+	static let graphInterval: TimeInterval = 1.0
 	static let usageInterval: TimeInterval = 60
 
 	// Graph detail: how many points the sparkline draws.

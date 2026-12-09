@@ -15,8 +15,9 @@ protocol ThroughputSampling: AnyObject {
 	/// Window mean, so the readout doesn't flicker between ticks.
 	var downloadRate: Double { get }
 	var uploadRate: Double { get }
-	/// Raw per-interval samples, for the graph.
-	var rateHistory: [RateSample] { get }
+	/// Raw per-interval samples, for the graph. Settable so previews and
+	/// tests can seed the graph without a live sampler.
+	var rateHistory: [RateSample] { get set }
 	var isRunning: Bool { get }
 	var onUpdate: (() -> Void)? { get set }
 
@@ -49,7 +50,8 @@ final class ThroughputMonitor: ThroughputSampling {
 	private(set) var uploadRate: Double = 0
 
 	var rateHistory: [RateSample] {
-		samples
+		get { samples }
+		set { samples = newValue }
 	}
 
 	/// Fires after each sample so the facade republishes.

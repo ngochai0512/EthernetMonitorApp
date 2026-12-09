@@ -17,7 +17,7 @@ struct AppSettingsTests {
 
 	@Test func defaultsToSafeValues() {
 		let s = AppSettings(defaults: freshDefaults())
-		#expect(s.graphInterval == 0.5)
+		#expect(s.graphInterval == 1.0)
 		#expect(!s.shouldNotifyConnection)
 		#expect(AppSettingsDefaults.graphSampleCount == 120)
 		#expect(s.memoryWarningThresholdMB == 150)
@@ -86,8 +86,8 @@ struct AppSettingsTests {
 	@Test func zeroOrMissingGraphIntervalFallsBack() {
 		let d = freshDefaults()
 		d.set(0.0, forKey: AppStorageKeys.graphInterval)
-		#expect(AppSettings(defaults: d).graphInterval == 0.5)
-		#expect(AppSettings(defaults: freshDefaults()).graphInterval == 0.5)
+		#expect(AppSettings(defaults: d).graphInterval == 1.0)
+		#expect(AppSettings(defaults: freshDefaults()).graphInterval == 1.0)
 	}
 
 	// MARK: - Usage recap
