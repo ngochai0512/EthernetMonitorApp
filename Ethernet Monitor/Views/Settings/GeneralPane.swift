@@ -22,6 +22,7 @@ struct GeneralPane: View {
 	@AppStorage(AppStorageKeys.notifyHalfDuplex) private var notifyHalfDuplex = AppSettingsDefaults.notifyHalfDuplex
 	@AppStorage(AppStorageKeys.notifySpeedFallback) private var notifySpeedFallback = AppSettingsDefaults.notifySpeedFallback
 	@AppStorage(AppStorageKeys.disableWiFiOnEthernet) private var disableWiFiOnEthernet = AppSettingsDefaults.disableWiFiOnEthernet
+	@AppStorage(AppStorageKeys.pingTarget) private var pingTarget = AppSettingsDefaults.pingTarget
 	@AppStorage(AppStorageKeys.memoryWarningThresholdMB) private var memoryWarningThreshold = AppSettingsDefaults.memoryWarningThresholdMB
 	@State private var notificationError: String?
 	private let logger = Logger(subsystem: "EthernetMonitor", category: "General")
@@ -30,6 +31,7 @@ struct GeneralPane: View {
 		Form {
 			systemSection
 			ethernetSection
+			pingSection
 			notificationsSection
 			performanceSection
 		}
@@ -78,6 +80,30 @@ struct GeneralPane: View {
 					.foregroundStyle(.red)
 			}
 		}
+	}
+
+	private var pingSection: some View {
+		Section(Strings.sectionPing) {
+			TextField(
+				Strings.pingAddress,
+				text: $pingTarget,
+				prompt: Text(Strings.pingAddressPrompt)
+			)
+			Text(Strings.pingAddressDescription)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+			if pingAddressIsInvalid {
+				Text(Strings.pingAddressInvalid)
+					.font(.caption)
+					.foregroundStyle(.red)
+			}
+		}
+	}
+
+	/// Empty is valid (gateway); a non-empty value must pass `PingTarget`.
+	private var pingAddressIsInvalid: Bool {
+		let trimmed = pingTarget.trimmingCharacters(in: .whitespacesAndNewlines)
+		return !trimmed.isEmpty && !PingTarget.isValid(trimmed)
 	}
 
 	private var notificationsSection: some View {

@@ -33,6 +33,8 @@ final class NetworkMonitor {
 	let traffic: TrafficState
 	let usage: UsageState
 	let handoff: HandoffState
+	let log: NetworkLogState
+	let ping: PingState
 
 	// MARK: - Published state (public API)
 
@@ -75,6 +77,8 @@ final class NetworkMonitor {
 	/// Newest path reading waiting for the in-flight apply to finish.
 	@ObservationIgnored private var pendingPath: PathReading?
 	@ObservationIgnored private var isApplyingPath = false
+	/// True once the hand-off has reported a failure, so repeats stay quiet.
+	@ObservationIgnored private var previousHandoffFailed = false
 
 	private struct PathReading {
 		let status: Status
@@ -105,7 +109,9 @@ final class NetworkMonitor {
 		throughput: (any ThroughputSampling)? = nil,
 		usageRecorder: (any UsageTracking)? = nil,
 		wifiController: WiFiControlling? = nil,
-		handoffOwnership: HandoffOwnershipStoring? = nil
+		handoffOwnership: HandoffOwnershipStoring? = nil,
+		logStore: NetworkLogStoring? = nil,
+		ping: (any PingProviding)? = nil
 	) {
 		// Defaults resolve here: parameter defaults evaluate nonisolated.
 		self.pathMonitor = pathMonitor ?? SystemPathMonitor()
@@ -140,8 +146,26 @@ final class NetworkMonitor {
 		)
 		self.handoff = handoff
 
+		let log = NetworkLogState(store: logStore)
+		self.log = log
+
+		let pingState = PingState(service: ping)
+		self.ping = pingState
+		pingState.onResult = { [weak self] host, result in
+			guard let self else {
+				return
+			}
+			self.log.append(
+				.ping(target: host, result: result),
+				level: result.succeeded ? .info : .warning
+			)
+		}
+
 		Task {
 			await usage.load()
+		}
+		Task {
+			await log.load()
 		}
 
 		self.pathMonitor.start(queue: queue) { [weak self] path in
@@ -206,6 +230,8 @@ final class NetworkMonitor {
 	func apply(status newStatus: Status, connectionType newConnectionType: ConnectionType, interfaceName newInterfaceName: String) async {
 		let oldInterface = interfaceName
 		let oldStatus = isConnected
+		// Launch's first reading is not a link event.
+		let isFirstReading = previousStatus == nil
 
 		if let previous = previousStatus, newStatus != previous {
 			if newStatus == .connected {
@@ -216,18 +242,21 @@ final class NetworkMonitor {
 							type: newConnectionType.displayName,
 							interface: newInterfaceName))
 				}
+				log.append(.connected(type: newConnectionType, interface: newInterfaceName))
 			} else {
 				if shouldNotifyConnection {
 					notifier.notify(
 						title: Strings.disconnected,
 						body: Strings.disconnectedNotificationBody(interface: oldInterface))
 				}
+				log.append(.disconnected(interface: oldInterface), level: .warning)
 			}
 		}
 		previousStatus = newStatus
 
 		if newStatus == .disconnected {
 			traffic.resetRates()
+			ping.reset()
 		}
 
 		if oldInterface != newInterfaceName {
@@ -237,6 +266,10 @@ final class NetworkMonitor {
 			// trigger a false "speed downgraded" across interfaces.
 			previousSpeed = .unknown
 			previousDuplex = .unknown
+			// "-" is the offline placeholder, not a real interface handover.
+			if !isFirstReading, oldInterface != "-", newInterfaceName != "-" {
+				log.append(.interfaceChanged(from: oldInterface, to: newInterfaceName))
+			}
 		}
 
 		isConnected = newStatus
@@ -259,6 +292,16 @@ final class NetworkMonitor {
 			isConnected: newStatus == .connected,
 			isEthernet: newConnectionType == .ethernet
 		)
+		recordHandoffFailure()
+	}
+
+	/// Logs only the transition into failure, not every path reading while it lasts.
+	private func recordHandoffFailure() {
+		let failed = handoff.message != nil
+		if failed, !previousHandoffFailed {
+			log.append(.wifiHandoffFailed, level: .error)
+		}
+		previousHandoffFailed = failed
 	}
 
 	// MARK: - Wi-Fi hand-off facade
@@ -275,6 +318,7 @@ final class NetworkMonitor {
 			isConnected: isConnected == .connected,
 			isEthernet: connectionType == .ethernet
 		)
+		recordHandoffFailure()
 	}
 
 	/// Last-resort cleanup before the process exits; no async work can finish.
@@ -320,12 +364,26 @@ final class NetworkMonitor {
 		negotiatedSpeed = result.speed
 		hardwarePort = result.hardwarePort ?? "-"
 
+		if previousDuplex != .unknown, duplexMode != .unknown, duplexMode != previousDuplex {
+			log.append(
+				.duplexChanged(from: previousDuplex, to: duplexMode),
+				level: duplexMode == .half ? .warning : .info
+			)
+		}
+
 		if shouldNotifyHalfDuplex, duplexMode == .half, previousDuplex != .half {
 			notifier.notify(
 				title: Strings.notifyHalfDuplex,
 				body: Strings.halfDuplexNotificationBody)
 		}
 		previousDuplex = duplexMode
+
+		if previousSpeed != .unknown, negotiatedSpeed != .unknown, negotiatedSpeed != previousSpeed {
+			log.append(
+				.speedChanged(from: previousSpeed, to: negotiatedSpeed),
+				level: negotiatedSpeed.bitsPerSecond < previousSpeed.bitsPerSecond ? .warning : .info
+			)
+		}
 
 		if shouldNotifySpeedFallback, negotiatedSpeed != .unknown, previousSpeed != .unknown,
 		   negotiatedSpeed.bitsPerSecond < previousSpeed.bitsPerSecond {
@@ -418,6 +476,23 @@ final class NetworkMonitor {
 
 	func stopByteCounter(keepRates: Bool = false) {
 		traffic.stopByteCounter(keepRates: keepRates)
+	}
+
+	// MARK: - Ping facade
+
+	/// The gateway by default; a valid address from Settings overrides it.
+	var pingTarget: String? {
+		guard isConnected == .connected else {
+			return nil
+		}
+		return PingTarget.resolve(configured: settings.pingTarget, gateway: gateway).host
+	}
+
+	func runPing() {
+		guard let target = pingTarget else {
+			return
+		}
+		ping.start(host: target)
 	}
 
 	// MARK: - Usage facade

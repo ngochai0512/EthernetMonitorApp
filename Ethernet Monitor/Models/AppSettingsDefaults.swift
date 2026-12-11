@@ -39,6 +39,9 @@ nonisolated enum AppSettingsDefaults {
 	// Usage
 	static let usagePeriod = UsagePeriod.month
 
+	// Ping: empty means "ping the default gateway".
+	static let pingTarget = ""
+
 	// Memory guard: 0 is off; any other value must be one of the thresholds.
 	static let memoryWarningThresholdMB = 150
 	static let memoryWarningThresholds = [0, 150, 300]

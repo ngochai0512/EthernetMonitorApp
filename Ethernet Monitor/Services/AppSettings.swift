@@ -18,6 +18,7 @@ protocol AppSettingsProviding: Sendable {
 	var shouldNotifyConnection: Bool { get }
 	var shouldNotifyHalfDuplex: Bool { get }
 	var shouldNotifySpeedFallback: Bool { get }
+	var pingTarget: String { get }
 }
 
 struct AppSettings: AppSettingsProviding {
@@ -68,6 +69,11 @@ struct AppSettings: AppSettingsProviding {
 
 	var shouldNotifySpeedFallback: Bool {
 		shouldNotify(AppStorageKeys.notifySpeedFallback, default: AppSettingsDefaults.notifySpeedFallback)
+	}
+
+	/// Empty means the gateway; validation happens where the target is used.
+	var pingTarget: String {
+		defaults.string(forKey: AppStorageKeys.pingTarget) ?? AppSettingsDefaults.pingTarget
 	}
 
 	/// A per-event toggle only fires while the master switch is on.

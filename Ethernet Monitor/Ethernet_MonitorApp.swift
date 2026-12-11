@@ -91,6 +91,19 @@ struct Ethernet_MonitorApp: App {
 		.windowStyle(.hiddenTitleBar)
 		.defaultPosition(.center)
 
+		Window(Strings.networkLogWindow, id: "networkLog") {
+			NetworkLogView()
+				.environment(networkMonitor)
+				.onAppear {
+					NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
+				}
+				.onDisappear {
+					NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
+				}
+		}
+		.defaultSize(width: 560, height: 440)
+		.windowResizability(.contentMinSize)
+
 		Settings {
 			SettingsView()
 				.environment(networkMonitor)

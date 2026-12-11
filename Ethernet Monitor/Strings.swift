@@ -281,6 +281,109 @@ enum Strings {
 	static var wifiDisableFailed: String { String(localized: "Couldn't turn Wi-Fi off. Check that Ethernet Monitor can control Wi-Fi.", bundle: bundle) }
 	static var wifiRestoreFailed: String { String(localized: "Couldn't turn Wi-Fi back on. Switch it on from the menu bar.", bundle: bundle) }
 
+	// MARK: - Network log
+
+	static var networkLogWindow: String { String(localized: "Network Log", bundle: bundle, comment: "Network log window title") }
+	static var openNetworkLog: String { String(localized: "Open Network Log", bundle: bundle, comment: "Accessibility label for the network log button") }
+	static var networkLogEmpty: String { String(localized: "No events yet.", bundle: bundle, comment: "Empty network log") }
+	static var networkLogClear: String { String(localized: "Clear Log", bundle: bundle, comment: "Network log clear button") }
+	static var networkLogClearQuestion: String { String(localized: "Clear the network log?", bundle: bundle) }
+	static var networkLogClearMessage: String { String(localized: "This deletes every recorded event. It can't be undone.", bundle: bundle) }
+
+	static func networkLogRetention(_ count: Int) -> String {
+		String(format: String(localized: "Newest %ld events", bundle: bundle), count)
+	}
+
+	static func networkLogMessage(_ event: NetworkLogEvent) -> String {
+		switch event {
+		case .connected(let type, let interface):
+			return String(
+				format: String(localized: "Connected via %@ (%@).", bundle: bundle),
+				type.displayName,
+				interface
+			)
+		case .disconnected(let interface):
+			return disconnectedNotificationBody(interface: interface)
+		case .interfaceChanged(let from, let to):
+			return String(
+				format: String(localized: "Interface changed from %@ to %@.", bundle: bundle),
+				from,
+				to
+			)
+		case .duplexChanged(let from, let to):
+			return String(
+				format: String(localized: "Duplex changed from %@ to %@.", bundle: bundle),
+				from.displayDuplexMode,
+				to.displayDuplexMode
+			)
+		case .speedChanged(let from, let to):
+			return String(
+				format: String(localized: "Link speed changed from %@ to %@.", bundle: bundle),
+				from.displayNegotiatingSpeed,
+				to.displayNegotiatingSpeed
+			)
+		case .wifiHandoffFailed:
+			return String(localized: "Wi-Fi hand-off failed.", bundle: bundle)
+		case .ping(let target, let result):
+			return String(
+				format: String(localized: "Ping %@: %@", bundle: bundle),
+				target,
+				pingSummary(result)
+			)
+		}
+	}
+
+	// MARK: - Ping
+
+	static var sectionPing: String { String(localized: "Ping", bundle: bundle, comment: "Settings section for the ping address") }
+	static var pingAddress: String { String(localized: "Address", bundle: bundle, comment: "Ping target field label") }
+	static var pingAddressPrompt: String { String(localized: "Default gateway", bundle: bundle, comment: "Ping target field placeholder; empty means the gateway") }
+	static var pingAddressDescription: String { String(localized: "Leave empty to ping the default gateway, or enter a hostname or IP address.", bundle: bundle) }
+	static var pingAddressInvalid: String { String(localized: "Enter a valid hostname or IP address.", bundle: bundle) }
+
+	static var cardLatency: String { String(localized: "Latency", bundle: bundle, comment: "Menu card title for the ping result") }
+	static var pingButton: String { String(localized: "Ping", bundle: bundle, comment: "Ping button title") }
+	static var pingInProgress: String { String(localized: "Pinging…", bundle: bundle, comment: "Ping run in progress") }
+	static var pingNotMeasured: String { String(localized: "Not measured", bundle: bundle, comment: "No ping has run yet") }
+	static var pingNoTarget: String { String(localized: "No gateway to ping", bundle: bundle, comment: "Ping button help while offline or without a gateway") }
+	static var pingInvalidTarget: String { String(localized: "Invalid ping address", bundle: bundle, comment: "Ping button help when the Settings address is invalid") }
+	static var pingTimedOut: String { String(localized: "Timed out", bundle: bundle, comment: "Ping failure: no answer before the timeout") }
+	static var pingUnreachable: String { String(localized: "No response", bundle: bundle, comment: "Ping failure: no replies") }
+	static var pingCouldNotRun: String { String(localized: "Couldn't run ping", bundle: bundle, comment: "Ping failure: helper could not start") }
+
+	static func pingGatewayHelp(_ target: String) -> String {
+		String(format: String(localized: "Ping the gateway %@", bundle: bundle), target)
+	}
+
+	static func pingHostHelp(_ target: String) -> String {
+		String(format: String(localized: "Ping %@", bundle: bundle), target)
+	}
+
+	static func pingSummary(_ result: PingResult) -> String {
+		if let failure = result.failure {
+			switch failure {
+			case .timedOut:
+				return pingTimedOut
+			case .unreachable:
+				return pingUnreachable
+			case .couldNotRun:
+				return pingCouldNotRun
+			}
+		}
+		let latency = String(
+			format: String(localized: "%@ ms", bundle: bundle),
+			String(format: "%.0f", result.averageMilliseconds ?? 0)
+		)
+		guard result.packetLoss > 0 else {
+			return latency
+		}
+		let loss = String(
+			format: String(localized: "%ld%% lost", bundle: bundle),
+			Int((result.packetLoss * 100).rounded())
+		)
+		return "\(latency) · \(loss)"
+	}
+
 	// MARK: - Composed strings
 
 	static func aboutVersion(_ version: String, build: String) -> String {

@@ -98,6 +98,7 @@ final class MutableAppSettings: AppSettingsProviding, @unchecked Sendable {
 	var trackUsageHistory: Bool { false }
 	var usageInterval: TimeInterval { 60 }
 	var memoryWarningThresholdMB: Int { 150 }
+	var pingTarget: String { "" }
 }
 
 /// Wi-Fi radio stub: `poweredOn` nil means the Mac has no Wi-Fi hardware.
@@ -266,6 +267,84 @@ nonisolated struct MockUsageHistoryStore: UsageHistoryStoring {
 	}
 }
 
+// MARK: - Network log and ping doubles
+
+/// In-memory event store: no disk, and every save can be inspected.
+nonisolated struct MockNetworkLogStore: NetworkLogStoring {
+	private final class State: @unchecked Sendable {
+		let lock = NSLock()
+		var stored: [NetworkLogEntry]
+		var saves = 0
+
+		init(_ entries: [NetworkLogEntry]) {
+			self.stored = entries
+		}
+	}
+
+	private let state: State
+
+	init(entries: [NetworkLogEntry] = []) {
+		state = State(entries)
+	}
+
+	var entries: [NetworkLogEntry] {
+		state.lock.withLock {
+			state.stored
+		}
+	}
+
+	var saveCount: Int {
+		state.lock.withLock {
+			state.saves
+		}
+	}
+
+	func load() async -> [NetworkLogEntry] {
+		state.lock.withLock {
+			state.stored
+		}
+	}
+
+	func save(_ entries: [NetworkLogEntry]) {
+		state.lock.withLock {
+			state.stored = entries
+			state.saves += 1
+		}
+	}
+}
+
+/// Ping stub: returns a fixed result and records every host it was asked about.
+nonisolated final class MockPingService: PingProviding, @unchecked Sendable {
+	private let lock = NSLock()
+	private let result: PingResult
+	private var hosts: [String] = []
+
+	init(
+		result: PingResult = PingResult(
+			sent: 3,
+			received: 3,
+			minimumMilliseconds: 1,
+			averageMilliseconds: 2,
+			maximumMilliseconds: 3
+		)
+	) {
+		self.result = result
+	}
+
+	var requestedHosts: [String] {
+		lock.withLock {
+			hosts
+		}
+	}
+
+	func ping(_ host: String) async -> PingResult {
+		lock.withLock {
+			hosts.append(host)
+		}
+		return result
+	}
+}
+
 // MARK: - Mock doubles
 
 /// Fixed settings for tests.
@@ -278,6 +357,7 @@ struct MockAppSettings: AppSettingsProviding {
 	var trackUsageHistory = false
 	var usageInterval: TimeInterval = 60
 	var memoryWarningThresholdMB = 150
+	var pingTarget = ""
 }
 
 struct MockGatewayProvider: GatewayProviding {

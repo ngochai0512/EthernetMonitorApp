@@ -8,8 +8,9 @@
 import Foundation
 
 /// `nonisolated`: `MediaInfo` compares these off the main actor, so the members
-/// it compares must be usable there too.
-nonisolated enum DuplexMode: CaseIterable {
+/// it compares must be usable there too. Raw values are persisted in the
+/// network log: never rename them.
+nonisolated enum DuplexMode: String, CaseIterable, Codable {
 	case full
 	case half
 	case unknown

@@ -41,6 +41,9 @@ enum AppStorageKeys {
 	// still knows a restore is owed. Never rename: it would leak a powered-off radio.
 	static let wifiHandoffDisabledWiFi = "wifiHandoffDisabledWiFi"
 
+	// Ping — empty means "ping the gateway"; never rename.
+	static let pingTarget = "pingTarget"
+
 	// Updates
 	static let beta = "beta"
 

@@ -103,6 +103,10 @@ struct MenuContentView: View {
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 			}
+			GridRow {
+				PingCard()
+					.gridCellColumns(2)
+			}
 
 		}
 	}

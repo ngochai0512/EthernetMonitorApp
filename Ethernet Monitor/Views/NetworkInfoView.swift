@@ -87,6 +87,15 @@ struct NetworkInfoView: View {
 					LinkSpeedValue(speed: networkMonitor.negotiatedSpeed)
 				}
 
+				GridRow {
+					fieldLabel(Strings.cardLatency)
+					HStack(spacing: 8) {
+						PingSummaryValue(phase: networkMonitor.ping.phase)
+						Spacer(minLength: 8)
+						PingButton()
+					}
+				}
+
 				// The graph below shows both rates; when it is off, show text.
 				if !showRateGraph {
 					GridRow {

@@ -8,8 +8,9 @@
 import Foundation
 
 /// `nonisolated`: `MediaInfo` compares these off the main actor, so the members
-/// it compares must be usable there too.
-nonisolated enum NegotiatingSpeed: CaseIterable {
+/// it compares must be usable there too. Raw values are persisted in the
+/// network log: never rename them.
+nonisolated enum NegotiatingSpeed: String, CaseIterable, Codable {
 	case tenBaseT
 	case hundredBaseTX
 	case thousandBaseT

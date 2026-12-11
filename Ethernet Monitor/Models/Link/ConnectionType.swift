@@ -8,7 +8,8 @@
 import Foundation
 import SwiftUI
 
-enum ConnectionType {
+/// Raw values are persisted in the network log: never rename them.
+nonisolated enum ConnectionType: String, Codable {
 	case ethernet
 	case cellular
 	case other

@@ -1,6 +1,22 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ ms" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ms"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ms"
+          }
+        }
+      }
+    },
     "%@ rate" : {
       "localizations" : {
         "en" : {
@@ -45,6 +61,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@: %@ → %@"
+          }
+        }
+      }
+    },
+    "%ld%% lost" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%ld%% lost"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%ld%% bị mất"
           }
         }
       }
@@ -160,6 +192,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bộ chuyển đổi"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "comment" : "Ping target field label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Địa chỉ"
           }
         }
       }
@@ -391,6 +440,39 @@
         }
       }
     },
+    "Clear Log" : {
+      "comment" : "Network log clear button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Log"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa nhật ký"
+          }
+        }
+      }
+    },
+    "Clear the network log?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the network log?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa nhật ký mạng?"
+          }
+        }
+      }
+    },
     "Clear usage history" : {
       "localizations" : {
         "en" : {
@@ -488,6 +570,22 @@
         }
       }
     },
+    "Connected via %@ (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected via %@ (%@)."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã kết nối qua %@ (%@)."
+          }
+        }
+      }
+    },
     "Couldn't check for updates." : {
       "localizations" : {
         "en" : {
@@ -516,6 +614,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không thể yêu cầu quyền thông báo. Kiểm tra Cài đặt Hệ thống → Thông báo."
+          }
+        }
+      }
+    },
+    "Couldn't run ping" : {
+      "comment" : "Ping failure: helper could not start",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't run ping"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không chạy được ping"
           }
         }
       }
@@ -630,6 +745,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ngày"
+          }
+        }
+      }
+    },
+    "Default gateway" : {
+      "comment" : "Ping target field placeholder; empty means the gateway",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default gateway"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cổng mặc định"
           }
         }
       }
@@ -781,6 +913,22 @@
         }
       }
     },
+    "Duplex changed from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplex changed from %@ to %@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chế độ song công đổi từ %@ sang %@."
+          }
+        }
+      }
+    },
     "Duplex Mode" : {
       "comment" : "Menu row label for the link duplex",
       "localizations" : {
@@ -810,6 +958,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bật thông báo"
+          }
+        }
+      }
+    },
+    "Enter a valid hostname or IP address." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a valid hostname or IP address."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhập tên máy chủ hoặc địa chỉ IP hợp lệ."
           }
         }
       }
@@ -1045,6 +1209,39 @@
         }
       }
     },
+    "Interface changed from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Interface changed from %@ to %@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giao diện đổi từ %@ sang %@."
+          }
+        }
+      }
+    },
+    "Invalid ping address" : {
+      "comment" : "Ping button help when the Settings address is invalid",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid ping address"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Địa chỉ ping không hợp lệ"
+          }
+        }
+      }
+    },
     "IPv4" : {
       "comment" : "Menu card title for the IPv4 address",
       "localizations" : {
@@ -1162,6 +1359,23 @@
         }
       }
     },
+    "Latency" : {
+      "comment" : "Menu card title for the ping result",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Latency"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Độ trễ"
+          }
+        }
+      }
+    },
     "Later" : {
       "localizations" : {
         "en" : {
@@ -1174,6 +1388,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Để sau"
+          }
+        }
+      }
+    },
+    "Leave empty to ping the default gateway, or enter a hostname or IP address." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave empty to ping the default gateway, or enter a hostname or IP address."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để trống để ping cổng mặc định, hoặc nhập tên máy chủ hay địa chỉ IP."
           }
         }
       }
@@ -1224,6 +1454,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tốc độ liên kết %@"
+          }
+        }
+      }
+    },
+    "Link speed changed from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link speed changed from %@ to %@."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tốc độ liên kết đổi từ %@ sang %@."
           }
         }
       }
@@ -1410,6 +1656,39 @@
         }
       }
     },
+    "Network Log" : {
+      "comment" : "Network log window title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network Log"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhật ký mạng"
+          }
+        }
+      }
+    },
+    "Newest %ld events" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newest %ld events"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%ld sự kiện mới nhất"
+          }
+        }
+      }
+    },
     "No Ethernet connection." : {
       "localizations" : {
         "en" : {
@@ -1422,6 +1701,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không có kết nối Ethernet."
+          }
+        }
+      }
+    },
+    "No events yet." : {
+      "comment" : "Empty network log",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No events yet."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có sự kiện nào."
+          }
+        }
+      }
+    },
+    "No gateway to ping" : {
+      "comment" : "Ping button help while offline or without a gateway",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No gateway to ping"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có cổng để ping"
+          }
+        }
+      }
+    },
+    "No response" : {
+      "comment" : "Ping failure: no replies",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No response"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không có phản hồi"
           }
         }
       }
@@ -1454,6 +1784,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa kiểm tra"
+          }
+        }
+      }
+    },
+    "Not measured" : {
+      "comment" : "No ping has run yet",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not measured"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa đo"
           }
         }
       }
@@ -1537,6 +1884,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở Giới thiệu"
+          }
+        }
+      }
+    },
+    "Open Network Log" : {
+      "comment" : "Accessibility label for the network log button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Network Log"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mở nhật ký mạng"
           }
         }
       }
@@ -1636,6 +2000,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Khoảng thời gian"
+          }
+        }
+      }
+    },
+    "Ping" : {
+      "comment" : "Ping button title\nSettings section for the ping address",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping"
+          }
+        }
+      }
+    },
+    "Ping %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping %@"
+          }
+        }
+      }
+    },
+    "Ping %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping %@: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping %@: %@"
+          }
+        }
+      }
+    },
+    "Ping the gateway %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping the gateway %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping cổng %@"
+          }
+        }
+      }
+    },
+    "Pinging…" : {
+      "comment" : "Ping run in progress",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinging…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang ping…"
           }
         }
       }
@@ -1973,6 +2419,22 @@
         }
       }
     },
+    "This deletes every recorded event. It can't be undone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes every recorded event. It can't be undone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác này xóa mọi sự kiện đã ghi. Không thể hoàn tác."
+          }
+        }
+      }
+    },
     "This deletes every recorded total and peak. It can't be undone." : {
       "localizations" : {
         "en" : {
@@ -2002,6 +2464,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thời gian"
+          }
+        }
+      }
+    },
+    "Timed out" : {
+      "comment" : "Ping failure: no answer before the timeout",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timed out"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hết thời gian chờ"
           }
         }
       }
@@ -2379,6 +2858,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dung lượng"
+          }
+        }
+      }
+    },
+    "Wi-Fi hand-off failed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi hand-off failed."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển Wi-Fi thất bại."
           }
         }
       }

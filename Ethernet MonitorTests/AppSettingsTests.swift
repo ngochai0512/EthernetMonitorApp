@@ -118,10 +118,21 @@ struct AppSettingsTests {
 		#expect(MockAppSettings().usageInterval == 60)
 	}
 
+	// MARK: - Ping target
+
+	@Test func pingTargetDefaultsToEmpty() {
+		#expect(AppSettings(defaults: freshDefaults()).pingTarget.isEmpty)
+	}
+
+	@Test func readsStoredPingTarget() {
+		let d = freshDefaults()
+		d.set("1.1.1.1", forKey: AppStorageKeys.pingTarget)
+		#expect(AppSettings(defaults: d).pingTarget == "1.1.1.1")
+	}
+
 	// MARK: - Wi-Fi hand-off
 
-	@Test func disableWiFiOnEthernetDefaultsOff() {
-		#expect(!AppSettings(defaults: freshDefaults()).disableWiFiOnEthernet)
+	@Test func disableWiFiOnEthernetDefaultsOff() {		#expect(!AppSettings(defaults: freshDefaults()).disableWiFiOnEthernet)
 	}
 
 	@Test func readsStoredDisableWiFiOnEthernet() {

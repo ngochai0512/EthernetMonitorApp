@@ -22,7 +22,9 @@ struct NetworkMonitorTests {
 		settings: AppSettingsProviding? = nil,
 		notifier: MockNotifier? = nil,
 		wifi: WiFiControlling? = nil,
-		ownership: HandoffOwnershipStoring? = nil
+		ownership: HandoffOwnershipStoring? = nil,
+		logStore: MockNetworkLogStore? = nil,
+		ping: MockPingService? = nil
 	) -> (NetworkMonitor, MockNotifier, MockPathMonitor) {
 		// Defaults resolve in-body: parameter defaults evaluate nonisolated.
 		let address = address ?? MockInterfaceAddressProvider(ipv4: "192.168.1.10", ipv6: "fe80::1")
@@ -47,7 +49,9 @@ struct NetworkMonitorTests {
 				store: MockUsageHistoryStore()
 			),
 			wifiController: wifi ?? MockWiFiController(),
-			handoffOwnership: ownership ?? MockHandoffOwnership()
+			handoffOwnership: ownership ?? MockHandoffOwnership(),
+			logStore: logStore ?? MockNetworkLogStore(),
+			ping: ping ?? MockPingService()
 		)
 		monitor.stopByteCounter() // Frozen timer keeps tests deterministic.
 		return (monitor, notifier, path)
@@ -550,6 +554,149 @@ struct NetworkMonitorTests {
 		m.setMenuBarNeedsRates(false)
 		#expect(!m.isSampling)
 		#expect(m.downloadRate == 0)
+		m.stopByteCounter()
+	}
+
+	// MARK: - Network log and ping
+
+	@Test @MainActor func applyRecordsConnectionEvents() async {
+		let (m, _, _) = makeMonitor()
+		await m.log.load()
+		// The first reading only establishes the baseline.
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en0")
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+
+		#expect(m.log.entries.count == 2)
+		#expect(m.log.entries.contains { $0.event == .disconnected(interface: "en0") })
+		#expect(m.log.entries.contains { entry in
+			if case .connected(let type, let interface) = entry.event {
+				return type == .ethernet && interface == "en0"
+			}
+			return false
+		})
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func applyRecordsInterfaceChange() async {
+		let (m, _, _) = makeMonitor()
+		await m.log.load()
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en0")
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en7")
+
+		#expect(m.log.entries.contains { $0.event == .interfaceChanged(from: "en0", to: "en7") })
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func identicalReadingsDoNotDuplicateEvents() async {
+		let (m, _, _) = makeMonitor()
+		await m.log.load()
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en0")
+		await m.apply(status: .connected, connectionType: .ethernet, interfaceName: "en0")
+
+		#expect(m.log.entries.count == 1)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func pingTargetNeedsAConnectedLinkAndGateway() {
+		let (m, _, _) = makeMonitor()
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		#expect(m.pingTarget == "192.168.1.1")
+
+		m.gateway = "-"
+		#expect(m.pingTarget == nil)
+
+		m.gateway = "192.168.1.1"
+		m.isConnected = .disconnected
+		#expect(m.pingTarget == nil)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func pingTargetUsesConfiguredAddress() {
+		let (m, _, _) = makeMonitor(settings: MockAppSettings(pingTarget: "1.1.1.1"))
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		#expect(m.pingTarget == "1.1.1.1")
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func invalidConfiguredTargetDisablesPing() {
+		let (m, _, _) = makeMonitor(settings: MockAppSettings(pingTarget: "-f"))
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		#expect(m.pingTarget == nil)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func runPingUsesConfiguredAddress() async {
+		let ping = MockPingService()
+		let (m, _, _) = makeMonitor(
+			settings: MockAppSettings(pingTarget: "example.com"),
+			ping: ping
+		)
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		await m.log.load()
+
+		m.runPing()
+		await m.ping.waitForRun()
+
+		#expect(ping.requestedHosts == ["example.com"])
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func runPingTargetsGatewayAndLogsResult() async {
+		let ping = MockPingService()
+		let (m, _, _) = makeMonitor(ping: ping)
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		await m.log.load()
+
+		m.runPing()
+		await m.ping.waitForRun()
+
+		#expect(ping.requestedHosts == ["192.168.1.1"])
+		#expect(m.log.entries.count == 1)
+		if let event = m.log.entries.first?.event,
+		   case .ping(let target, let result) = event {
+			#expect(target == "192.168.1.1")
+			#expect(result.succeeded)
+		} else {
+			Issue.record("Expected a ping log entry")
+		}
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func runPingWithoutGatewayDoesNothing() async {
+		let ping = MockPingService()
+		let (m, _, _) = makeMonitor(ping: ping)
+		m.isConnected = .connected
+		m.gateway = "-"
+		await m.log.load()
+
+		m.runPing()
+		await m.ping.waitForRun()
+
+		#expect(ping.requestedHosts.isEmpty)
+		#expect(m.log.entries.isEmpty)
+		m.stopByteCounter()
+	}
+
+	@Test @MainActor func disconnectResetsPingState() async {
+		let (m, _, _) = makeMonitor()
+		m.isConnected = .connected
+		m.gateway = "192.168.1.1"
+		m.runPing()
+		await m.ping.waitForRun()
+		#expect(m.ping.lastResult != nil)
+
+		await m.apply(status: .disconnected, connectionType: .disconnected, interfaceName: "-")
+
+		#expect(m.ping.lastResult == nil)
+		#expect(m.ping.phase == .idle)
 		m.stopByteCounter()
 	}
 }

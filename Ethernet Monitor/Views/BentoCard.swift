@@ -9,18 +9,43 @@
 
 import SwiftUI
 
-struct BentoCard<Content: View>: View {
+struct BentoCard<Content: View, Accessory: View>: View {
 	let title: String
 	/// Nil hides the glyph so the title stands alone.
 	var systemImage: String? = nil
 	var tint: Color = .accentColor
 	var allowsWrap: Bool = false
+	/// Interactive content needs its children kept apart for VoiceOver.
+	var containsControls: Bool = false
 
 	@ViewBuilder let content: Content
+	@ViewBuilder let accessory: Accessory
+
+	init(
+		title: String,
+		systemImage: String? = nil,
+		tint: Color = .accentColor,
+		allowsWrap: Bool = false,
+		containsControls: Bool = false,
+		@ViewBuilder content: () -> Content,
+		@ViewBuilder accessory: () -> Accessory
+	) {
+		self.title = title
+		self.systemImage = systemImage
+		self.tint = tint
+		self.allowsWrap = allowsWrap
+		self.containsControls = containsControls
+		self.content = content()
+		self.accessory = accessory()
+	}
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 4) {
-			header
+			HStack(alignment: .firstTextBaseline, spacing: 8) {
+				header
+				Spacer(minLength: 0)
+				accessory
+			}
 				.font(.subheadline.weight(.medium))
 			content
 				.font(.body.weight(.semibold))
@@ -34,7 +59,7 @@ struct BentoCard<Content: View>: View {
 		.padding(12)
 		.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quinary))
 		// One stop for VoiceOver, reading "Status, Connected" rather than two.
-		.accessibilityElement(children: .combine)
+		.accessibilityElement(children: containsControls ? .contain : .combine)
 	}
 
 	/// The caption is a name, not a state: keep its text in the secondary
@@ -54,6 +79,26 @@ struct BentoCard<Content: View>: View {
 			Text(title)
 				.foregroundStyle(.secondary)
 		}
+	}
+}
+
+extension BentoCard where Accessory == EmptyView {
+	init(
+		title: String,
+		systemImage: String? = nil,
+		tint: Color = .accentColor,
+		allowsWrap: Bool = false,
+		@ViewBuilder content: () -> Content
+	) {
+		self.init(
+			title: title,
+			systemImage: systemImage,
+			tint: tint,
+			allowsWrap: allowsWrap,
+			containsControls: false,
+			content: content,
+			accessory: { EmptyView() }
+		)
 	}
 }
 

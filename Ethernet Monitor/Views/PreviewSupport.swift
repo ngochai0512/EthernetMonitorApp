@@ -122,6 +122,7 @@ struct PreviewSettings: AppSettingsProviding {
 	var trackUsageHistory = false
 	var usageInterval: TimeInterval = 60
 	var memoryWarningThresholdMB = 150
+	var pingTarget = ""
 
 	var shouldNotifyConnection: Bool { false }
 	var shouldNotifyHalfDuplex: Bool { false }
@@ -174,6 +175,70 @@ nonisolated enum PreviewUsageHistory {
 	}
 }
 
+/// In-memory event log so previews render without touching disk.
+nonisolated struct PreviewNetworkLogStore: NetworkLogStoring {
+	let entries: [NetworkLogEntry]
+
+	init(entries: [NetworkLogEntry] = []) {
+		self.entries = entries
+	}
+
+	func load() async -> [NetworkLogEntry] {
+		entries
+	}
+
+	func save(_ entries: [NetworkLogEntry]) {}
+}
+
+nonisolated enum PreviewNetworkLog {
+	static func seeded(now: Date = .now) -> [NetworkLogEntry] {
+		[
+			NetworkLogEntry(
+				date: now.addingTimeInterval(-300),
+				level: .warning,
+				event: .disconnected(interface: "en0")
+			),
+			NetworkLogEntry(
+				date: now.addingTimeInterval(-240),
+				level: .info,
+				event: .connected(type: .ethernet, interface: "en7")
+			),
+			NetworkLogEntry(
+				date: now.addingTimeInterval(-120),
+				level: .warning,
+				event: .speedChanged(from: .thousandBaseT, to: .hundredBaseTX)
+			),
+			NetworkLogEntry(
+				date: now.addingTimeInterval(-30),
+				level: .info,
+				event: .ping(
+					target: "192.168.1.1",
+					result: PingResult(
+						sent: 3,
+						received: 3,
+						minimumMilliseconds: 12,
+						averageMilliseconds: 14,
+						maximumMilliseconds: 18
+					)
+				)
+			)
+		]
+	}
+}
+
+/// Frozen ping; a preview never shells out.
+nonisolated struct PreviewPingService: PingProviding {
+	func ping(_ host: String) async -> PingResult {
+		PingResult(
+			sent: 3,
+			received: 3,
+			minimumMilliseconds: 12,
+			averageMilliseconds: 14,
+			maximumMilliseconds: 18
+		)
+	}
+}
+
 /// Frozen, fully-seeded monitors for SwiftUI previews.
 @MainActor
 enum PreviewMonitors {
@@ -193,7 +258,9 @@ enum PreviewMonitors {
 				store: PreviewUsageHistoryStore()
 			),
 			wifiController: PreviewWiFiController(),
-			handoffOwnership: PreviewHandoffOwnership()
+			handoffOwnership: PreviewHandoffOwnership(),
+			logStore: PreviewNetworkLogStore(entries: PreviewNetworkLog.seeded()),
+			ping: PreviewPingService()
 		)
 		monitor.stopByteCounter() // Init auto-starts the timer; freeze it.
 		monitor.isConnected = .connected
@@ -231,7 +298,9 @@ enum PreviewMonitors {
 				store: PreviewUsageHistoryStore(history: UsageHistory())
 			),
 			wifiController: PreviewWiFiController(),
-			handoffOwnership: PreviewHandoffOwnership()
+			handoffOwnership: PreviewHandoffOwnership(),
+			logStore: PreviewNetworkLogStore(),
+			ping: PreviewPingService()
 		)
 		monitor.stopByteCounter()
 		monitor.setPopoverVisible(true) // Popover content only builds while visible.

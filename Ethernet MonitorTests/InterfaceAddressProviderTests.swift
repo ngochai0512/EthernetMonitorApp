@@ -49,7 +49,9 @@ struct InterfaceAddressProviderTests {
 				interval: 3600,
 				byteProvider: FixedByteProvider(),
 				store: MockUsageHistoryStore()
-			)
+			),
+			logStore: MockNetworkLogStore(),
+			ping: MockPingService()
 		)
 		monitor.interfaceName = "en0"
 		await monitor.refreshAddresses()
