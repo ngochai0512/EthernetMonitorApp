@@ -168,4 +168,4 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ## Contributions
 - The app icon and some menubar icons are from [SVG Repo](https://www.svgrepo.com) 
 
-© 2026 Ngoc Hari — developed by a Hanoian student.
+© Ngoc Hari — developed by a Hanoian student.

@@ -268,7 +268,13 @@ enum Strings {
 
 	static var aboutTagline: String { String(localized: "Live Ethernet status, rates\nand link health for your Mac.", bundle: bundle) }
 	static var github: String { String(localized: "GitHub", bundle: bundle, comment: "Link to the project's GitHub page; keep untranslated") }
-	static var copyright: String { String(localized: "© 2026 Ngoc Hari", bundle: bundle) }
+	static var copyright: String {
+		let year = Calendar.current.component(.year, from: Date())
+		return String(
+			format: String(localized: "© %ld Ngoc Hari", bundle: bundle, comment: "Copyright notice; the year is filled in automatically"),
+			year
+		)
+	}
 	static var credit: String { String(localized: "Developed by a Hanoian student.", bundle: bundle) }
 
 	// MARK: - Notifications
