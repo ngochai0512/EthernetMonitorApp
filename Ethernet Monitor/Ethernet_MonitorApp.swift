@@ -96,6 +96,8 @@ struct Ethernet_MonitorApp: App {
 				.environment(networkMonitor)
 				.onAppear {
 					NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
+					NSApp.activate()
+					WindowActivation.bringNetworkLogFront()
 				}
 				.onDisappear {
 					NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)

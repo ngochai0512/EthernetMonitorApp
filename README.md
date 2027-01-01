@@ -101,7 +101,7 @@ Ethernet Monitor/
     ├── NetworkLogView.swift     # Network log window
     ├── MenuBarLabelView.swift   # Menu-bar modes + half-duplex badge
     ├── NetworkValueViews.swift / PreviewSupport.swift (`#if DEBUG` preview fakes)
-    ├── WindowActivation.swift
+    ├── WindowActivation.swift   # Brings scene windows in front of other apps
     ├── MemoryAlertPresenter.swift # Restart prompt shown by the memory guard
     └── SettingsView.swift + Settings/ (General, Appearance, Usage, Updates, About)
         # Settings scene window with one tab per pane

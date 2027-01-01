@@ -37,6 +37,7 @@ struct MenuHeaderView: View {
 		Button {
 			openWindow(id: "networkLog")
 			NSApp.activate()
+			WindowActivation.bringNetworkLogFront()
 		} label: {
 			Image(systemName: "list.bullet.rectangle")
 		}
@@ -47,6 +48,8 @@ struct MenuHeaderView: View {
 	private var settingsButton: some View {
 		Button {
 			openSettings()
+			NSApp.activate()
+			WindowActivation.bringSettingsFront()
 		} label: {
 			Image(systemName: "gearshape")
 		}
