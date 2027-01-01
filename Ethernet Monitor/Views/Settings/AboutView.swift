@@ -13,7 +13,7 @@ import ImageIO
 struct AboutView: View {
 	var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? Strings.placeholder }
 	var buildNumber: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? Strings.placeholder }
-	@State private var thumb: NSImage? // Small cached thumbnail; the full icon is far larger.
+	@State private var thumb: NSImage?
 
 	var body: some View {
 		HStack(alignment: .top, spacing: 20) {
@@ -23,12 +23,10 @@ struct AboutView: View {
 						.resizable()
 						.frame(width: 96, height: 96)
 						.clipShape(RoundedRectangle(cornerRadius: 20))
-				} else if let img = NSImage(named: "EthernetApp") {
-					// Fallback while the thumbnail builds.
-					Image(nsImage: img)
-						.resizable()
+				} else {
+					RoundedRectangle(cornerRadius: 20)
+						.fill(.quaternary)
 						.frame(width: 96, height: 96)
-						.clipShape(RoundedRectangle(cornerRadius: 20))
 				}
 			}
 			.task {
@@ -74,14 +72,11 @@ struct AboutView: View {
 		.frame(width: 420, alignment: .leading)
 	}
 
-	// Downsampled thumbnail: ~0.25MB instead of ~4MB at full size.
+	/// Downsampled thumbnail: ~0.25MB instead of ~4MB at full size; held by the
+	/// view only, so closing the About window releases it.
 	static func makeThumb(named: String, maxPixel: Int) -> NSImage? {
-		guard let url = Bundle.main.url(forResource: named, withExtension: nil) else {
-			guard let img = NSImage(named: named), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-				return nil
-			}
-
-			return NSImage(cgImage: cg, size: NSSize(width: maxPixel, height: maxPixel))
+		guard let url = Bundle.main.url(forResource: named, withExtension: "icns") else {
+			return nil
 		}
 		guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else {
 			return nil

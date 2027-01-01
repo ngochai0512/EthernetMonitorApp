@@ -151,7 +151,7 @@ Services depend on small protocols (`GatewayProviding`, `MediaInfoProviding`, �
 ## Notes
 
 - Menu-bar-only app: no dock icon, no main window. Settings opens via the gear button in the popover header (or the app menu → `Settings…` while the popover is open).
-- Settings is a SwiftUI `Settings` scene with one tab per pane; the scene keeps its panes alive for the process lifetime.
+- Settings is a SwiftUI `Settings` scene with one tab per pane. Closing it unmounts the panes and their charts so the scene's retained window does not hold them; the Usage chart is also dropped while another tab is selected. Opening it activates the app and orders the window in front of other apps. The About icon is decoded as a 256 px thumbnail per view and released with it, instead of loading the full-size icon.
 - The memory guard checks the process footprint every 30 s and asks once per launch whether to restart, at 150 MB or 300 MB (Settings → General → Performance). It never fires again in the same session; "Turn Off Warnings" writes the off value.
 - Clicking the menu-bar icon shows the Dock icon and the app name on the left of the menu bar while the popover is open (Cmd-Tab appears too); clicking the name drops down About and Quit. Everything hides again once the popover and the menu are both closed.
 - Stored keys live in `AppStorageKeys`; their defaults live in `AppSettingsDefaults`. Don't rename raw values (it would reset user prefs).

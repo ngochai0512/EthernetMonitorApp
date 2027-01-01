@@ -45,8 +45,50 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
 	@State private var selected: SettingsPane = .general
+	/// The scene keeps its view alive after close; drop the panes and their
+	/// charts while the window is not showing, then rebuild on reopen.
+	@State private var isMounted = true
 
 	var body: some View {
+		Group {
+			if isMounted {
+				tabs
+			} else {
+				Color.clear
+					.frame(width: 640, height: 480)
+			}
+		}
+		.onAppear {
+			isMounted = true
+			// Hold the Dock icon while Settings is open; the policy owns
+			// the revert once this window closes.
+			NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
+			// Keep Settings on top; matched by identifier since the title
+			// follows the selected pane.
+			DispatchQueue.main.async {
+				NSApp.activate()
+				WindowActivation.bringSettingsFront()
+			}
+		}
+		.onDisappear {
+			isMounted = false
+			NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
+		}
+		.onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { note in
+			guard isSettingsWindow(note.object) else {
+				return
+			}
+			isMounted = false
+		}
+		.onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+			guard isSettingsWindow(note.object) else {
+				return
+			}
+			isMounted = true
+		}
+	}
+
+	private var tabs: some View {
 		TabView(selection: $selected) {
 			GeneralPane()
 				.tabItem {
@@ -60,7 +102,9 @@ struct SettingsView: View {
 				}
 				.tag(SettingsPane.appearance)
 
-			UsagePane()
+			// The chart is only built while its tab is showing; switching
+			// away releases its rendering caches.
+			UsagePane(isActive: selected == .usage)
 				.tabItem {
 					Label(SettingsPane.usage.title, systemImage: SettingsPane.usage.icon)
 				}
@@ -79,20 +123,10 @@ struct SettingsView: View {
 				.tag(SettingsPane.about)
 		}
 		.frame(width: 640, height: 480)
-		.onAppear {
-			// Hold the Dock icon while Settings is open; the policy owns
-			// the revert once this window closes.
-			NotificationCenter.default.post(name: .auxWindowDidOpen, object: nil)
-			// Keep Settings on top; matched by identifier since the title
-			// follows the selected pane.
-			DispatchQueue.main.async {
-				NSApp.activate()
-				WindowActivation.bringSettingsFront()
-			}
-		}
-		.onDisappear {
-			NotificationCenter.default.post(name: .auxWindowDidClose, object: nil)
-		}
+	}
+
+	private func isSettingsWindow(_ object: Any?) -> Bool {
+		(object as? NSWindow)?.identifier?.rawValue == WindowActivation.settingsWindowID
 	}
 }
 

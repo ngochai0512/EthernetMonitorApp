@@ -39,6 +39,8 @@ private struct UsageChartPoint: Identifiable {
 }
 
 struct UsagePane: View {
+	/// The selected tab; drops the chart while another pane is showing.
+	var isActive: Bool = true
 	@Environment(NetworkMonitor.self) private var monitor
 	@AppStorage(AppStorageKeys.trackUsageHistory) private var trackUsageHistory = AppSettingsDefaults.trackUsageHistory
 	@AppStorage(AppStorageKeys.usageInterval) private var usageInterval = AppSettingsDefaults.usageInterval
@@ -135,7 +137,9 @@ struct UsagePane: View {
 					periodPicker
 					chartHeader
 					Divider()
-					usageChart
+					if isActive {
+						usageChart
+					}
 					peaksFootnote
 				}
 			}
